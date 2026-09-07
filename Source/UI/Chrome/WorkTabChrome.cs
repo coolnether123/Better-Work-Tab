@@ -369,6 +369,12 @@ namespace Better_Work_Tab.UI.Chrome
             Rect rect,
             ref bool requestedEnabled)
         {
+            Event evt = Event.current;
+            if (evt.alt || evt.type == EventType.Used)
+            {
+                return;
+            }
+
             TextAnchor previousAnchor = Text.Anchor;
             Text.Anchor = TextAnchor.MiddleLeft;
             Widgets.ToggleInvisibleDraggable(
