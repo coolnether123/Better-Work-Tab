@@ -31,32 +31,20 @@ namespace Better_Work_Tab.UI.Settings
             return AccessTools.Method(
                 typeof(SettingWidgets),
                 "DrawSectionHeader",
+                new[] { typeof(Rect), typeof(Rect), typeof(string), typeof(Color?), typeof(bool) })
+                ?? AccessTools.Method(
+                typeof(SettingWidgets),
+                "DrawSectionHeader",
                 new[] { typeof(Rect), typeof(Rect), typeof(string), typeof(Color?) });
         }
 
         [HarmonyPrefix]
-        private static bool Prefix(
-            Rect rect,
-            Rect labelBounds,
-            string label,
-            Color? color)
+        private static void Prefix(ref Rect labelBounds)
         {
-            GameFont oldFont = Text.Font;
-            TextAnchor oldAnchor = Text.Anchor;
-            Color oldColor = GUI.color;
-            Text.Font = GameFont.Medium;
-            Text.Anchor = TextAnchor.MiddleLeft;
-            Color accent = color ?? new Color(0.9f, 0.85f, 0.7f);
-            GUI.color = accent;
-            Rect labelRect = BWTSettingsLabelGeometry.GetAlignedLabelRect(labelBounds, rect);
-            Widgets.Label(labelRect, label ?? string.Empty);
-            Widgets.DrawBoxSolid(
-                new Rect(labelRect.x, rect.yMax - 4f, labelRect.width, 2f),
-                accent);
-            Text.Font = oldFont;
-            Text.Anchor = oldAnchor;
-            GUI.color = oldColor;
-            return false;
+            // Both Spine signatures inset the label by 10px. Cancel that inset
+            // while leaving the original method in charge of heading style.
+            labelBounds.x -= 10f;
+            labelBounds.width += 10f;
         }
     }
 
