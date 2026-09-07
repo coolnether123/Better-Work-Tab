@@ -216,7 +216,7 @@ namespace Better_Work_Tab.Features.Patches.Profiles
     {
         internal BwtExternalProviderBinding(
             string declaringTypeName, string methodName, string returnTypeName,
-            IReadOnlyList<string> parameterTypeNames)
+            IReadOnlyList<string> parameterTypeNames, BwtBuildIdentity build = null)
         {
             if (String.IsNullOrWhiteSpace(declaringTypeName))
                 throw new ArgumentException("A provider type is required.", "declaringTypeName");
@@ -225,6 +225,7 @@ namespace Better_Work_Tab.Features.Patches.Profiles
             DeclaringTypeName = declaringTypeName.Trim();
             MethodName = methodName.Trim();
             ReturnTypeName = returnTypeName;
+            Build = build;
             ParameterTypeNames = new ReadOnlyCollection<string>(
                 new List<string>(parameterTypeNames ?? new string[0]));
         }
@@ -233,12 +234,14 @@ namespace Better_Work_Tab.Features.Patches.Profiles
         internal string MethodName { get; private set; }
         internal string ReturnTypeName { get; private set; }
         internal IReadOnlyList<string> ParameterTypeNames { get; private set; }
+        internal BwtBuildIdentity Build { get; private set; }
 
         internal bool Matches(MethodInfo method)
         {
             if (method == null || !method.IsStatic || method.Name != MethodName ||
                 TypeName(method.DeclaringType) != DeclaringTypeName ||
-                TypeName(method.ReturnType) != ReturnTypeName)
+                TypeName(method.ReturnType) != ReturnTypeName ||
+                (Build != null && !Build.Equals(BwtBuildIdentity.From(method))))
                 return false;
             try
             {

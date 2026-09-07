@@ -7,6 +7,9 @@ namespace Better_Work_Tab.Features.Patches.Profiles
 {
     internal static class BwtPriorityProfiles
     {
+        private static readonly BwtBuildIdentity Fluffy161 = new BwtBuildIdentity(
+            "WorkTab", "1.6.1.0", new System.Guid("3b9b2cd1-96ff-4c8c-8a73-99849d05cef7"));
+
         internal static readonly BwtPriorityConstantProfile DrawWorkBoxPriorityConstants =
             Create(
                 "BWT.DrawWorkBoxPriorityConstants",
@@ -15,15 +18,18 @@ namespace Better_Work_Tab.Features.Patches.Profiles
                 new BwtPriorityConstantEdit(
                     "underflow-limit", BwtPriorityConstantContext.WrapUnderflow,
                     PriorityIl.GetPriority, PriorityConstants.VanillaMax, PriorityIl.GetMaxPriority,
-                    PatchRequirement.Required, requiresLocalRelationship: true),
+                    PatchRequirement.Required, requiresLocalRelationship: true,
+                    externalProviders: FluffySetting("get_MaxPriority")),
                 new BwtPriorityConstantEdit(
                     "overflow-limit", BwtPriorityConstantContext.WrapOverflow,
                     PriorityIl.GetPriority, PriorityConstants.VanillaMax, PriorityIl.GetMaxPriority,
-                    PatchRequirement.Required, requiresLocalRelationship: true),
+                    PatchRequirement.Required, requiresLocalRelationship: true,
+                    externalProviders: FluffySetting("get_MaxPriority")),
                 new BwtPriorityConstantEdit(
                     "default-enabled", BwtPriorityConstantContext.BeforeSetPriority,
                     PriorityIl.SetPriority, PriorityConstants.VanillaDefaultEnabled,
-                    PriorityIl.GetDefaultEnabledPriority, PatchRequirement.Optional));
+                    PriorityIl.GetDefaultEnabledPriority, PatchRequirement.Optional,
+                    externalProviders: FluffySetting("get_DefaultPriority")));
 
         internal static readonly BwtPriorityConstantProfile HeaderClickedPriorityConstants =
             Create(
@@ -35,11 +41,22 @@ namespace Better_Work_Tab.Features.Patches.Profiles
                 new BwtPriorityConstantEdit(
                     "underflow-limit", BwtPriorityConstantContext.WrapUnderflow,
                     PriorityIl.GetPriority, PriorityConstants.VanillaMax, PriorityIl.GetMaxPriority,
-                    PatchRequirement.Required, requiresLocalRelationship: true),
+                    PatchRequirement.Required, requiresLocalRelationship: true,
+                    externalProviders: FluffySetting("get_MaxPriority")),
                 new BwtPriorityConstantEdit(
                     "overflow-limit", BwtPriorityConstantContext.CachedWrapOverflow,
                     null, PriorityConstants.VanillaMax, PriorityIl.GetMaxPriority,
-                    PatchRequirement.Required, requiresLocalRelationship: true));
+                    PatchRequirement.Required, requiresLocalRelationship: true,
+                    externalProviders: FluffySetting("get_MaxPriority")));
+
+        private static BwtExternalProviderBinding[] FluffySetting(string getter)
+        {
+            return new[]
+            {
+                new BwtExternalProviderBinding(
+                    "WorkTab.Settings", getter, typeof(int).FullName, new string[0], Fluffy161)
+            };
+        }
 
         internal static readonly BwtPriorityConstantProfile SetPriorityUpperBound = Create(
             "BWT.SetPriorityUpperBound",

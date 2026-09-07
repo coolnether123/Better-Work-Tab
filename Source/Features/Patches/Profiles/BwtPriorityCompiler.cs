@@ -29,12 +29,12 @@ namespace Better_Work_Tab.Features.Patches.Profiles
                     "The profile binding contract was rejected: " + bindingError + ".");
 
             var snapshot = IlInstructionSnapshot.Capture(instructions, original);
-            List<MethodInfo> providerMethods = FindProviderMethods(snapshot, profile);
             var anchors = new List<IlAnchor>();
             var operations = new List<IlEditDescription>();
             var markers = new List<IlAnchor>();
             foreach (BwtPriorityConstantEdit edit in profile.Edits)
             {
+                List<MethodInfo> providerMethods = FindProviderMethods(snapshot, edit);
                 string prefix = profile.Id + "." + edit.Id;
                 bool headerShape = profile.Shape == BwtPriorityProfileShape.HeaderClicked;
                 IlAnchor source = CreateAnchor(edit, prefix + ".Source", false, providerMethods, headerShape);
@@ -157,8 +157,7 @@ namespace Better_Work_Tab.Features.Patches.Profiles
         private static IlPredicate SourcePredicate(
             BwtPriorityConstantEdit edit, List<MethodInfo> providerMethods)
         {
-            if (edit.Context != BwtPriorityConstantContext.SetPriorityUpperBound ||
-                providerMethods.Count == 0)
+            if (providerMethods.Count == 0)
                 return IlPredicate.Int32Constant(edit.ExpectedValue);
             var values = new List<IlPredicate> { IlPredicate.Int32Constant(edit.ExpectedValue) };
             foreach (MethodInfo method in providerMethods)
@@ -180,19 +179,18 @@ namespace Better_Work_Tab.Features.Patches.Profiles
         }
 
         private static List<MethodInfo> FindProviderMethods(
-            IlInstructionSnapshot snapshot, BwtPriorityConstantProfile profile)
+            IlInstructionSnapshot snapshot, BwtPriorityConstantEdit edit)
         {
             var result = new List<MethodInfo>();
-            foreach (BwtPriorityConstantEdit edit in profile.Edits)
-                foreach (BwtExternalProviderBinding binding in edit.ExternalProviders)
-                    foreach (CodeInstruction instruction in snapshot.CloneInstructions())
-                    {
-                        var method = instruction.operand as MethodInfo;
-                        if (method != null && binding.Matches(method) &&
-                            (instruction.opcode == OpCodes.Call || instruction.opcode == OpCodes.Callvirt) &&
-                            !result.Contains(method))
-                            result.Add(method);
-                    }
+            foreach (BwtExternalProviderBinding binding in edit.ExternalProviders)
+                foreach (CodeInstruction instruction in snapshot.CloneInstructions())
+                {
+                    var method = instruction.operand as MethodInfo;
+                    if (method != null && binding.Matches(method) &&
+                        (instruction.opcode == OpCodes.Call || instruction.opcode == OpCodes.Callvirt) &&
+                        !result.Contains(method))
+                        result.Add(method);
+                }
             return result;
         }
     }
