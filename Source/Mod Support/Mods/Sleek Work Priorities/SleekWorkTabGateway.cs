@@ -122,11 +122,10 @@ namespace Better_Work_Tab.ModSupport.Mods.SleekWorkPriorities
         internal static void Initialize()
         {
             RegisterPriorityProvider();
-            FluffyWorkTabCoexistence.ApplyDefaultExternalCompatibility();
             TryApplyCompatibilityPatch();
 
             // Sleek's assembly and its optional late compatibility scan may not exist yet when BWT's
-            // Mod constructor runs. Reconcile after all long-loading events as well as immediately.
+            // Mod constructor runs. Reconcile and persist the default owner after language loading.
             LongEventHandler.ExecuteWhenFinished(ReconcileCompatibility);
         }
 
