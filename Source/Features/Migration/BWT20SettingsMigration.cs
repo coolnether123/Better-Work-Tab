@@ -135,6 +135,14 @@ namespace Better_Work_Tab.Features.Migration
             // Restore the old absent-key defaults while retaining any saved custom color.
             SetWhenAbsent(
                 persistedKeys,
+                nameof(settings.enableColumnGrouping),
+                () => settings.enableColumnGrouping = false);
+            SetWhenAbsent(
+                persistedKeys,
+                nameof(settings.enableScrollWheelPriority),
+                () => settings.enableScrollWheelPriority = false);
+            SetWhenAbsent(
+                persistedKeys,
                 nameof(settings.Color_FloatMenuHighlight),
                 () => settings.Color_FloatMenuHighlight =
                     new Color(0.5568628f, 0.5529412f, 0.5529412f, 0.5803922f));

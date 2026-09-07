@@ -1120,7 +1120,20 @@ namespace Better_Work_Tab
                 "showDividers",
                 "enableUIElements",
                 "UseCustomMouseHoverHighlight",
-                "Color_CustomMouseHighlight"
+                "Color_CustomMouseHighlight",
+                // Removed preferences persisted by public V1.0.5, commit 979f50f5.
+                // These have no current setting to migrate and may be discarded.
+                "enableColumnOrderSaving",
+                "enablePerformanceOptimizations",
+                "hideAutoAssignButton",
+                "hideWorkloadButton",
+                "persistColumnOrder",
+                "showGhostDragIndicator",
+                "showInsertionLineIndicator",
+                "showOnlyLineDragIndicatorColumns",
+                "showOnlyLineDragIndicatorRows",
+                "useColumnHoverOverride",
+                "useRowHoverOverride"
             };
 
             foreach (FieldInfo field in typeof(BetterWorkTabSettings).GetFields(

@@ -17,15 +17,6 @@ namespace Better_Work_Tab.ModSupport.Mods.Spine
         private const string StandaloneAssemblyName = "Spine";
         private static readonly SemanticVersion MinimumVersion =
             new SemanticVersion(1, 1, 0);
-        // BWT compiles its original fluent-transpiler implementation into both
-        // assembly variants. Standalone Spine supplies only the shared runtime
-        // contracts that the external variant removes from its own build.
-        private static readonly SpineCapability RequiredCapabilities =
-            SpineCapability.BoundedCaches |
-            SpineCapability.Settings |
-            SpineCapability.ContextualSettings |
-            SpineCapability.ModSettingsPages |
-            SpineCapability.SettingsSchema;
 
         private static bool initialized;
         private static SpineCompatibilityDecision decision;
@@ -76,7 +67,7 @@ namespace Better_Work_Tab.ModSupport.Mods.Spine
             var requirement = new SpineRequirement(
                 ConsumerId,
                 MinimumVersion,
-                RequiredCapabilities);
+                SpineCompatibilityPolicy.RequiredCapabilities);
 
             decision = SpineCompatibilityPolicy.Evaluate(
                 standalonePackageActive,

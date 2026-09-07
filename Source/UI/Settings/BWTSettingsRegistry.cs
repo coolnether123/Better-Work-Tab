@@ -195,12 +195,6 @@ namespace Better_Work_Tab.UI.Settings
                 case nameof(BetterWorkTabSettings.showExternalWorkTabColumns):
                     def.ScribeKey = "showFluffyWorkTabColumns";
                     break;
-                case nameof(BetterWorkTabSettings.enableColumnGrouping):
-                    def.ScribeDefaultOverride = false; // BWT 1.0.5 absent-key default.
-                    break;
-                case nameof(BetterWorkTabSettings.enableScrollWheelPriority):
-                    def.ScribeDefaultOverride = false; // BWT 1.0.5 absent-key default.
-                    break;
                 case nameof(BetterWorkTabSettings.priorityMode):
                     def.DisableAutoScribe = true; // Legacy absent-key default is inferred from older priority fields.
                     break;
