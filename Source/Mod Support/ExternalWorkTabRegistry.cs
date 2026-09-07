@@ -46,6 +46,7 @@ namespace Better_Work_Tab.ModSupport
         private static bool availabilityRefreshInProgress;
         private static bool availabilityRefreshPending;
         private static bool availabilityRefreshDeferred;
+        private static bool authorityRefreshAfterAvailability;
         private static bool authorityRefreshInProgress;
         private static bool authorityRefreshPending;
         private static bool authorityRefreshDeferred;
@@ -126,8 +127,7 @@ namespace Better_Work_Tab.ModSupport
                 registryGeneration++;
             }
 
-            RequestAvailabilityRefresh(generationChanged: false);
-            NotifyAuthorityChangedAfterRegistryMutation();
+            RequestAvailabilityRefresh(generationChanged: false, notifyAuthorityChanged: true);
             return true;
         }
 
@@ -153,8 +153,7 @@ namespace Better_Work_Tab.ModSupport
 
             if (removed)
             {
-                RequestAvailabilityRefresh(generationChanged: false);
-                NotifyAuthorityChangedAfterRegistryMutation();
+                RequestAvailabilityRefresh(generationChanged: false, notifyAuthorityChanged: true);
             }
 
             return removed;
@@ -799,11 +798,12 @@ namespace Better_Work_Tab.ModSupport
             RequestAvailabilityRefresh(generationChanged: true);
         }
 
-        private static void RequestAvailabilityRefresh(bool generationChanged)
+        private static void RequestAvailabilityRefresh(bool generationChanged, bool notifyAuthorityChanged = false)
         {
             bool shouldRefresh = false;
             lock (SyncRoot)
             {
+                authorityRefreshAfterAvailability |= notifyAuthorityChanged;
                 if (generationChanged)
                 {
                     registryGeneration++;
@@ -917,9 +917,12 @@ namespace Better_Work_Tab.ModSupport
             }
             finally
             {
+                bool notifyAuthorityChanged;
                 lock (SyncRoot)
                 {
                     availabilityRefreshInProgress = false;
+                    notifyAuthorityChanged = authorityRefreshAfterAvailability;
+                    authorityRefreshAfterAvailability = false;
                     if (!published && availabilityRefreshPending)
                     {
                         availabilityRefreshPending = false;
@@ -939,6 +942,13 @@ namespace Better_Work_Tab.ModSupport
                         availabilityRefreshDeferred = false;
                         authorityRefreshDeferred = false;
                     }
+                }
+
+                // Reentrant registration joins this availability batch. Notify once after
+                // its snapshot has been published or marked for a deferred retry.
+                if (notifyAuthorityChanged)
+                {
+                    NotifyAuthorityChangedAfterRegistryMutation();
                 }
             }
         }
@@ -1247,7 +1257,7 @@ namespace Better_Work_Tab.ModSupport
         {
             lock (SyncRoot)
             {
-                if (!authorityRefreshDeferred || authorityRefreshInProgress)
+                if (!authorityRefreshDeferred || authorityRefreshInProgress || availabilityRefreshInProgress)
                 {
                     return;
                 }
