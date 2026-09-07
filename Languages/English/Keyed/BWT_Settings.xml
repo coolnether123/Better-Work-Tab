@@ -1,5 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <LanguageData>
+  <BWT_Settings_Category_WorkTab>Work tab</BWT_Settings_Category_WorkTab>
+  <BWT_Settings_Category_Priorities>Priorities and schedules</BWT_Settings_Category_Priorities>
     <!-- UI Chrome -->
     <BWT_Settings_UI_Simple>Simple</BWT_Settings_UI_Simple>
     <BWT_Settings_UI_Advanced>Advanced</BWT_Settings_UI_Advanced>

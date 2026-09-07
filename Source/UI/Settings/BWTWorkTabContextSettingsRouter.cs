@@ -35,21 +35,6 @@ namespace Better_Work_Tab.UI.Settings
             out BWTSettingsFocusRequest request)
         {
             request = BuildContextSettingsRequest(inRect, layout, mousePosition, skillOnly, ctrlOnly);
-            Event evt = Event.current;
-            if (request != null &&
-                evt != null &&
-                evt.type == EventType.MouseDown &&
-                evt.button == 0 &&
-                evt.alt)
-            {
-                // Repaint is registration-only: do not leave a stale focus
-                // request behind every frame, or opening Settings through the
-                // normal gear can inherit the last Work-tab pointer. The
-                // actual Alt-left MouseDown queues the exact target that Spine
-                // will open after it consumes the contextual gesture.
-                BWTSettingsContextFocus.Request(request);
-            }
-
             return request != null;
         }
 

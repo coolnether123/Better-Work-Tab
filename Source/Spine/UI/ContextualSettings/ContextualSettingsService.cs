@@ -143,7 +143,8 @@ namespace Spine.UI.ContextualSettings
             if (evt == null ||
                 evt.type != EventType.MouseDown ||
                 evt.button != 0 ||
-                !evt.alt)
+                !evt.alt ||
+                !visibleRect.Contains(evt.mousePosition))
             {
                 return false;
             }
@@ -161,6 +162,10 @@ namespace Spine.UI.ContextualSettings
             using (LegacyBcl.Enter(Sync))
             {
                 if (!router.TryRoute(pointerEvent, frame, out winner) ||
+                    !string.Equals(winner.ConsumerId, consumer.ConsumerId, StringComparison.Ordinal) ||
+                    winner.Target.Level != target.Level ||
+                    !string.Equals(winner.Target.SettingId, target.SettingId, StringComparison.Ordinal) ||
+                    !string.Equals(winner.Target.FallbackGroupId, target.FallbackGroupId, StringComparison.Ordinal) ||
                     !consumers.TryGetValue(winner.ConsumerId, out ConsumerRegistration winnerConsumer) ||
                     winnerConsumer.Released)
                 {

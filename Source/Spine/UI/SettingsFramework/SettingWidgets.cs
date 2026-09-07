@@ -765,6 +765,8 @@ namespace Spine.UI.SettingsFramework
         {
             TextAnchor oldAnchor = Text.Anchor;
             Color oldColor = GUI.color;
+            bool oldWrap = Text.WordWrap;
+            Text.WordWrap = true;
             Text.Anchor = TextAnchor.MiddleLeft;
             if (!disabled)
             {
@@ -774,6 +776,7 @@ namespace Spine.UI.SettingsFramework
             Widgets.Label(rect, label);
             Text.Anchor = oldAnchor;
             GUI.color = oldColor;
+            Text.WordWrap = oldWrap;
         }
 
 

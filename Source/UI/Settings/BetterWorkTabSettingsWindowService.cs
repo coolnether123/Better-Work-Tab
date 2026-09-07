@@ -14,6 +14,7 @@ namespace Better_Work_Tab.UI.Settings
         {
             if (toggleExisting && Find.WindowStack != null && Find.WindowStack.TryRemove(typeof(Dialog_ModSettings)))
             {
+                BWTSettingsContextFocus.TryConsume(out _);
                 return false;
             }
 
@@ -35,6 +36,7 @@ namespace Better_Work_Tab.UI.Settings
             }
 #endif
 
+            BWTSettingsContextFocus.TryConsume(out _);
             return false;
         }
     }

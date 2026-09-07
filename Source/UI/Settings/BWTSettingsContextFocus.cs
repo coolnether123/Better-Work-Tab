@@ -13,6 +13,7 @@ namespace Better_Work_Tab.UI.Settings
         {
             if (request == null || request.SettingIds.Count == 0)
             {
+                _pendingRequest = null;
                 return;
             }
 
@@ -38,7 +39,7 @@ namespace Better_Work_Tab.UI.Settings
             {
                 Id = "context." + SanitizeId(request.Label),
                 Label = request.Label,
-                Category = "context",
+                Category = request.PreferAdvancedView ? "Spine.Settings.Context.Advanced" : "context",
                 CategoryLabel = "BWT_Settings_Filter_Context".Translate(),
                 Tooltip = request.Tooltip,
                 Predicate = (def, _) => def != null && !string.IsNullOrEmpty(def.Id) && ids.Contains(def.Id),

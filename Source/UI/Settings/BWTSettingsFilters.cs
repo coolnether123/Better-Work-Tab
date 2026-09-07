@@ -20,6 +20,13 @@ namespace Better_Work_Tab.UI.Settings
         {
             return new List<SettingsFilterDefinition>
             {
+                BuildPrimaryCategory("workTab", "BWT_Settings_Category_WorkTab".Translate(),
+                    "layout.workTabMaxHeight", "layout.workTabMinimumWidth", "layout.workTabTopSpace",
+                    "layout.pawnCount", "layout.bedCount", "ui.priorityLegend"),
+                BuildPrimaryCategory("priorities", "BWT_Settings_Category_Priorities".Translate(),
+                    "priority.mode", "ui.maxPriority", "ui.autoDisabledPriorityMode", "ui.autoDisabledPriorityFixedValue",
+                    "ui.timePrioritySchedules", "ui.timePriorityCopyPasteButtons", "ui.timePriorityHourDivider",
+                    "ui.timePrioritySourceColumnHighlight"),
                 BuildVersionFilter("version.2.0", "BWT v2.0", IsV20Setting),
                 BuildVersionFilter("version.1.1", "BWT v1.1", IsV11Setting),
                 BuildVersionFilter("version.1.0.5", "BWT v1.0.5", IsV105Setting),
@@ -106,6 +113,19 @@ namespace Better_Work_Tab.UI.Settings
                     Predicate = (def, _) => ContainsAny(def, "animation", "animate", "cursor"),
                     IncludeChildrenOfMatches = true
                 }
+            };
+        }
+
+        private static SettingsFilterDefinition BuildPrimaryCategory(string id, string label, params string[] settingIds)
+        {
+            var ids = new HashSet<string>(settingIds, StringComparer.Ordinal);
+            return new SettingsFilterDefinition
+            {
+                Id = "BWT.Settings.Category." + id,
+                Label = label,
+                Category = "Spine.Settings.PrimaryNavigation",
+                Predicate = (definition, _) => ids.Contains(definition.Id),
+                IncludeChildrenOfMatches = false
             };
         }
 
