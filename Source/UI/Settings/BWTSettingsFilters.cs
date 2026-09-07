@@ -22,7 +22,7 @@ namespace Better_Work_Tab.UI.Settings
             {
                 BuildPrimaryCategory("workTab", "BWT_Settings_Category_WorkTab".Translate(),
                     "layout.workTabMaxHeight", "layout.workTabMinimumWidth", "layout.workTabTopSpace",
-                    "layout.pawnCount", "layout.bedCount", "ui.priorityLegend"),
+                    "layout.pawnCount", "layout.bedCount", "ui.priorityLegend", UiManualPriorities),
                 BuildPrimaryCategory("priorities", "BWT_Settings_Category_Priorities".Translate(),
                     "priority.mode", "ui.maxPriority", "ui.autoDisabledPriorityMode", "ui.autoDisabledPriorityFixedValue",
                     "ui.timePrioritySchedules", "ui.timePriorityCopyPasteButtons", "ui.timePriorityHourDivider",
