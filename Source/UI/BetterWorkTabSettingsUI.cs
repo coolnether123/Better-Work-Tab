@@ -120,7 +120,9 @@ namespace Better_Work_Tab.UI
         public static void DoSettingsWindowContents(Rect inRect) =>
             GetPage().Draw(inRect);
 
-        public static void NotifySettingsChanged()
+        public static void NotifySettingsChanged() => ReleasePage();
+
+        internal static void ReleasePage()
         {
             _page?.Dispose();
             _page = null;

@@ -12,6 +12,8 @@ namespace Better_Work_Tab.UI.Settings
     {
         internal static bool Open(bool toggleExisting = true)
         {
+            BetterWorkTabSettingsUI.ReleasePage();
+
             if (toggleExisting && Find.WindowStack != null && Find.WindowStack.TryRemove(typeof(Dialog_ModSettings)))
             {
                 BWTSettingsContextFocus.TryConsume(out _);
