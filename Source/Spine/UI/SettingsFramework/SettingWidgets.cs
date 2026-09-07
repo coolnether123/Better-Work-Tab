@@ -62,6 +62,18 @@ namespace Spine.UI.SettingsFramework
             string tooltip = null,
             bool disabled = false)
         {
+            return DrawHeaderBool(rect, label, ref value, headerColor, tooltip, disabled, false);
+        }
+
+        internal static bool DrawHeaderBool(
+            Rect rect,
+            string label,
+            ref bool value,
+            Color? headerColor,
+            string tooltip,
+            bool disabled,
+            bool lightStyle)
+        {
             bool original = value;
             const float checkboxSize = 24f;
             Rect checkboxRect = new Rect(
@@ -75,7 +87,7 @@ namespace Spine.UI.SettingsFramework
                 Mathf.Max(0f, checkboxRect.x - rect.x - 8f),
                 rect.height);
 
-            DrawSectionHeader(rect, labelRect, label, headerColor);
+            DrawSectionHeader(rect, labelRect, label, headerColor, lightStyle);
             Widgets.Checkbox(checkboxRect.x, checkboxRect.y, ref value, checkboxSize, disabled);
             if (!disabled && Widgets.ButtonInvisible(labelRect))
             {
@@ -678,15 +690,16 @@ namespace Spine.UI.SettingsFramework
             Rect rect,
             Rect labelBounds,
             string label,
-            Color? color)
+            Color? color,
+            bool lightStyle)
         {
             GameFont oldFont = Text.Font;
             TextAnchor oldAnchor = Text.Anchor;
             Color oldColor = GUI.color;
-            Text.Font = GameFont.Medium;
+            Text.Font = lightStyle ? GameFont.Small : GameFont.Medium;
             Text.Anchor = TextAnchor.MiddleLeft;
             Color accent = ResolveSectionAccent(color);
-            GUI.color = accent;
+            GUI.color = lightStyle ? Color.Lerp(SettingLabelColor, accent, 0.18f) : accent;
             Rect labelRect = new Rect(
                 labelBounds.x + 10f,
                 rect.y,
@@ -694,8 +707,8 @@ namespace Spine.UI.SettingsFramework
                 rect.height);
             Widgets.Label(labelRect, label);
             Widgets.DrawBoxSolid(
-                new Rect(labelRect.x, rect.yMax - 4f, labelRect.width, 2f),
-                accent);
+                new Rect(labelRect.x, rect.yMax - 4f, labelRect.width, lightStyle ? 1f : 2f),
+                lightStyle ? new Color(accent.r, accent.g, accent.b, 0.18f) : accent);
             Text.Font = oldFont;
             Text.Anchor = oldAnchor;
             GUI.color = oldColor;
@@ -703,7 +716,12 @@ namespace Spine.UI.SettingsFramework
 
         public static void DrawHeader(Rect rect, string label, Color? color = null)
         {
-            DrawSectionHeader(rect, rect, label, color);
+            DrawHeader(rect, label, color, false);
+        }
+
+        internal static void DrawHeader(Rect rect, string label, Color? color, bool lightStyle)
+        {
+            DrawSectionHeader(rect, rect, label, color, lightStyle);
         }
 
         internal static void DrawSubheader(Rect rect, string label, Color? color = null)

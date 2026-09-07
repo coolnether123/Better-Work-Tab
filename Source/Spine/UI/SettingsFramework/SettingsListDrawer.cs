@@ -20,6 +20,8 @@ namespace Spine.UI.SettingsFramework
         private const float ClearFilterIconGap = 6f;
         private const float FooterHeight = 34f;
         private const float ToolbarGap = 8f;
+        private const float LightSectionTopSpace = 10f;
+        private const float LightSectionBottomSpace = 4f;
         private const float FocusHighlightSeconds = 1.45f;
         private const float SearchResultDoubleClickMaxSeconds = 0.25f;
         private const float SearchResultDoubleClickMoveTolerance = 5f;
@@ -40,6 +42,7 @@ namespace Spine.UI.SettingsFramework
         private SettingsFilterDefinition _requestedContextFilter;
         private SettingsFilterDefinition _relatedCategory;
         private float _measuredListWidth;
+        private bool _useLightSectionStyle;
         private string _pendingFocusSettingId;
         private string _highlightedSettingId;
         private float _highlightStartedAt;
@@ -303,6 +306,7 @@ namespace Spine.UI.SettingsFramework
             float footerSpace = drawFooter ? FooterHeight + 8f : 0f;
             Rect listRect = new Rect(rect.x, listStartY, rect.width, rect.height - (listStartY - rect.y) - footerSpace);
             List<SettingsFilterDefinition> categories = PrimaryCategories();
+            _useLightSectionStyle = categories.Count > 0;
             if (categories.Count > 0)
             {
                 listRect = DrawPrimaryNavigation(listRect, categories);
@@ -386,11 +390,14 @@ namespace Spine.UI.SettingsFramework
                 float height = Mathf.Max(RowHeight, MeasureText(label, width - 12f, GameFont.Small) + 12f);
                 Rect row = new Rect(0f, y, width, height);
                 if (ReferenceEquals(category, _activeCategory)) Widgets.DrawHighlight(row);
+                else if (Mouse.IsOver(row)) Widgets.DrawLightHighlight(row);
                 Widgets.Label(row.ContractedBy(6f), label);
                 if (Widgets.ButtonInvisible(row)) SelectCategory(category);
                 y += height;
             }
             Widgets.EndScrollView();
+            Widgets.DrawBoxSolid(new Rect(navigationRect.xMax, rect.y, 1f, rect.height),
+                new Color(0.7f, 0.7f, 0.7f, 0.18f));
             return new Rect(rect.x + navigationWidth + ToolbarGap, rect.y,
                 rect.width - navigationWidth - ToolbarGap, rect.height);
         }
@@ -674,7 +681,7 @@ namespace Spine.UI.SettingsFramework
             Widgets.BeginScrollView(listRect, ref _scrollPosition, viewRect);
 
             float panelY = 0f;
-            for (int index = 0; index < _scrollingSettings.Count; index++)
+            for (int index = 0; !_useLightSectionStyle && index < _scrollingSettings.Count; index++)
             {
                 SettingDefinition candidate = _scrollingSettings[index];
                 if (StartsSectionPanel(candidate))
@@ -922,6 +929,12 @@ namespace Spine.UI.SettingsFramework
             Action onSettingsChanged)
         {
             string suppressionReason = suppression?.ResolveReason(settingsObject);
+            if (_useLightSectionStyle && StartsSectionPanel(def))
+            {
+                rect.y += LightSectionTopSpace;
+                rect.height -= LightSectionTopSpace + LightSectionBottomSpace;
+            }
+
             bool hasNotice = !string.IsNullOrEmpty(suppressionReason);
             Rect controlRow = hasNotice
                 ? new Rect(rect.x, rect.y, rect.width, rect.height - MeasureSuppressionHeight(def, settingsObject))
@@ -1020,7 +1033,8 @@ namespace Spine.UI.SettingsFramework
                                 ref boolValue,
                                 sectionColor ?? def.HeaderColor,
                                 tooltip,
-                                disabled)
+                                disabled,
+                                _useLightSectionStyle)
                             : SettingWidgets.DrawBool(
                                 contentRect,
                                 label,
@@ -1253,7 +1267,7 @@ namespace Spine.UI.SettingsFramework
                         GUI.color = Color.gray;
                     }
 
-                    SettingWidgets.DrawHeader(contentRect, label, sectionColor ?? def.HeaderColor);
+                    SettingWidgets.DrawHeader(contentRect, label, sectionColor ?? def.HeaderColor, _useLightSectionStyle);
                     GUI.color = previousColor;
                     break;
                 case SettingType.Spacer:
@@ -1523,7 +1537,10 @@ namespace Spine.UI.SettingsFramework
                 (_hierarchy.GetDepth(def) + 1) * IndentPerLevel - ResetIconSlotWidth - SupersessionAffordanceSlotWidth);
             float labelWidth = Mathf.Max(1f, contentWidth * 0.48f - 8f);
             float controlHeight = Mathf.Max(RowHeight, MeasureText(GetSettingLabel(def), labelWidth, GameFont.Small) + 8f);
-            return controlHeight + MeasureSuppressionHeight(def, settingsObject);
+            float sectionSpace = _useLightSectionStyle && StartsSectionPanel(def)
+                ? LightSectionTopSpace + LightSectionBottomSpace
+                : 0f;
+            return controlHeight + sectionSpace + MeasureSuppressionHeight(def, settingsObject);
         }
 
         private static float MeasureText(string text, float width, GameFont font)
@@ -2099,7 +2116,6 @@ namespace Spine.UI.SettingsFramework
                 _lastSearchClickSettingId = targetId;
                 _lastSearchClickTime = now;
                 _lastSearchClickPosition = evt.mousePosition;
-                evt.Use();
                 return false;
             }
 
@@ -2399,9 +2415,14 @@ namespace Spine.UI.SettingsFramework
 
             float targetY = 0f;
             float viewHeight = 0f;
+            float focusedRowHeight = RowHeight;
             for (int i = 0; i < settings.Count; i++)
             {
                 float rowHeight = MeasureRowHeight(settings[i], settingsObject);
+                if (i == index && _useLightSectionStyle)
+                {
+                    focusedRowHeight = rowHeight;
+                }
                 if (i < index)
                 {
                     targetY += rowHeight;
@@ -2413,7 +2434,7 @@ namespace Spine.UI.SettingsFramework
             _scrollPosition.y = ContextualPresentationMath.CenteredScroll(
                 targetY,
                 listHeight,
-                RowHeight,
+                focusedRowHeight,
                 viewHeight);
             _scrollPosition.x = 0f;
         }
