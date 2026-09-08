@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using Spine.UI.ContextualSettings;
 
@@ -17,9 +18,80 @@ namespace Spine.UI.SettingsFramework
         public Func<SettingDefinition, object, bool> Predicate;
         public bool IncludeChildrenOfMatches = true;
 
+        /// <summary>
+        /// Optional primary-navigation parent filter IDs, in addition to the toolbar filter.
+        /// An empty string identifies All settings. Null leaves the filter toolbar-only.
+        /// </summary>
+        public string[] NavigationParentIds;
+
         public bool Matches(SettingDefinition definition, object settingsObject)
         {
             return definition != null && Predicate != null && Predicate(definition, settingsObject);
+        }
+    }
+
+    // Per-drawer UI state. Settings persistence never owns navigation expansion.
+    internal sealed class SettingsNavigationState
+    {
+        private readonly HashSet<string> _expanded = new HashSet<string>(StringComparer.Ordinal);
+        internal SettingsFilterDefinition Category;
+        internal SettingsFilterDefinition Filter;
+
+        internal bool IsExpanded(SettingsFilterDefinition category) => _expanded.Contains(category?.Id ?? "");
+
+        internal bool IsSelected(SettingsFilterDefinition category, SettingsFilterDefinition child) =>
+            ReferenceEquals(category, Category) && (child == null || ReferenceEquals(child, Filter));
+
+        internal void Expand(SettingsFilterDefinition category) => _expanded.Add(category?.Id ?? "");
+
+        internal void Toggle(SettingsFilterDefinition category)
+        {
+            string id = category?.Id ?? "";
+            if (!_expanded.Remove(id)) _expanded.Add(id);
+        }
+
+        internal void Select(SettingsFilterDefinition category, SettingsFilterDefinition child = null)
+        {
+            Category = category;
+            Filter = child;
+            Expand(category);
+        }
+
+        internal SettingsFilterDefinition CategoryConstraint(IEnumerable<SettingsFilterDefinition> filters,
+            SettingsFilterDefinition filter)
+        {
+            return Children(filters, Category).Contains(filter) ? null : Category;
+        }
+
+        internal void Reveal(IList<SettingsFilterDefinition> categories,
+            IEnumerable<SettingsFilterDefinition> filters, Func<SettingsFilterDefinition, bool> matches)
+        {
+            SettingsFilterDefinition direct = categories.FirstOrDefault(category =>
+                SettingsPrimaryNavigation.IsCategory(category) && matches(category));
+            if (direct != null)
+            {
+                Select(direct);
+                return;
+            }
+            foreach (SettingsFilterDefinition category in categories)
+            {
+                SettingsFilterDefinition child = Children(filters, category).FirstOrDefault(matches);
+                if (child == null) continue;
+                Select(category, child);
+                return;
+            }
+            // All settings owns marked systems with no named primary category.
+            SettingsFilterDefinition allChild = categories.Count > 0 ? Children(filters, null).FirstOrDefault(matches) : null;
+            if (allChild != null) Select(null, allChild);
+            else Select(categories.FirstOrDefault(category => !SettingsPrimaryNavigation.IsCategory(category) && matches(category)));
+        }
+
+        internal static IEnumerable<SettingsFilterDefinition> Children(
+            IEnumerable<SettingsFilterDefinition> filters, SettingsFilterDefinition category)
+        {
+            string id = category?.Id ?? "";
+            return (filters ?? Enumerable.Empty<SettingsFilterDefinition>()).Where(filter => filter != null && !SettingsPrimaryNavigation.IsCategory(filter) &&
+                filter.NavigationParentIds != null && filter.NavigationParentIds.Contains(id, StringComparer.Ordinal));
         }
     }
 

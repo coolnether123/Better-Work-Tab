@@ -16,9 +16,12 @@ namespace Better_Work_Tab.UI.Settings
         private const string VersionsCategory = "versions";
         private const string StatesCategory = "states";
         private const string PresetsCategory = "presets";
+        // Older external Spine keeps the toolbar filters and ignores this optional UI metadata.
+        private static readonly FieldInfo NavigationParents = typeof(SettingsFilterDefinition).GetField("NavigationParentIds");
+
         public static IReadOnlyList<SettingsFilterDefinition> Create()
         {
-            return new List<SettingsFilterDefinition>
+            var filters = new List<SettingsFilterDefinition>
             {
                 BuildPrimaryCategory("workTab", "BWT_Settings_Category_WorkTab".Translate(),
                     "layout.workTabMaxHeight", "layout.workTabMinimumWidth", "layout.workTabTopSpace",
@@ -114,6 +117,8 @@ namespace Better_Work_Tab.UI.Settings
                     IncludeChildrenOfMatches = true
                 }
             };
+            ApplyNavigationMetadata(filters);
+            return filters;
         }
 
         private static SettingsFilterDefinition BuildPrimaryCategory(string id, string label, params string[] settingIds)
@@ -127,6 +132,31 @@ namespace Better_Work_Tab.UI.Settings
                 Predicate = (definition, _) => ids.Contains(definition.Id),
                 IncludeChildrenOfMatches = false
             };
+        }
+
+        private static void ApplyNavigationMetadata(List<SettingsFilterDefinition> filters)
+        {
+            if (NavigationParents == null || NavigationParents.FieldType != typeof(string[])) return;
+            foreach (SettingsFilterDefinition filter in filters)
+            {
+                if (filter.Category != SystemsCategory) continue;
+                string parent = null;
+                switch (filter.Id)
+                {
+                    case "system.headers":
+                    case "system.dividers":
+                    case "system.dragdrop":
+                    case "system.ui":
+                    case "system.clicks":
+                        parent = "BWT.Settings.Category.workTab";
+                        break;
+                    case "system.priorities":
+                    case "system.timePriority":
+                        parent = "BWT.Settings.Category.priorities";
+                        break;
+                }
+                NavigationParents.SetValue(filter, parent == null ? new[] { "" } : new[] { "", parent });
+            }
         }
 
         private static SettingsFilterDefinition BuildSystemFilter(string id, string label, string rootId)

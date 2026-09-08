@@ -30,13 +30,15 @@ namespace Spine.UI.SettingsFramework
 
         private static Texture2D ResetIcon;
         private static Texture2D ClearIcon;
+        private static Texture2D NavigationDisclosure;
 
         private readonly SettingsHierarchy _hierarchy;
         private Vector2 _scrollPosition;
         private string _searchQuery = string.Empty;
         private readonly SettingsSearchWidget _searchWidget = new SettingsSearchWidget();
-        private SettingsFilterDefinition _activeFilter;
-        private SettingsFilterDefinition _activeCategory;
+        private readonly SettingsNavigationState _navigation = new SettingsNavigationState();
+        private SettingsFilterDefinition _activeFilter { get => _navigation.Filter; set => _navigation.Filter = value; }
+        private SettingsFilterDefinition _activeCategory { get => _navigation.Category; set => _navigation.Category = value; }
         private Vector2 _categoryScrollPosition;
         private string _requestedFocusSettingId;
         private SettingsFilterDefinition _requestedContextFilter;
@@ -216,6 +218,7 @@ namespace Spine.UI.SettingsFramework
             if (plan.IsRoot)
             {
                 _activeCategory = null;
+                _navigation.Expand(null);
                 _forceVisibleDisabledAncestorIds.Clear();
                 ClearActiveFilter();
                 ClearSearch();
@@ -228,8 +231,8 @@ namespace Spine.UI.SettingsFramework
 
             ClearActiveFilter();
             ClearSearch();
-            _activeCategory = PrimaryCategories().FirstOrDefault(category =>
-                MatchesFilter(_hierarchy.GetById(plan.TargetId), settingsObject, category));
+            SettingDefinition target = _hierarchy.GetById(plan.TargetId);
+            _navigation.Reveal(PrimaryCategories(), Filters, filter => MatchesFilter(target, settingsObject, filter));
             _forceVisibleDisabledAncestorIds.Clear();
             _pendingFocusSettingId = plan.TargetId;
             _highlightedSettingId = null;
@@ -341,10 +344,9 @@ namespace Spine.UI.SettingsFramework
             return categories;
         }
 
-        private void SelectCategory(SettingsFilterDefinition category)
+        private void SelectCategory(SettingsFilterDefinition category, SettingsFilterDefinition child = null)
         {
-            _activeCategory = category;
-            if (category == null) ClearActiveFilter();
+            _navigation.Select(category, child);
             _scrollPosition = Vector2.zero;
             _pendingFocusSettingId = null;
             _highlightedSettingId = null;
@@ -357,18 +359,23 @@ namespace Spine.UI.SettingsFramework
             float navigationWidth = SettingsPrimaryNavigation.SidebarWidth(rect.width);
             if (navigationWidth == 0f)
             {
-                string label = _activeCategory?.Label ?? AllSettingsFilterLabel;
+                string label = _activeFilter != null &&
+                    SettingsNavigationState.Children(Filters, _activeCategory).Contains(_activeFilter)
+                    ? (_activeCategory?.Label ?? AllSettingsFilterLabel) + " / " + _activeFilter.Label
+                    : _activeCategory?.Label ?? AllSettingsFilterLabel;
                 float height = Mathf.Max(RowHeight, MeasureText(label, rect.width - 24f, GameFont.Small) + 12f);
                 if (Widgets.ButtonText(new Rect(rect.x, rect.y, rect.width, height), label))
                 {
-                    var options = new List<FloatMenuOption>
-                    {
-                        new FloatMenuOption(AllSettingsFilterLabel, () => SelectCategory(null))
-                    };
-                    foreach (SettingsFilterDefinition category in categories)
+                    var options = new List<FloatMenuOption>();
+                    foreach (SettingsFilterDefinition category in new SettingsFilterDefinition[] { null }.Concat(categories))
                     {
                         SettingsFilterDefinition selected = category;
-                        options.Add(new FloatMenuOption(selected.Label, () => SelectCategory(selected)));
+                        options.Add(new FloatMenuOption(selected?.Label ?? AllSettingsFilterLabel, () => SelectCategory(selected)));
+                        foreach (SettingsFilterDefinition child in SettingsNavigationState.Children(Filters, category))
+                        {
+                            SettingsFilterDefinition selectedChild = child;
+                            options.Add(new FloatMenuOption("    " + selectedChild.Label, () => SelectCategory(selected, selectedChild)));
+                        }
                     }
                     Find.WindowStack.Add(new FloatMenu(options));
                 }
@@ -378,21 +385,51 @@ namespace Spine.UI.SettingsFramework
 
             Rect navigationRect = new Rect(rect.x, rect.y, navigationWidth, rect.height);
             float width = navigationWidth - 16f;
-            var entries = new List<SettingsFilterDefinition> { null };
-            entries.AddRange(categories);
-            float total = entries.Sum(category => Mathf.Max(RowHeight,
-                MeasureText(category?.Label ?? AllSettingsFilterLabel, width - 12f, GameFont.Small) + 12f));
+            var entries = new List<NavigationRow>();
+            foreach (SettingsFilterDefinition category in new SettingsFilterDefinition[] { null }.Concat(categories))
+            {
+                var children = SettingsNavigationState.Children(Filters, category).ToList();
+                entries.Add(new NavigationRow(category, null, children.Count > 0));
+                if (_navigation.IsExpanded(category))
+                    entries.AddRange(children.Select(child => new NavigationRow(category, child, false)));
+            }
+            float total = entries.Sum(entry => Mathf.Max(RowHeight,
+                MeasureText(entry.Child?.Label ?? entry.Category?.Label ?? AllSettingsFilterLabel,
+                    width - (entry.Child == null ? 30f : 46f), GameFont.Small) + 12f));
             Widgets.BeginScrollView(navigationRect, ref _categoryScrollPosition, new Rect(0f, 0f, width, total));
             float y = 0f;
-            foreach (SettingsFilterDefinition category in entries)
+            foreach (NavigationRow entry in entries)
             {
-                string label = category?.Label ?? AllSettingsFilterLabel;
-                float height = Mathf.Max(RowHeight, MeasureText(label, width - 12f, GameFont.Small) + 12f);
+                string label = entry.Child?.Label ?? entry.Category?.Label ?? AllSettingsFilterLabel;
+                float inset = entry.Child == null ? 24f : 40f;
+                float height = Mathf.Max(RowHeight, MeasureText(label, width - inset - 6f, GameFont.Small) + 12f);
                 Rect row = new Rect(0f, y, width, height);
-                if (ReferenceEquals(category, _activeCategory)) Widgets.DrawHighlight(row);
+                bool active = _navigation.IsSelected(entry.Category, entry.Child);
+                if (active) Widgets.DrawHighlight(row);
                 else if (Mouse.IsOver(row)) Widgets.DrawLightHighlight(row);
-                Widgets.Label(row.ContractedBy(6f), label);
-                if (Widgets.ButtonInvisible(row)) SelectCategory(category);
+                if (entry.HasChildren)
+                {
+                    Rect disclosure = new Rect(row.x, row.y, 24f, row.height);
+                    Rect arrow = new Rect(disclosure.x + 6f, disclosure.center.y - 6f, 12f, 12f);
+                    Matrix4x4 oldMatrix = GUI.matrix;
+                    try
+                    {
+                        if (_navigation.IsExpanded(entry.Category)) GUIUtility.RotateAroundPivot(90f, arrow.center);
+                        if (NavigationDisclosure == null)
+                            NavigationDisclosure = ContentFinder<Texture2D>.Get("UI/Buttons/Dev/Reveal");
+                        GUI.DrawTexture(arrow, NavigationDisclosure);
+                    }
+                    finally
+                    {
+                        GUI.matrix = oldMatrix;
+                    }
+                    if (Widgets.ButtonInvisible(disclosure)) _navigation.Toggle(entry.Category);
+                }
+                Widgets.Label(new Rect(row.x + inset, row.y + 6f, row.width - inset - 6f, row.height - 12f), label);
+                Rect labelHit = entry.HasChildren ? new Rect(row.x + 24f, row.y, row.width - 24f, row.height) : row;
+                if (Widgets.ButtonInvisible(labelHit)) SelectCategory(entry.Category, entry.Child);
+                string tooltip = (entry.Child ?? entry.Category)?.Tooltip;
+                if (!string.IsNullOrEmpty(tooltip)) TooltipHandler.TipRegion(labelHit, tooltip);
                 y += height;
             }
             Widgets.EndScrollView();
@@ -400,6 +437,20 @@ namespace Spine.UI.SettingsFramework
                 new Color(0.7f, 0.7f, 0.7f, 0.18f));
             return new Rect(rect.x + navigationWidth + ToolbarGap, rect.y,
                 rect.width - navigationWidth - ToolbarGap, rect.height);
+        }
+
+        private sealed class NavigationRow
+        {
+            internal readonly SettingsFilterDefinition Category;
+            internal readonly SettingsFilterDefinition Child;
+            internal readonly bool HasChildren;
+
+            internal NavigationRow(SettingsFilterDefinition category, SettingsFilterDefinition child, bool hasChildren)
+            {
+                Category = category;
+                Child = child;
+                HasChildren = hasChildren;
+            }
         }
 
         private void DrawHeader(Rect rect, ref SettingsViewMode viewMode)
@@ -1779,6 +1830,7 @@ namespace Spine.UI.SettingsFramework
                 : _hierarchy.GetFlattenedForView(viewMode, settingsObject);
 
             var visibleSettings = new List<SettingDefinition>();
+            SettingsFilterDefinition categoryConstraint = _navigation.CategoryConstraint(Filters, filter);
             foreach (var setting in source)
             {
                 if (settingsObject != null && setting.VisibleWhen != null && !setting.VisibleWhen(settingsObject))
@@ -1791,7 +1843,8 @@ namespace Spine.UI.SettingsFramework
                     continue;
                 }
 
-                if (!useSearch && !ignoreFilter && !MatchesFilter(setting, settingsObject, _activeCategory))
+                if (!useSearch && !ignoreFilter &&
+                    !MatchesFilter(setting, settingsObject, categoryConstraint))
                 {
                     continue;
                 }
@@ -2076,6 +2129,8 @@ namespace Spine.UI.SettingsFramework
                 return;
             }
             _activeFilter = filter;
+            if (filter != null && SettingsNavigationState.Children(Filters, _activeCategory).Contains(filter))
+                _navigation.Expand(_activeCategory);
             _scrollPosition = Vector2.zero;
         }
 
