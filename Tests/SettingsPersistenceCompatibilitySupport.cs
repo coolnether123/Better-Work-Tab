@@ -5,6 +5,7 @@ using System.Reflection;
 using System.Xml;
 using Better_Work_Tab;
 using Better_Work_Tab.Features.Migration;
+using Better_Work_Tab.ModSupport;
 using Better_Work_Tab.ModSupport.Mods.Spine;
 using Better_Work_Tab.UI.Settings;
 using Better_Work_Tab.UI.WorkGrid.Contracts;
@@ -57,7 +58,23 @@ namespace Verse
         }
     }
     public static class ModsConfig { public static bool IsActive(string id) => true; }
-    public static class Log { public static void Error(string message) { } }
+    public static class Log
+    {
+        public static void Error(string message) { }
+        public static void Warning(string message) { throw new Exception(message); }
+    }
+    public static class LanguageDatabase { public static string activeLanguage; }
+    public static class Translator
+    {
+        public static int Calls;
+        public static string Translate(this string key, params object[] args)
+        {
+            Calls++;
+            if (LanguageDatabase.activeLanguage == null)
+                throw new InvalidOperationException("Translation requires an active language");
+            return LanguageDatabase.activeLanguage + ":" + key + ":" + string.Join(",", args);
+        }
+    }
 }
 namespace Spine.UI.SettingsFramework
 {
@@ -146,6 +163,37 @@ public static class SettingsPersistenceCompatibilityContract
     };
     public static void Run()
     {
+        Case("optional mod registration before language initialization", () => {
+            LanguageDatabase.activeLanguage = null;
+            Translator.Calls = 0;
+            bool available = false;
+            const string url = "https://steamcommunity.com/sharedfiles/filedetails/?id=3453549086";
+            var suppression = OptionalModSettingsAvailability.Require(() => available, "Fluffy Work Tab", url);
+            Require(suppression.IsActive(null), "Missing mod must suppress its controls");
+            available = true;
+            Require(!suppression.IsActive(null), "Available mod must retain its controls");
+            Require(Translator.Calls == 0, "Registration and availability must not translate");
+            Require(suppression.ExternalActionUrl == url, "Workshop destination must be preserved");
+            LanguageDatabase.activeLanguage = "English";
+            Require(suppression.ResolveReason(null) == "English:BWT_Settings_OptionalMod_Required:Fluffy Work Tab", "Reason must translate on presentation");
+            Require(suppression.ExternalActionLabel == "English:BWT_Settings_OptionalMod_OpenWorkshop:", "Workshop label must translate on presentation");
+            Require(suppression.ExternalActionTooltip == "English:BWT_Settings_OptionalMod_WorkshopTooltip:Fluffy Work Tab", "Workshop tooltip must retain its mod argument");
+            LanguageDatabase.activeLanguage = "French";
+            suppression.ResolveReason(null);
+            Require(suppression.ExternalActionLabel.StartsWith("French:"), "Workshop label must follow the active language");
+            Require(suppression.ExternalActionTooltip.StartsWith("French:"), "Workshop tooltip must follow the active language");
+        });
+        Case("optional mod without workshop action", () => {
+            LanguageDatabase.activeLanguage = null;
+            Translator.Calls = 0;
+            var suppression = OptionalModSettingsAvailability.Require(null, "Chronos Pointer");
+            Require(suppression.IsActive(null) && Translator.Calls == 0, "Missing availability must suppress without translation");
+            LanguageDatabase.activeLanguage = "English";
+            suppression.ResolveReason(null);
+            Require(suppression.ExternalActionUrl == null && suppression.ExternalActionLabel == null && suppression.ExternalActionTooltip == null,
+                "No workshop action may be invented");
+            Require(Translator.Calls == 1, "Only the explanation should translate without a workshop action");
+        });
         BWTSettingsRegistry.Initialize();
         Case("fresh absent document", () => CheckValues(Load(null), true, true));
         Case("fresh empty XML", () => CheckValues(Load(""), true, true));

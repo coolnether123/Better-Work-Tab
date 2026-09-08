@@ -85,10 +85,12 @@ foreach ($path in @(
     'Source/Features/Migration/BWT20SettingsMigration.cs',
     'Source/Features/Migration/BWT20UpgradePolicy.cs',
     'Source/Features/Migration/BWT20CohortPolicy.cs',
+    'Source/Mod Support/OptionalModSettingsAvailability.cs',
     'Source/Mod Support/Mods/Spine/SpineCompatibilityGateway.cs',
     'Source/Mod Support/Mods/Spine/SpineCompatibilityPolicy.cs',
     'Source/Spine/Core/Diagnostics/ApiDescriptors.cs',
-    'Source/Spine/UI/SettingsFramework/SettingsScribe.cs'
+    'Source/Spine/UI/SettingsFramework/SettingsScribe.cs',
+    'Source/Spine/UI/SettingsFramework/SettingSuppression.cs'
 )) { $sources += Read-Source $path }
 $imports = @($sources | ForEach-Object { [regex]::Matches($_, '(?m)^using [^;]+;') } | ForEach-Object { $_.Value } | Sort-Object -Unique)
 $bodies = @($sources | ForEach-Object { [regex]::Replace($_, '(?m)^using [^;]+;', '') })

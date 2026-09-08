@@ -14,19 +14,24 @@ namespace Better_Work_Tab.ModSupport
             string modName,
             string workshopUrl = null)
         {
-            return new SettingSuppression
+            var suppression = new SettingSuppression
             {
                 When = _ => isAvailable == null || !isAvailable(),
-                Reason = _ =>
-                    "BWT_Settings_OptionalMod_Required".Translate(modName),
-                ExternalActionUrl = workshopUrl,
-                ExternalActionLabel = string.IsNullOrEmpty(workshopUrl)
-                    ? null
-                    : "BWT_Settings_OptionalMod_OpenWorkshop".Translate(),
-                ExternalActionTooltip = string.IsNullOrEmpty(workshopUrl)
-                    ? null
-                    : "BWT_Settings_OptionalMod_WorkshopTooltip".Translate(modName)
+                ExternalActionUrl = workshopUrl
             };
+            // The drawer resolves the reason before measuring or drawing its action.
+            // Keep translation in that presentation step, after settings deserialization.
+            suppression.Reason = _ =>
+            {
+                if (!string.IsNullOrEmpty(workshopUrl))
+                {
+                    suppression.ExternalActionLabel = "BWT_Settings_OptionalMod_OpenWorkshop".Translate();
+                    suppression.ExternalActionTooltip = "BWT_Settings_OptionalMod_WorkshopTooltip".Translate(modName);
+                }
+
+                return "BWT_Settings_OptionalMod_Required".Translate(modName);
+            };
+            return suppression;
         }
     }
 }
