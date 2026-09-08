@@ -696,10 +696,10 @@ namespace Spine.UI.SettingsFramework
             GameFont oldFont = Text.Font;
             TextAnchor oldAnchor = Text.Anchor;
             Color oldColor = GUI.color;
-            Text.Font = lightStyle ? GameFont.Small : GameFont.Medium;
+            Text.Font = GameFont.Medium;
             Text.Anchor = TextAnchor.MiddleLeft;
             Color accent = ResolveSectionAccent(color);
-            GUI.color = lightStyle ? Color.Lerp(SettingLabelColor, accent, 0.18f) : accent;
+            GUI.color = lightStyle ? Color.Lerp(SettingLabelColor, accent, 0.5f) : accent;
             Rect labelRect = new Rect(
                 labelBounds.x + 10f,
                 rect.y,
@@ -708,7 +708,7 @@ namespace Spine.UI.SettingsFramework
             Widgets.Label(labelRect, label);
             Widgets.DrawBoxSolid(
                 new Rect(labelRect.x, rect.yMax - 4f, labelRect.width, lightStyle ? 1f : 2f),
-                lightStyle ? new Color(accent.r, accent.g, accent.b, 0.18f) : accent);
+                lightStyle ? new Color(accent.r, accent.g, accent.b, 0.35f) : accent);
             Text.Font = oldFont;
             Text.Anchor = oldAnchor;
             GUI.color = oldColor;

@@ -1536,7 +1536,10 @@ namespace Spine.UI.SettingsFramework
             float contentWidth = Mathf.Max(1f, _measuredListWidth -
                 (_hierarchy.GetDepth(def) + 1) * IndentPerLevel - ResetIconSlotWidth - SupersessionAffordanceSlotWidth);
             float labelWidth = Mathf.Max(1f, contentWidth * 0.48f - 8f);
-            float controlHeight = Mathf.Max(RowHeight, MeasureText(GetSettingLabel(def), labelWidth, GameFont.Small) + 8f);
+            GameFont labelFont = _useLightSectionStyle && StartsSectionPanel(def)
+                ? GameFont.Medium
+                : GameFont.Small;
+            float controlHeight = Mathf.Max(RowHeight, MeasureText(GetSettingLabel(def), labelWidth, labelFont) + 8f);
             float sectionSpace = _useLightSectionStyle && StartsSectionPanel(def)
                 ? LightSectionTopSpace + LightSectionBottomSpace
                 : 0f;
