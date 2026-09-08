@@ -108,7 +108,7 @@ namespace Better_Work_Tab
 {
     public static class PriorityConstants { public const string AutoProviderId = "auto"; }
     public enum PriorityMode { Auto, BetterWorkTab }
-    public enum DebugFeature { General }
+    public enum DebugFeature { General, Workloads }
     public static class BetterWorkTabMod { public static void DebugLog(string message, DebugFeature feature) { } }
     internal static class DefaultSettings { DEFAULT_FIELDS }
     public sealed class BetterWorkTabSettings
@@ -163,6 +163,34 @@ public static class SettingsPersistenceCompatibilityContract
     };
     public static void Run()
     {
+        Case("world without SavedWorklists restores one default", () => {
+            var world = new WorldPersistenceFixture { SavedWorklists = null, ActiveDividers = null };
+            world.ReconcilePostLoad("");
+            Require(world.SavedWorklists.Count == 1 && ReferenceEquals(world.SavedWorklists[0], world.CurrentWorklist),
+                "The default must belong to the restored collection");
+            Require(world.CurrentWorklist.RenamableLabel == "Workload 1", "Existing default name must be retained");
+            var selected = world.CurrentWorklist;
+            world.ReconcilePostLoad("");
+            Require(world.SavedWorklists.Count == 1 && ReferenceEquals(world.CurrentWorklist, selected),
+                "Repeated reconciliation must not create another workload");
+        });
+        Case("world preserves saved workload entries order and selection", () => {
+            var first = new Worklist { RenamableLabel = "First" };
+            var selected = new Worklist { RenamableLabel = "Selected" };
+            var saved = new List<Worklist> { first, selected };
+            var world = new WorldPersistenceFixture { SavedWorklists = saved, CurrentWorklist = selected };
+            world.ReconcilePostLoad("Selected");
+            Require(ReferenceEquals(world.SavedWorklists, saved) && saved.Count == 2 && ReferenceEquals(saved[0], first)
+                && ReferenceEquals(saved[1], selected) && ReferenceEquals(world.CurrentWorklist, selected),
+                "Present entries, order, list ownership and selected workload must remain unchanged");
+        });
+        Case("world without SavedWorklists preserves a separately saved current workload", () => {
+            var selected = new Worklist { RenamableLabel = "Existing" };
+            var world = new WorldPersistenceFixture { SavedWorklists = null, CurrentWorklist = selected };
+            world.ReconcilePostLoad("");
+            Require(world.SavedWorklists.Count == 1 && ReferenceEquals(world.SavedWorklists[0], selected)
+                && ReferenceEquals(world.CurrentWorklist, selected), "Existing current workload must be attached without replacement");
+        });
         Case("optional mod registration before language initialization", () => {
             LanguageDatabase.activeLanguage = null;
             Translator.Calls = 0;

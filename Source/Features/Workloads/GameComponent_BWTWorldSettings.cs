@@ -191,23 +191,19 @@ namespace Better_Work_Tab.Features.Workloads
             {
                 if (!MultiplayerBridge.Active)
                 {
-                    if (_owner.SavedWorklists != null)
+                    _owner.SavedWorklists ??= new List<Worklist>();
+                    for (int i = 0; i < _owner.SavedWorklists.Count; i++)
                     {
-                        for (int i = 0; i < _owner.SavedWorklists.Count; i++)
-                        {
-                            _owner.SavedWorklists[i]?.EnsureCollections();
-                        }
+                        _owner.SavedWorklists[i]?.EnsureCollections();
                     }
 
-                    if (!string.IsNullOrEmpty(currentWorklistName) &&
-                        _owner.SavedWorklists != null)
+                    if (!string.IsNullOrEmpty(currentWorklistName))
                     {
                         _owner.CurrentWorklist = _owner.SavedWorklists.FirstOrDefault(
                             w => w.RenamableLabel == currentWorklistName);
                     }
 
                     if (_owner.CurrentWorklist == null &&
-                        _owner.SavedWorklists != null &&
                         _owner.SavedWorklists.Count > 0)
                     {
                         _owner.CurrentWorklist = _owner.SavedWorklists[0];

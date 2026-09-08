@@ -80,7 +80,11 @@ $support = $support.Replace('SETTINGS_FIELDS', ($fields -join "`n"))
 $support = $support.Replace('ENVELOPE_ATTRIBUTES', $attributes).Replace('ENVELOPE_METHOD', $envelope)
 $support = $support.Replace('ENVELOPE_GATE', $gate).Replace('SCRIBE_METADATA', $scribeMetadata)
 $support = $support.Replace('HISTORICAL_KEYS', ('"' + ($historicalKeys -join '","') + '"'))
-$sources = @($support)
+$world = Read-Source 'Source/Features/Workloads/GameComponent_BWTWorldSettings.cs'
+$worldSupport = Get-Content -Raw -LiteralPath (Join-Path $PSScriptRoot 'WorldPersistenceCompatibilitySupport.cs')
+$worldSupport = $worldSupport.Replace('RECONCILE_POST_LOAD', (Read-Method $world 'public void ReconcilePostLoad(string currentWorklistName)'))
+$worldSupport = $worldSupport.Replace('ENSURE_CURRENT_WORKLIST', (Read-Method $world 'private void EnsureCurrentWorklist()'))
+$sources = @($support, $worldSupport)
 foreach ($path in @(
     'Source/Features/Migration/BWT20SettingsMigration.cs',
     'Source/Features/Migration/BWT20UpgradePolicy.cs',
