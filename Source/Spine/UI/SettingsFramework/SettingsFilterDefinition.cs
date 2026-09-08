@@ -34,6 +34,8 @@ namespace Spine.UI.SettingsFramework
     internal sealed class SettingsNavigationState
     {
         private readonly HashSet<string> _expanded = new HashSet<string>(StringComparer.Ordinal);
+        private bool _navigationVisible;
+        private bool _selectionFromNavigation;
         internal SettingsFilterDefinition Category;
         internal SettingsFilterDefinition Filter;
 
@@ -52,9 +54,24 @@ namespace Spine.UI.SettingsFramework
 
         internal void Select(SettingsFilterDefinition category, SettingsFilterDefinition child = null)
         {
+            _selectionFromNavigation = true;
             Category = category;
             Filter = child;
             Expand(category);
+        }
+
+        internal bool ApplyPresentation(SettingsViewMode viewMode, bool hasCategories,
+            IEnumerable<SettingsFilterDefinition> filters)
+        {
+            bool showNavigation = viewMode == SettingsViewMode.Advanced && hasCategories;
+            if (!showNavigation && (_navigationVisible || _selectionFromNavigation))
+            {
+                if (Children(filters, Category).Contains(Filter)) Filter = null;
+                Category = null;
+                _selectionFromNavigation = false;
+            }
+            _navigationVisible = showNavigation;
+            return showNavigation;
         }
 
         internal SettingsFilterDefinition CategoryConstraint(IEnumerable<SettingsFilterDefinition> filters,

@@ -310,8 +310,10 @@ namespace Spine.UI.SettingsFramework
             float footerSpace = drawFooter ? FooterHeight + 8f : 0f;
             Rect listRect = new Rect(rect.x, listStartY, rect.width, rect.height - (listStartY - rect.y) - footerSpace);
             List<SettingsFilterDefinition> categories = PrimaryCategories();
-            _useLightSectionStyle = categories.Count > 0;
-            if (categories.Count > 0)
+            _navigation.Filter = _activeFilter;
+            _useLightSectionStyle = _navigation.ApplyPresentation(viewMode, categories.Count > 0, Filters);
+            _activeFilter = _navigation.Filter;
+            if (_useLightSectionStyle)
             {
                 listRect = DrawPrimaryNavigation(listRect, categories);
             }
