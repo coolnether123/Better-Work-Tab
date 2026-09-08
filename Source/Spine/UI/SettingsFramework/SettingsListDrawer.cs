@@ -37,7 +37,7 @@ namespace Spine.UI.SettingsFramework
         private string _searchQuery = string.Empty;
         private readonly SettingsSearchWidget _searchWidget = new SettingsSearchWidget();
         private readonly SettingsNavigationState _navigation = new SettingsNavigationState();
-        private SettingsFilterDefinition _activeFilter { get => _navigation.Filter; set => _navigation.Filter = value; }
+        private SettingsFilterDefinition _activeFilter;
         private SettingsFilterDefinition _activeCategory { get => _navigation.Category; set => _navigation.Category = value; }
         private Vector2 _categoryScrollPosition;
         private string _requestedFocusSettingId;
@@ -233,6 +233,7 @@ namespace Spine.UI.SettingsFramework
             ClearSearch();
             SettingDefinition target = _hierarchy.GetById(plan.TargetId);
             _navigation.Reveal(PrimaryCategories(), Filters, filter => MatchesFilter(target, settingsObject, filter));
+            _activeFilter = _navigation.Filter;
             _forceVisibleDisabledAncestorIds.Clear();
             _pendingFocusSettingId = plan.TargetId;
             _highlightedSettingId = null;
@@ -347,6 +348,7 @@ namespace Spine.UI.SettingsFramework
         private void SelectCategory(SettingsFilterDefinition category, SettingsFilterDefinition child = null)
         {
             _navigation.Select(category, child);
+            _activeFilter = child;
             _scrollPosition = Vector2.zero;
             _pendingFocusSettingId = null;
             _highlightedSettingId = null;
@@ -2129,6 +2131,7 @@ namespace Spine.UI.SettingsFramework
                 return;
             }
             _activeFilter = filter;
+            _navigation.Filter = filter;
             if (filter != null && SettingsNavigationState.Children(Filters, _activeCategory).Contains(filter))
                 _navigation.Expand(_activeCategory);
             _scrollPosition = Vector2.zero;
