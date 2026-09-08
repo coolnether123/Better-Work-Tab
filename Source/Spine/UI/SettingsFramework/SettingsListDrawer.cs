@@ -313,6 +313,7 @@ namespace Spine.UI.SettingsFramework
             _navigation.Filter = _activeFilter;
             _useLightSectionStyle = _navigation.ApplyPresentation(viewMode, categories.Count > 0, Filters);
             _activeFilter = _navigation.Filter;
+            if (!LegacyBcl.IsNullOrWhiteSpace(_searchQuery)) _navigation.ClearScrollSpy();
             if (_useLightSectionStyle)
             {
                 listRect = DrawPrimaryNavigation(listRect, categories);
@@ -397,9 +398,25 @@ namespace Spine.UI.SettingsFramework
                 if (_navigation.IsExpanded(category))
                     entries.AddRange(children.Select(child => new NavigationRow(category, child, false)));
             }
-            float total = entries.Sum(entry => Mathf.Max(RowHeight,
-                MeasureText(entry.Child?.Label ?? entry.Category?.Label ?? AllSettingsFilterLabel,
-                    width - (entry.Child == null ? 30f : 46f), GameFont.Small) + 12f));
+            SettingsFilterDefinition reveal = _navigation.TakePassiveReveal();
+            float total = 0f;
+            float revealTop = -1f;
+            float revealHeight = 0f;
+            foreach (NavigationRow entry in entries)
+            {
+                float height = Mathf.Max(RowHeight,
+                    MeasureText(entry.Child?.Label ?? entry.Category?.Label ?? AllSettingsFilterLabel,
+                        width - (entry.Child == null ? 30f : 46f), GameFont.Small) + 12f);
+                if (reveal != null && entry.Category == null && ReferenceEquals(entry.Child, reveal))
+                {
+                    revealTop = total;
+                    revealHeight = height;
+                }
+                total += height;
+            }
+            if (revealTop >= 0f && !Mouse.IsOver(navigationRect))
+                _categoryScrollPosition.y = SettingsPrimaryNavigation.RevealScroll(
+                    _categoryScrollPosition.y, revealTop, revealHeight, navigationRect.height, total);
             Widgets.BeginScrollView(navigationRect, ref _categoryScrollPosition, new Rect(0f, 0f, width, total));
             float y = 0f;
             foreach (NavigationRow entry in entries)
@@ -494,7 +511,7 @@ namespace Spine.UI.SettingsFramework
 
             if (showSearch)
             {
-                _searchWidget.OnGUI(searchRect, () => { });
+                _searchWidget.OnGUI(searchRect, () => { }, ClearSearch);
                 _searchQuery = _searchWidget.filter.Text ?? string.Empty;
             }
             else
@@ -712,6 +729,7 @@ namespace Spine.UI.SettingsFramework
 
             if (visibleSettings.Count == 0)
             {
+                _navigation.ClearScrollSpy();
                 DrawEmptyState(rect, settingsObject, ref viewMode);
                 return;
             }
@@ -768,6 +786,7 @@ namespace Spine.UI.SettingsFramework
             }
 
             float curY = 0f;
+            SettingDefinition topVisibleSetting = null;
             SettingDefinition activeSection = null;
             int activeSectionDepth = 0;
             foreach (var def in _scrollingSettings)
@@ -787,6 +806,8 @@ namespace Spine.UI.SettingsFramework
                     IsFocusedForcedVisibleSetting(def);
 
                 float rowHeight = MeasureRowHeight(def, settingsObject);
+                if (SettingsPrimaryNavigation.CrossesViewportTop(curY, rowHeight, _scrollPosition.y))
+                    topVisibleSetting = def;
                 Rect rowRect = new Rect(0f, curY, viewRect.width, rowHeight);
                 Event evt = Event.current;
                 if (evt != null && evt.type == EventType.MouseDown && evt.button == 0 && rowRect.Contains(evt.mousePosition))
@@ -824,6 +845,8 @@ namespace Spine.UI.SettingsFramework
             }
 
             Widgets.EndScrollView();
+            _navigation.ObserveScroll(topVisibleSetting ?? _scrollingSettings.LastOrDefault(),
+                _hierarchy, Filters, settingsObject, isSearching);
         }
 
         private static bool StartsSectionPanel(SettingDefinition definition)
@@ -2736,15 +2759,51 @@ namespace Spine.UI.SettingsFramework
     /// </summary>
     internal sealed class SettingsSearchWidget
     {
+        private static Texture2D _clearIcon;
+        private readonly string _controlName = "Spine.Settings.Search." + Guid.NewGuid().ToString("N");
         internal readonly SettingsSearchFilter filter = new SettingsSearchFilter();
 
-        internal void OnGUI(Rect rect, Action onChanged)
+        internal void OnGUI(Rect rect, Action onChanged, Action onCleared)
         {
-            string value = Widgets.TextField(rect, filter.Text ?? string.Empty);
+            bool hasText = !string.IsNullOrEmpty(filter.Text);
+            float clearWidth = hasText ? Mathf.Min(24f, Mathf.Max(0f, rect.width / 3f)) : 0f;
+            Rect inputRect = new Rect(rect.x, rect.y, Mathf.Max(0f, rect.width - clearWidth), rect.height);
+            Rect clearRect = new Rect(inputRect.xMax, rect.y, clearWidth, rect.height);
+            GUI.SetNextControlName(_controlName);
+            string value = Widgets.TextField(inputRect, filter.Text ?? string.Empty);
             if (!string.Equals(value, filter.Text, StringComparison.Ordinal))
             {
                 filter.Text = value;
                 onChanged?.Invoke();
+            }
+            Color oldColor = GUI.color;
+            TextAnchor oldAnchor = Text.Anchor;
+            try
+            {
+                if (string.IsNullOrEmpty(filter.Text) && GUI.GetNameOfFocusedControl() != _controlName)
+                {
+                    GUI.color = new Color(0.58f, 0.58f, 0.58f);
+                    Text.Anchor = TextAnchor.MiddleLeft;
+                    Widgets.Label(new Rect(inputRect.x + 6f, inputRect.y, Mathf.Max(0f, inputRect.width - 12f), inputRect.height), "Search settings");
+                }
+                if (hasText && clearWidth > 0f)
+                {
+                    if (_clearIcon == null) _clearIcon = ContentFinder<Texture2D>.Get("UI/Widgets/CloseXSmall");
+                    GUI.color = Mouse.IsOver(clearRect) ? Color.white : new Color(0.7f, 0.7f, 0.7f);
+                    float size = Mathf.Min(16f, Mathf.Min(clearRect.width, clearRect.height));
+                    GUI.DrawTexture(new Rect(clearRect.center.x - size / 2f, clearRect.center.y - size / 2f, size, size), _clearIcon);
+                    TooltipHandler.TipRegion(clearRect, "Clear search");
+                    if (Widgets.ButtonInvisible(clearRect))
+                    {
+                        onCleared();
+                        GUI.FocusControl(_controlName);
+                    }
+                }
+            }
+            finally
+            {
+                GUI.color = oldColor;
+                Text.Anchor = oldAnchor;
             }
         }
 

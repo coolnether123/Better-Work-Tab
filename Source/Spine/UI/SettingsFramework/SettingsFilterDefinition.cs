@@ -36,13 +36,16 @@ namespace Spine.UI.SettingsFramework
         private readonly HashSet<string> _expanded = new HashSet<string>(StringComparer.Ordinal);
         private bool _navigationVisible;
         private bool _selectionFromNavigation;
+        private bool _passiveRevealPending;
+        internal SettingsFilterDefinition PassiveFilter { get; private set; }
         internal SettingsFilterDefinition Category;
         internal SettingsFilterDefinition Filter;
 
         internal bool IsExpanded(SettingsFilterDefinition category) => _expanded.Contains(category?.Id ?? "");
 
         internal bool IsSelected(SettingsFilterDefinition category, SettingsFilterDefinition child) =>
-            ReferenceEquals(category, Category) && (child == null || ReferenceEquals(child, Filter));
+            ReferenceEquals(category, Category) && (child == null || ReferenceEquals(child, Filter) ||
+                Category == null && Filter == null && ReferenceEquals(child, PassiveFilter));
 
         internal void Expand(SettingsFilterDefinition category) => _expanded.Add(category?.Id ?? "");
 
@@ -54,6 +57,7 @@ namespace Spine.UI.SettingsFramework
 
         internal void Select(SettingsFilterDefinition category, SettingsFilterDefinition child = null)
         {
+            ClearScrollSpy();
             _selectionFromNavigation = true;
             Category = category;
             Filter = child;
@@ -71,7 +75,36 @@ namespace Spine.UI.SettingsFramework
                 _selectionFromNavigation = false;
             }
             _navigationVisible = showNavigation;
+            if (!showNavigation || Category != null || Filter != null) ClearScrollSpy();
             return showNavigation;
+        }
+
+        internal void ClearScrollSpy()
+        {
+            PassiveFilter = null;
+            _passiveRevealPending = false;
+        }
+
+        internal void ObserveScroll(SettingDefinition topSetting, SettingsHierarchy hierarchy,
+            IEnumerable<SettingsFilterDefinition> filters, object settingsObject, bool isSearching)
+        {
+            if (!_navigationVisible || Category != null || Filter != null || isSearching)
+            {
+                ClearScrollSpy();
+                return;
+            }
+            SettingsFilterDefinition next = SettingsPrimaryNavigation.FilterAtTop(topSetting, hierarchy, filters, settingsObject);
+            if (ReferenceEquals(next, PassiveFilter)) return;
+            PassiveFilter = next;
+            _passiveRevealPending = next != null;
+            if (next != null) Expand(null);
+        }
+
+        internal SettingsFilterDefinition TakePassiveReveal()
+        {
+            if (!_passiveRevealPending) return null;
+            _passiveRevealPending = false;
+            return PassiveFilter;
         }
 
         internal SettingsFilterDefinition CategoryConstraint(IEnumerable<SettingsFilterDefinition> filters,
@@ -117,6 +150,30 @@ namespace Spine.UI.SettingsFramework
     internal static class SettingsPrimaryNavigation
     {
         internal const string Marker = "Spine.Settings.PrimaryNavigation";
+
+        internal static SettingsFilterDefinition FilterAtTop(SettingDefinition topSetting, SettingsHierarchy hierarchy,
+            IEnumerable<SettingsFilterDefinition> filters, object settingsObject)
+        {
+            var children = SettingsNavigationState.Children(filters, null).ToList();
+            for (SettingDefinition section = topSetting; section != null; section = hierarchy.GetParent(section))
+            {
+                SettingsFilterDefinition match = children.FirstOrDefault(filter =>
+                    (ReferenceEquals(section, topSetting) || filter.IncludeChildrenOfMatches) && filter.Matches(section, settingsObject));
+                if (match != null) return match;
+            }
+            return null;
+        }
+
+        internal static bool CrossesViewportTop(float rowTop, float rowHeight, float scrollTop) =>
+            rowTop <= Math.Max(0f, scrollTop) && rowTop + rowHeight > Math.Max(0f, scrollTop);
+
+        internal static float RevealScroll(float scrollTop, float rowTop, float rowHeight, float viewportHeight, float contentHeight)
+        {
+            if (viewportHeight <= 0f) return scrollTop;
+            float next = rowTop < scrollTop ? rowTop : rowTop + rowHeight > scrollTop + viewportHeight
+                ? rowTop + rowHeight - viewportHeight : scrollTop;
+            return Math.Max(0f, Math.Min(next, Math.Max(0f, contentHeight - viewportHeight)));
+        }
 
         internal static bool IsCategory(SettingsFilterDefinition filter)
         {
