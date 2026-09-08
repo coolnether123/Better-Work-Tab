@@ -40,6 +40,7 @@ namespace Better_Work_Tab.Transpilers.BwtExactProfile
 
         internal static IlStackType Unknown() => new IlStackType(IlStackKind.Unknown, null, null);
         internal static IlStackType NullReference() => new IlStackType(IlStackKind.Reference, null, null, true);
+        internal static IlStackType Boxed(Type type) => new IlStackType(IlStackKind.Reference, type, null);
         internal static IlStackType FromClr(Type type)
         {
             if (type == null) return Unknown();
@@ -139,6 +140,7 @@ namespace Better_Work_Tab.Transpilers.BwtExactProfile
             Binary,
             Unary,
             IsInst,
+            ArrayOrBox,
             Terminal
         }
         private enum BinaryRule
@@ -253,6 +255,7 @@ namespace Better_Work_Tab.Transpilers.BwtExactProfile
                 case OpcodeFamily.Binary: ExecuteBinary(name, rule, state, report, index); return;
                 case OpcodeFamily.Unary: ExecuteUnary(name, state, report, index); return;
                 case OpcodeFamily.IsInst: ExecuteIsInst(instruction, state, report, index); return;
+                case OpcodeFamily.ArrayOrBox: ExecuteArrayOrBox(instruction, state, report, index); return;
                 case OpcodeFamily.Terminal:
                     ExecuteTerminal(snapshot, name, state, report, index, context);
                     return;
@@ -570,6 +573,46 @@ namespace Better_Work_Tab.Transpilers.BwtExactProfile
                     index, "Return value has an incompatible stack category.");
             state.Values.Clear();
         }
+        private static void ExecuteArrayOrBox(
+            CodeInstruction instruction, IlStackState state, IlVerificationReport report, int index)
+        {
+            string name = instruction.opcode.Name;
+            if (name == "stelem.ref")
+            {
+                IlStackType value = Pop(state, report, index, name);
+                IlStackType slot = Pop(state, report, index, name);
+                IlStackType array = Pop(state, report, index, name);
+                if (value == null || slot == null || array == null) return;
+                Type element = array.ClrType?.GetElementType();
+                if (!Int32OrNative(slot) || array.Kind != IlStackKind.Reference ||
+                    array.ClrType == null || !array.ClrType.IsArray || element == null ||
+                    element.IsValueType || element.MakeArrayType() != array.ClrType ||
+                    value.Kind != IlStackKind.Reference || !value.CompatibleWith(IlStackType.FromClr(element)))
+                    ReportInvalid(report, index, name, "a reference vector, integral index and compatible reference value", array, value);
+                return;
+            }
+            Type type = instruction.operand as Type;
+            if (type == null || type == typeof(void) || type.IsByRef || type.IsPointer || type.ContainsGenericParameters ||
+                name == "box" && !type.IsValueType)
+            {
+                Error(report, PatchDiagnosticCode.UnsupportedSignature, index, name + " requires a closed supported type operand.");
+                return;
+            }
+            if (name == "box")
+            {
+                Require(state, IlStackType.FromClr(type), report, index, name);
+                state.Values.Add(IlStackType.Boxed(type));
+            }
+            else
+            {
+                IlStackType length = Pop(state, report, index, name);
+                if (length == null) return;
+                if (!Int32OrNative(length))
+                    ReportInvalid(report, index, name, "an int32 or native-int length", length, null);
+                state.Values.Add(IlStackType.FromClr(type.MakeArrayType()));
+            }
+        }
+
         private static OpcodeFamily Family(string name, out BinaryRule rule)
         {
             rule = default(BinaryRule);
@@ -590,6 +633,7 @@ namespace Better_Work_Tab.Transpilers.BwtExactProfile
             if (TryBinaryRule(name, out rule)) return OpcodeFamily.Binary;
             if (name == "neg" || name == "not") return OpcodeFamily.Unary;
             if (name == "isinst") return OpcodeFamily.IsInst;
+            if (name == "newarr" || name == "stelem.ref" || name == "box") return OpcodeFamily.ArrayOrBox;
             if (TerminalOps.Contains(name)) return OpcodeFamily.Terminal;
             return OpcodeFamily.Unsupported;
         }

@@ -359,9 +359,13 @@ namespace Better_Work_Tab.Features.Application
                 return Result(WorkTabApplicationOutcome.NoOp);
             if (MultiplayerBridge.Active)
             {
-                SyncSubmitSchedule(target.PawnId, (int)target.Kind, target.WorkTypeDefName, target.TargetDefName,
-                    expected.FallbackPriority, expected.HadSchedule, expected.ServiceVersion, expected.AuthorityRevision,
-                    expected.Schedule.PinnedHourMask, expected.Schedule.CopyPriorities(), value.PinnedHourMask, value.CopyPriorities());
+                string payload = WorkTabSyncPayload.Encode(WorkTabSyncPayload.Schedule,
+                    new long[] { target.PawnId, (int)target.Kind, expected.FallbackPriority, expected.HadSchedule ? 1 : 0,
+                        expected.ServiceVersion, expected.AuthorityRevision, expected.Schedule.PinnedHourMask, value.PinnedHourMask },
+                    new[] { target.WorkTypeDefName, target.TargetDefName },
+                    expected.Schedule.CopyPriorities(), value.CopyPriorities());
+                if (payload == null) return Reject("The hourly schedule payload is invalid.");
+                SyncSubmitSchedule(payload);
                 return Result(WorkTabApplicationOutcome.Submitted);
             }
             return ApplySchedule(expected, value);
@@ -1645,12 +1649,15 @@ namespace Better_Work_Tab.Features.Application
         {
             if (MultiplayerBridge.Active)
             {
-                SyncApplyFullDay(request.Pawn?.thingIDNumber ?? TimePriorityTarget.GlobalPawnId,
-                    request.WorkGiver == null ? request.WorkType.defName : null, request.WorkGiver?.defName,
-                    request.Priority, request.ParentPriority, request.SpecificRevision, request.SpecificState,
-                    request.SpecificPriority, request.Schedule.FallbackPriority, request.Schedule.HadSchedule,
-                    request.Schedule.ServiceVersion, request.Schedule.AuthorityRevision, request.Schedule.Schedule.PinnedHourMask,
+                string payload = WorkTabSyncPayload.Encode(WorkTabSyncPayload.FullDay,
+                    new long[] { request.Pawn?.thingIDNumber ?? TimePriorityTarget.GlobalPawnId,
+                        request.Priority, request.ParentPriority, request.SpecificRevision, request.SpecificState,
+                        request.SpecificPriority, request.Schedule.FallbackPriority, request.Schedule.HadSchedule ? 1 : 0,
+                        request.Schedule.ServiceVersion, request.Schedule.AuthorityRevision, request.Schedule.Schedule.PinnedHourMask },
+                    new[] { request.WorkGiver == null ? request.WorkType.defName : null, request.WorkGiver?.defName },
                     request.Schedule.Schedule.CopyPriorities());
+                if (payload == null) return Reject("The full-day priority payload is invalid.");
+                SyncApplyFullDay(payload);
                 return Result(WorkTabApplicationOutcome.Submitted);
             }
             return ApplyFullDay(request, synchronizedReplay: false);
@@ -1772,9 +1779,12 @@ namespace Better_Work_Tab.Features.Application
             expected = expected ?? captured;
             if (MultiplayerBridge.Active)
             {
-                SyncSetParentPriority(pawn.thingIDNumber, workType.defName, priority, hour, expected.AuthorityRevision,
-                    expected.StoredPriority, expected.ScheduleFallbackPriority, expected.ScheduleVersion,
-                    expected.PinnedHourMask, expected.CopySchedulePriorities());
+                string payload = WorkTabSyncPayload.Encode(WorkTabSyncPayload.Parent,
+                    new long[] { pawn.thingIDNumber, priority, hour, expected.AuthorityRevision,
+                        expected.StoredPriority, expected.ScheduleFallbackPriority, expected.ScheduleVersion, expected.PinnedHourMask },
+                    new[] { workType.defName }, expected.CopySchedulePriorities());
+                if (payload == null) return false;
+                SyncSetParentPriority(payload);
                 return true;
             }
             if (!Enter()) return false;
@@ -2099,7 +2109,15 @@ namespace Better_Work_Tab.Features.Application
         }
 
         [SyncMethod]
-        internal static void SyncSubmitSchedule(int pawnId, int kind, string workType, string target, int fallback,
+        internal static void SyncSubmitSchedule(string payload)
+        {
+            if (!WorkTabSyncPayload.TryDecode(payload, WorkTabSyncPayload.Schedule, out WorkTabSyncPayload value)) return;
+            long[] n = value.Numbers;
+            ReplaySchedule((int)n[0], (int)n[1], value.Names[0], value.Names[1], (int)n[2],
+                n[3] != 0, (int)n[4], n[5], (int)n[6], value.Priorities[0], (int)n[7], value.Priorities[1]);
+        }
+
+        private static void ReplaySchedule(int pawnId, int kind, string workType, string target, int fallback,
             bool hadSchedule, int version, long authority, int expectedMask, int[] expectedPriorities, int desiredMask, int[] desiredPriorities)
         {
             if (Current == null || !System.Enum.IsDefined(typeof(TimePriorityTargetKind), kind)) return;
@@ -2119,7 +2137,15 @@ namespace Better_Work_Tab.Features.Application
         }
 
         [SyncMethod]
-        internal static void SyncSetParentPriority(int pawnId, string workTypeName, int priority, int hour, long authority,
+        internal static void SyncSetParentPriority(string payload)
+        {
+            if (!WorkTabSyncPayload.TryDecode(payload, WorkTabSyncPayload.Parent, out WorkTabSyncPayload value)) return;
+            long[] n = value.Numbers;
+            ReplayParentPriority((int)n[0], value.Names[0], (int)n[1], (int)n[2], n[3],
+                (int)n[4], (int)n[5], (int)n[6], (int)n[7], value.Priorities[0]);
+        }
+
+        private static void ReplayParentPriority(int pawnId, string workTypeName, int priority, int hour, long authority,
             int stored, int fallback, int version, int mask, int[] priorities)
         {
             Pawn pawn = TimePriorityService.FindPawn(pawnId); WorkTypeDef workType = DefDatabase<WorkTypeDef>.GetNamedSilentFail(workTypeName);
@@ -2130,7 +2156,15 @@ namespace Better_Work_Tab.Features.Application
         }
 
         [SyncMethod]
-        internal static void SyncApplyFullDay(int pawnId, string parentWorkType, string workGiverName, int priority,
+        internal static void SyncApplyFullDay(string payload)
+        {
+            if (!WorkTabSyncPayload.TryDecode(payload, WorkTabSyncPayload.FullDay, out WorkTabSyncPayload value)) return;
+            long[] n = value.Numbers;
+            ReplayFullDay((int)n[0], value.Names[0], value.Names[1], (int)n[1], (int)n[2], (int)n[3],
+                (int)n[4], (int)n[5], (int)n[6], n[7] != 0, (int)n[8], n[9], (int)n[10], value.Priorities[0]);
+        }
+
+        private static void ReplayFullDay(int pawnId, string parentWorkType, string workGiverName, int priority,
             int parentPriority, int specificRevision, int specificState, int specificPriority, int fallback, bool hadSchedule,
             int version, long authority, int mask, int[] priorities)
         {

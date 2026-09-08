@@ -228,6 +228,7 @@
     <Compile Include="Features\Application\WorkTabDomainPorts.cs" />
     <Compile Include="Features\Application\WorkTabStagedMutation.cs" />
     <Compile Include="Features\Application\WorkTabApplication.cs" />
+    <Compile Include="Features\Application\WorkTabSyncPayload.cs" />
     <Compile Include="Features\Application\WorkTabRuleSpecificPriority.cs" />
     <Compile Include="Features\Tutorial\BWTConcepts.cs" />
     <Compile Include="Features\Tutorial\BWTTutorialAnchor.cs" />
