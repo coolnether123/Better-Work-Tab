@@ -34,7 +34,7 @@ namespace UnityEngine
 }
 namespace Verse
 {
-    public enum LoadSaveMode { Inactive, LoadingVars, Saving }
+    public enum LoadSaveMode { Inactive, LoadingVars, PostLoadInit, Saving }
     public static class Scribe
     {
         public static LoadSaveMode mode;
@@ -163,6 +163,7 @@ public static class SettingsPersistenceCompatibilityContract
     };
     public static void Run()
     {
+        WorldPersistenceFixture.RunPhaseContracts();
         Case("world without SavedWorklists restores one default", () => {
             var world = new WorldPersistenceFixture { SavedWorklists = null, ActiveDividers = null };
             world.ReconcilePostLoad("");

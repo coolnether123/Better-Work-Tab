@@ -45,6 +45,7 @@ namespace Better_Work_Tab.Features.Workloads
         internal string WorldSchemaDiagnostic => Root.WorldSchema.Diagnostic;
         internal bool IsWorldSchemaReadOnly => Root.WorldSchema.IsReadOnly;
         private bool _worldSchemaMarkerMalformed;
+        [NonSerialized] private string _loadedCurrentWorklistName;
         private const int WorkloadDiagnosticsAuditFrameInterval = 3600;
         private int _nextWorkloadDiagnosticsAuditFrame;
         internal WorkTabGameRoot Root { get; }
@@ -197,10 +198,11 @@ namespace Better_Work_Tab.Features.Workloads
                         _owner.SavedWorklists[i]?.EnsureCollections();
                     }
 
-                    if (!string.IsNullOrEmpty(currentWorklistName))
+                    if (!_owner.SavedWorklists.Contains(_owner.CurrentWorklist) &&
+                        !string.IsNullOrEmpty(currentWorklistName))
                     {
                         _owner.CurrentWorklist = _owner.SavedWorklists.FirstOrDefault(
-                            w => w.RenamableLabel == currentWorklistName);
+                            w => w.RenamableLabel == currentWorklistName) ?? _owner.CurrentWorklist;
                     }
 
                     if (_owner.CurrentWorklist == null &&
@@ -322,6 +324,10 @@ namespace Better_Work_Tab.Features.Workloads
             }
 
             Scribe_Values.Look(ref currentWorklistName, "currentWorklistName");
+            if (Scribe.mode == LoadSaveMode.LoadingVars)
+            {
+                _loadedCurrentWorklistName = currentWorklistName;
+            }
             Scribe_Collections.Look(ref ColumnBaselineOrder, "columnBaselineOrder", LookMode.Value);
             Scribe_Collections.Look(ref ColumnCurrentOrder, "columnCurrentOrder", LookMode.Value);
             Scribe_Deep.Look(ref WorkGiverReassignments, "workGiverReassignments");
@@ -374,7 +380,7 @@ namespace Better_Work_Tab.Features.Workloads
 
             if (Scribe.mode == LoadSaveMode.PostLoadInit)
             {
-                Root.Lifecycle.CompletePostLoad(currentWorklistName);
+                Root.Lifecycle.CompletePostLoad(_loadedCurrentWorklistName);
             }
         }
 

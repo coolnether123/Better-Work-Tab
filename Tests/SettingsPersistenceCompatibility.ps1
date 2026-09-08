@@ -84,6 +84,12 @@ $world = Read-Source 'Source/Features/Workloads/GameComponent_BWTWorldSettings.c
 $worldSupport = Get-Content -Raw -LiteralPath (Join-Path $PSScriptRoot 'WorldPersistenceCompatibilitySupport.cs')
 $worldSupport = $worldSupport.Replace('RECONCILE_POST_LOAD', (Read-Method $world 'public void ReconcilePostLoad(string currentWorklistName)'))
 $worldSupport = $worldSupport.Replace('ENSURE_CURRENT_WORKLIST', (Read-Method $world 'private void EnsureCurrentWorklist()'))
+$selectionField = [regex]::Match($world, '\[NonSerialized\] private string _loadedCurrentWorklistName;').Value
+$selectionScribe = [regex]::Match($world, '(?s)string currentWorklistName = "";.*?(?=\s*Scribe_Collections.Look\(ref ColumnBaselineOrder)').Value
+$completePostLoad = [regex]::Match($world, 'Root.Lifecycle.CompletePostLoad\([^;]+;').Value
+if (-not $selectionField -or -not $selectionScribe -or -not $completePostLoad) { throw 'Missing world selection persistence boundary.' }
+$worldSupport = $worldSupport.Replace('SELECTION_FIELD', $selectionField).Replace('SELECTION_SCRIBE', $selectionScribe).
+    Replace('COMPLETE_POST_LOAD', $completePostLoad.Replace('Root.Lifecycle.CompletePostLoad', 'ReconcilePostLoad'))
 $sources = @($support, $worldSupport)
 foreach ($path in @(
     'Source/Features/Migration/BWT20SettingsMigration.cs',
