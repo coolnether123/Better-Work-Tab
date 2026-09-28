@@ -790,10 +790,13 @@ namespace BetterWorkTab.WorkloadsV2.Deterministic
                 "the shared numeric widget's tooltip must stay inside the passed numeric rect");
             foreach (string fragment in new[]
             {
-                "Rect controlRect = rect.RightPart(0.48f);",
+                // Unscoped rows keep the 48% lane; a scoped fixed column never
+                // lets the fixed footprint paint past the reserved row edge.
+                "GetControlRects(rect, 0.48f, out labelRect, out controlRect);",
                 "const float buttonSize = 22f;",
                 "const float spacing = 2f;",
-                "const float textWidth = 50f;"
+                "const float textWidth = 50f;",
+                "startX = Mathf.Min(startX, controlRect.xMax - footprint);"
             })
             {
                 TestAssert.Contains(settingWidgets, fragment,

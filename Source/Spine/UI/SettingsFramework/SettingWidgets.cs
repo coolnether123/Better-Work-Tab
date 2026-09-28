@@ -89,11 +89,22 @@ namespace Spine.UI.SettingsFramework
             out Rect plusRect,
             out Rect textRect)
         {
-            float buttonSize = scoped ? ScopedControlHeight : 22f;
+            // The numeric footprint stays 98px so consumers that reserve space beside
+            // it (such as an action button) keep their layout contract.
+            const float buttonSize = 22f;
             const float spacing = 2f;
             const float textWidth = 50f;
+            float startX = controlRect.x;
+            if (scoped)
+            {
+                // The fixed column may start closer to the rect edge than the footprint
+                // needs; never paint past the rect the caller reserved.
+                float footprint = buttonSize * 2f + spacing * 2f + textWidth;
+                startX = Mathf.Min(startX, controlRect.xMax - footprint);
+            }
+
             minusRect = new Rect(
-                controlRect.x,
+                startX,
                 controlRect.y + (controlRect.height - buttonSize) / 2f,
                 buttonSize,
                 buttonSize);

@@ -1623,11 +1623,11 @@ namespace Better_Work_Tab.UI.Settings
                     bool boolValue = current.BooleanValue;
                     bool boolChanged = state.Definition.EmphasizeAsHeader ||
                         state.Definition.ControlsChildVisibility
-                        ? SettingWidgets.DrawHeaderBool(
+                        ? DrawPresentationHeaderBool(
                             valueRect,
+                            state.Definition,
                             label,
                             ref boolValue,
-                            state.Definition.HeaderColor,
                             tooltip,
                             rowDisabled)
                         : SettingWidgets.DrawBool(
@@ -1722,6 +1722,23 @@ namespace Better_Work_Tab.UI.Settings
                 default:
                     return false;
             }
+        }
+
+        // Stageable rows are drawn here rather than by the drawer, so match its
+        // opted-in heading hierarchy: top-level sections use the light heading,
+        // nested ones the subsection heading.
+        private static bool DrawPresentationHeaderBool(
+            Rect rect,
+            SettingDefinition definition,
+            string label,
+            ref bool value,
+            string tooltip,
+            bool disabled)
+        {
+            int depth = BWTSettingsRegistry.Hierarchy?.GetDepth(definition) ?? 0;
+            return depth > 0
+                ? SettingWidgets.DrawSubsectionHeaderBool(rect, label, ref value, definition.HeaderColor, tooltip, disabled)
+                : SettingWidgets.DrawHeaderBool(rect, label, ref value, definition.HeaderColor, tooltip, disabled, true);
         }
 
         private static bool ApplyDrawnScalarValue(
