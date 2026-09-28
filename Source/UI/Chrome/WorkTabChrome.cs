@@ -182,6 +182,19 @@ namespace Better_Work_Tab.UI.Chrome
                     DrawInfoButton(infoRect);
                 }
             }
+            else
+            {
+                if (SpineTiming.Enabled)
+                {
+                    SpineTiming.Time(
+                        "WorkTab.DrawChrome.InfoButton",
+                        () => DrawInfoIconAtRest(infoRect));
+                }
+                else
+                {
+                    DrawInfoIconAtRest(infoRect);
+                }
+            }
         }
 
         internal void DrawSubWorkExitButton(Rect inRect)
@@ -677,6 +690,24 @@ namespace Better_Work_Tab.UI.Chrome
             if (Widgets.ButtonImage(gearRect, TexButton.Info))
             {
                 BetterWorkTabSettingsWindowService.Open();
+            }
+        }
+
+        private static void DrawInfoIconAtRest(Rect iconRect)
+        {
+            Color originalColor = GUI.color;
+            try
+            {
+                GUI.color = new Color(
+                    originalColor.r,
+                    originalColor.g,
+                    originalColor.b,
+                    originalColor.a * 0.35f);
+                GUI.DrawTexture(iconRect, TexButton.Info);
+            }
+            finally
+            {
+                GUI.color = originalColor;
             }
         }
     }

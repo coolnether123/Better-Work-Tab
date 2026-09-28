@@ -38,14 +38,17 @@ namespace Spine.UI.SettingsFramework
         private bool _selectionFromNavigation;
         private bool _passiveRevealPending;
         internal SettingsFilterDefinition PassiveFilter { get; private set; }
+        // The tree parent that lists PassiveFilter; null is All settings.
+        internal SettingsFilterDefinition PassiveCategory { get; private set; }
         internal SettingsFilterDefinition Category;
         internal SettingsFilterDefinition Filter;
 
         internal bool IsExpanded(SettingsFilterDefinition category) => _expanded.Contains(category?.Id ?? "");
 
         internal bool IsSelected(SettingsFilterDefinition category, SettingsFilterDefinition child) =>
-            ReferenceEquals(category, Category) && (child == null || ReferenceEquals(child, Filter) ||
-                Category == null && Filter == null && ReferenceEquals(child, PassiveFilter));
+            ReferenceEquals(category, Category) && (child == null || ReferenceEquals(child, Filter)) ||
+            Category == null && Filter == null && child != null &&
+                ReferenceEquals(child, PassiveFilter) && ReferenceEquals(category, PassiveCategory);
 
         internal void Expand(SettingsFilterDefinition category) => _expanded.Add(category?.Id ?? "");
 
@@ -82,6 +85,7 @@ namespace Spine.UI.SettingsFramework
         internal void ClearScrollSpy()
         {
             PassiveFilter = null;
+            PassiveCategory = null;
             _passiveRevealPending = false;
         }
 
@@ -93,11 +97,13 @@ namespace Spine.UI.SettingsFramework
                 ClearScrollSpy();
                 return;
             }
-            SettingsFilterDefinition next = SettingsPrimaryNavigation.FilterAtTop(topSetting, hierarchy, filters, settingsObject);
+            SettingsFilterDefinition next = SettingsPrimaryNavigation.FilterAtTop(
+                topSetting, hierarchy, filters, settingsObject, out SettingsFilterDefinition owner);
             if (ReferenceEquals(next, PassiveFilter)) return;
             PassiveFilter = next;
+            PassiveCategory = owner;
             _passiveRevealPending = next != null;
-            if (next != null) Expand(null);
+            if (next != null) Expand(owner);
         }
 
         internal SettingsFilterDefinition TakePassiveReveal()
@@ -143,6 +149,17 @@ namespace Spine.UI.SettingsFramework
             return (filters ?? Enumerable.Empty<SettingsFilterDefinition>()).Where(filter => filter != null && !SettingsPrimaryNavigation.IsCategory(filter) &&
                 filter.NavigationParentIds != null && filter.NavigationParentIds.Contains(id, StringComparer.Ordinal));
         }
+
+        // A selected tree parent shows its own settings plus everything its listed children show.
+        internal static bool MatchesParentScope(SettingsFilterDefinition category,
+            IEnumerable<SettingsFilterDefinition> filters, Func<SettingsFilterDefinition, bool> matches)
+        {
+            return category == null || matches(category) || Children(filters, category).Any(matches);
+        }
+
+        // Tree-owned systems belong to the tree while it is visible; the toolbar keeps the rest.
+        internal static bool IsNavigationChild(SettingsFilterDefinition filter) =>
+            filter != null && !SettingsPrimaryNavigation.IsCategory(filter) && filter.NavigationParentIds != null;
     }
 
     // An existing filter category opts a consumer into primary navigation.
@@ -154,13 +171,30 @@ namespace Spine.UI.SettingsFramework
         internal static SettingsFilterDefinition FilterAtTop(SettingDefinition topSetting, SettingsHierarchy hierarchy,
             IEnumerable<SettingsFilterDefinition> filters, object settingsObject)
         {
-            var children = SettingsNavigationState.Children(filters, null).ToList();
+            return FilterAtTop(topSetting, hierarchy, filters, settingsObject, out _);
+        }
+
+        // Every tree child can own the top section, whichever parent lists it.
+        // An owner listed under several parents prefers a named parent over All settings.
+        internal static SettingsFilterDefinition FilterAtTop(SettingDefinition topSetting, SettingsHierarchy hierarchy,
+            IEnumerable<SettingsFilterDefinition> filters, object settingsObject, out SettingsFilterDefinition owner)
+        {
+            owner = null;
+            var catalog = (filters ?? Enumerable.Empty<SettingsFilterDefinition>()).Where(filter => filter != null).ToList();
+            var children = catalog.Where(SettingsNavigationState.IsNavigationChild).ToList();
             for (SettingDefinition section = topSetting; section != null; section = hierarchy.GetParent(section))
             {
                 SettingsFilterDefinition match = children.FirstOrDefault(filter =>
                     (ReferenceEquals(section, topSetting) || filter.IncludeChildrenOfMatches) && filter.Matches(section, settingsObject));
-                if (match != null) return match;
+                if (match == null) continue;
+                owner = match.NavigationParentIds
+                    .Where(id => !string.IsNullOrEmpty(id))
+                    .Select(id => catalog.FirstOrDefault(filter => IsCategory(filter) && string.Equals(filter.Id, id, StringComparison.Ordinal)))
+                    .FirstOrDefault(category => category != null);
+                if (owner == null && !match.NavigationParentIds.Contains("", StringComparer.Ordinal)) continue;
+                return match;
             }
+            owner = null;
             return null;
         }
 

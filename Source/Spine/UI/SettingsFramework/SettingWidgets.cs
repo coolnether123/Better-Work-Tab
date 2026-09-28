@@ -7,12 +7,107 @@ using Spine.UI.ColourPicker;
 namespace Spine.UI.SettingsFramework
 {
     /// <summary>
-    /// Stateless widget renderers for individual setting types.
+    /// Widget renderers for individual setting types.
     /// </summary>
     public static class SettingWidgets
     {
         private static readonly Color SettingLabelColor = new Color(0.78f, 0.77f, 0.74f);
         private static readonly Color DefaultSectionAccent = new Color(0.9f, 0.85f, 0.7f);
+        internal const float ScopedControlHeight = 24f;
+        private static float? _controlColumnLeft;
+
+        internal static void BeginControlColumn(float left)
+        {
+            _controlColumnLeft = left;
+        }
+
+        internal static void EndControlColumn()
+        {
+            _controlColumnLeft = null;
+        }
+
+        internal static void GetControlRects(
+            Rect rect,
+            float fallbackFraction,
+            out Rect labelRect,
+            out Rect controlRect)
+        {
+            CalculateControlRects(rect, _controlColumnLeft, fallbackFraction, out labelRect, out controlRect);
+        }
+
+        internal static void CalculateControlRects(
+            Rect rect,
+            float? controlColumnLeft,
+            float fallbackFraction,
+            out Rect labelRect,
+            out Rect controlRect)
+        {
+            controlRect = rect.RightPart(fallbackFraction);
+            if (controlColumnLeft.HasValue)
+            {
+                float left = controlColumnLeft.Value;
+                if (left - rect.x - 6f >= 40f && rect.xMax - left >= 60f)
+                {
+                    controlRect = new Rect(left, rect.y, rect.xMax - left, rect.height);
+                }
+            }
+
+            labelRect = new Rect(
+                rect.x,
+                rect.y,
+                Mathf.Max(0f, controlRect.x - rect.x - 6f),
+                rect.height);
+        }
+
+        internal static Rect CenteredControlRect(Rect rect, float height)
+        {
+            return new Rect(rect.x, rect.y + (rect.height - height) / 2f, rect.width, height);
+        }
+
+        internal static void GetColorControlRects(
+            Rect rect,
+            bool scoped,
+            out Rect colorRect,
+            out Rect buttonRect)
+        {
+            if (scoped)
+            {
+                buttonRect = CenteredControlRect(
+                    new Rect(rect.xMax - 60f, rect.y, 60f, rect.height), ScopedControlHeight);
+                colorRect = new Rect(buttonRect.x - 28f, buttonRect.y, 24f, ScopedControlHeight);
+                return;
+            }
+
+            colorRect = new Rect(rect.xMax - 96f, rect.y + 2f, 28f, rect.height - 4f);
+            buttonRect = new Rect(colorRect.xMax + 4f, rect.y + 2f, 60f, rect.height - 4f);
+        }
+
+        internal static void GetNumericControlRects(
+            Rect controlRect,
+            bool scoped,
+            out Rect minusRect,
+            out Rect plusRect,
+            out Rect textRect)
+        {
+            float buttonSize = scoped ? ScopedControlHeight : 22f;
+            const float spacing = 2f;
+            const float textWidth = 50f;
+            minusRect = new Rect(
+                controlRect.x,
+                controlRect.y + (controlRect.height - buttonSize) / 2f,
+                buttonSize,
+                buttonSize);
+            plusRect = new Rect(
+                minusRect.xMax + spacing,
+                minusRect.y,
+                buttonSize,
+                buttonSize);
+            textRect = new Rect(
+                plusRect.xMax + spacing,
+                minusRect.y,
+                textWidth,
+                buttonSize);
+        }
 
         /// <summary>
         /// Draws a checkbox setting with optional tooltip and disabled state.
@@ -102,6 +197,49 @@ namespace Spine.UI.SettingsFramework
             return original != value;
         }
 
+        internal static bool DrawSubsectionHeaderBool(
+            Rect rect,
+            string label,
+            ref bool value,
+            Color? headerColor,
+            string tooltip,
+            bool disabled)
+        {
+            bool original = value;
+            const float checkboxSize = 24f;
+            Rect checkboxRect = new Rect(
+                rect.xMax - checkboxSize,
+                rect.y + ((rect.height - checkboxSize) / 2f),
+                checkboxSize,
+                checkboxSize);
+            Rect labelRect = new Rect(
+                rect.x,
+                rect.y,
+                Mathf.Max(0f, checkboxRect.x - rect.x - 8f),
+                rect.height);
+
+            bool previousEnabled = GUI.enabled;
+            if (disabled)
+            {
+                GUI.enabled = false;
+            }
+
+            DrawSubheader(labelRect, label, headerColor);
+            GUI.enabled = previousEnabled;
+            Widgets.Checkbox(checkboxRect.x, checkboxRect.y, ref value, checkboxSize, disabled);
+            if (!disabled && Widgets.ButtonInvisible(labelRect))
+            {
+                value = !value;
+            }
+
+            if (!string.IsNullOrEmpty(tooltip))
+            {
+                TooltipHandler.TipRegion(rect, tooltip);
+            }
+
+            return original != value;
+        }
+
         /// <summary>Draws a non-interactive label and value pair.</summary>
         public static void DrawReadOnly(
             Rect rect,
@@ -110,12 +248,9 @@ namespace Spine.UI.SettingsFramework
             string tooltip = null,
             bool disabled = false)
         {
-            Rect valueRect = rect.RightPart(0.48f);
-            Rect labelRect = new Rect(
-                rect.x,
-                rect.y,
-                Mathf.Max(0f, valueRect.x - rect.x - 6f),
-                rect.height);
+            Rect labelRect;
+            Rect valueRect;
+            GetControlRects(rect, 0.48f, out labelRect, out valueRect);
             DrawSettingLabel(labelRect, label, disabled);
 
             Color previousColor = GUI.color;
@@ -144,8 +279,9 @@ namespace Spine.UI.SettingsFramework
             Action<Color, Action<Color>> openColorPicker = null,
             string editLabel = "Edit")
         {
-            var colorRect = new Rect(rect.xMax - 96f, rect.y + 2f, 28f, rect.height - 4f);
-            var buttonRect = new Rect(colorRect.xMax + 4f, rect.y + 2f, 60f, rect.height - 4f);
+            Rect colorRect;
+            Rect buttonRect;
+            GetColorControlRects(rect, _controlColumnLeft.HasValue, out colorRect, out buttonRect);
             var labelRect = new Rect(
                 rect.x,
                 rect.y,
@@ -195,12 +331,9 @@ namespace Spine.UI.SettingsFramework
             const float ReadoutWidth = 54f;
             const float SliderHeight = 18f;
 
-            Rect rightRect = rect.RightPart(0.48f);
-            Rect labelRect = new Rect(
-                rect.x,
-                rect.y,
-                Mathf.Max(0f, rightRect.x - rect.x - 6f),
-                rect.height);
+            Rect labelRect;
+            Rect rightRect;
+            GetControlRects(rect, 0.48f, out labelRect, out rightRect);
             Rect readoutRect = new Rect(
                 rightRect.xMax - ReadoutWidth,
                 rect.y,
@@ -276,12 +409,9 @@ namespace Spine.UI.SettingsFramework
             bool disabled = false)
         {
             float original = value;
-            Rect sliderRect = rect.RightPart(0.48f);
-            Rect labelRect = new Rect(
-                rect.x,
-                rect.y,
-                Mathf.Max(0f, sliderRect.x - rect.x - 6f),
-                rect.height);
+            Rect labelRect;
+            Rect sliderRect;
+            GetControlRects(rect, 0.48f, out labelRect, out sliderRect);
 
             string valueText;
             try
@@ -357,12 +487,9 @@ namespace Spine.UI.SettingsFramework
             bool disabled = false)
         {
             int original = value;
-            Rect sliderRect = rect.RightPart(0.48f);
-            Rect labelRect = new Rect(
-                rect.x,
-                rect.y,
-                Mathf.Max(0f, sliderRect.x - rect.x - 6f),
-                rect.height);
+            Rect labelRect;
+            Rect sliderRect;
+            GetControlRects(rect, 0.48f, out labelRect, out sliderRect);
             DrawSettingLabel(labelRect, label + ": " + value, disabled);
 
             bool previousEnabled = GUI.enabled;
@@ -404,12 +531,13 @@ namespace Spine.UI.SettingsFramework
             Func<object, string> labelProvider = null,
             Func<object, string> descriptionProvider = null)
         {
-            var buttonRect = rect.RightPart(0.48f);
-            var labelRect = new Rect(
-                rect.x,
-                rect.y,
-                Mathf.Max(0f, buttonRect.x - rect.x - 6f),
-                rect.height);
+            Rect labelRect;
+            Rect buttonRect;
+            GetControlRects(rect, 0.48f, out labelRect, out buttonRect);
+            if (_controlColumnLeft.HasValue)
+            {
+                buttonRect = CenteredControlRect(buttonRect, ScopedControlHeight);
+            }
 
             DrawSettingLabel(labelRect, label, disabled);
 
@@ -562,12 +690,13 @@ namespace Spine.UI.SettingsFramework
             string tooltip = null,
             bool disabled = false)
         {
-            Rect buttonRect = rect.RightPart(0.38f);
-            Rect labelRect = new Rect(
-                rect.x,
-                rect.y,
-                Mathf.Max(0f, buttonRect.x - rect.x - 6f),
-                rect.height);
+            Rect labelRect;
+            Rect buttonRect;
+            GetControlRects(rect, 0.38f, out labelRect, out buttonRect);
+            if (_controlColumnLeft.HasValue)
+            {
+                buttonRect = CenteredControlRect(buttonRect, ScopedControlHeight);
+            }
             DrawSettingLabel(labelRect, label, disabled);
 
             if (!disabled && Widgets.ButtonText(buttonRect, "Add"))
@@ -619,12 +748,9 @@ namespace Spine.UI.SettingsFramework
             bool disabled = false)
         {
             int original = value;
-            Rect controlRect = rect.RightPart(0.48f);
-            Rect labelRect = new Rect(
-                rect.x,
-                rect.y,
-                Mathf.Max(0f, controlRect.x - rect.x - 6f),
-                rect.height);
+            Rect labelRect;
+            Rect controlRect;
+            GetControlRects(rect, 0.48f, out labelRect, out controlRect);
             DrawSettingLabel(labelRect, label, disabled);
 
             bool previousEnabled = GUI.enabled;
@@ -635,24 +761,11 @@ namespace Spine.UI.SettingsFramework
                 GUI.color = Color.gray;
             }
 
-            const float buttonSize = 22f;
-            const float spacing = 2f;
-            const float textWidth = 50f;
-            Rect minusRect = new Rect(
-                controlRect.x,
-                controlRect.y + (controlRect.height - buttonSize) / 2f,
-                buttonSize,
-                buttonSize);
-            Rect plusRect = new Rect(
-                minusRect.xMax + spacing,
-                minusRect.y,
-                buttonSize,
-                buttonSize);
-            Rect textRect = new Rect(
-                plusRect.xMax + spacing,
-                minusRect.y,
-                textWidth,
-                buttonSize);
+            Rect minusRect;
+            Rect plusRect;
+            Rect textRect;
+            GetNumericControlRects(
+                controlRect, _controlColumnLeft.HasValue, out minusRect, out plusRect, out textRect);
 
             if (Widgets.ButtonText(minusRect, "-"))
             {
@@ -742,6 +855,11 @@ namespace Spine.UI.SettingsFramework
             Text.Font = oldFont;
             Text.Anchor = oldAnchor;
             GUI.color = oldColor;
+        }
+
+        internal static void DrawSubsectionHeader(Rect rect, string label, Color? color)
+        {
+            DrawSubheader(rect, label, color);
         }
 
         internal static Color ResolveSectionAccent(Color? color = null)

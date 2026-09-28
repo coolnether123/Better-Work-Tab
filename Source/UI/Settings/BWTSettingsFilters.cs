@@ -155,7 +155,7 @@ namespace Better_Work_Tab.UI.Settings
                         parent = "BWT.Settings.Category.priorities";
                         break;
                 }
-                NavigationParents.SetValue(filter, parent == null ? new[] { "" } : new[] { "", parent });
+                NavigationParents.SetValue(filter, parent == null ? new[] { "" } : new[] { parent });
             }
         }
 

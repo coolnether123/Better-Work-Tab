@@ -32,6 +32,11 @@ namespace Better_Work_Tab.UI.Settings
             typeof(SettingsListDrawer).GetField(
                 "_activeFilter",
                 BindingFlags.Instance | BindingFlags.NonPublic);
+        // Newer Spine keeps the toolbar filter separate from tree scope; older Spine has no such field.
+        private static readonly FieldInfo ToolbarFilterField =
+            typeof(SettingsListDrawer).GetField(
+                "_toolbarFilter",
+                BindingFlags.Instance | BindingFlags.NonPublic);
         private static readonly Dictionary<SettingsListDrawer, Observation> Observations =
             new Dictionary<SettingsListDrawer, Observation>();
         private static readonly Dictionary<SettingDefinition, string[]> BaselineKeywords =
@@ -469,7 +474,23 @@ namespace Better_Work_Tab.UI.Settings
 
             try
             {
-                return ActiveFilterField.GetValue(drawer) as SettingsFilterDefinition;
+                var scope = ActiveFilterField.GetValue(drawer) as SettingsFilterDefinition;
+                var toolbar = ToolbarFilterField?.GetValue(drawer) as SettingsFilterDefinition;
+                if (toolbar == null || scope == null || ReferenceEquals(toolbar, scope))
+                {
+                    return scope ?? toolbar;
+                }
+
+                // The drawer applies a tree child and an independent toolbar filter together.
+                return new SettingsFilterDefinition
+                {
+                    Id = scope.Id + "+" + toolbar.Id,
+                    Label = scope.Label,
+                    Predicate = (definition, settings) =>
+                        MatchesFilter(definition, settings, scope) &&
+                        MatchesFilter(definition, settings, toolbar),
+                    IncludeChildrenOfMatches = false
+                };
             }
             catch (Exception ex)
             {

@@ -27,6 +27,9 @@ namespace Spine.UI.SettingsFramework
         private const float SearchResultDoubleClickMoveTolerance = 5f;
         private const float SupersessionAffordanceSlotWidth = 22f;
         private const float SupersessionAffordanceSize = 18f;
+        private const float ResetGutterGap = 2f;
+        private const float ControlColumnFraction = 0.52f;
+        private const float HeaderCheckboxSlotWidth = 32f;
 
         private static Texture2D ResetIcon;
         private static Texture2D ClearIcon;
@@ -37,7 +40,11 @@ namespace Spine.UI.SettingsFramework
         private string _searchQuery = string.Empty;
         private readonly SettingsSearchWidget _searchWidget = new SettingsSearchWidget();
         private readonly SettingsNavigationState _navigation = new SettingsNavigationState();
+        // Effective scope observed by search adapters: the tree child, else the toolbar filter.
         private SettingsFilterDefinition _activeFilter;
+        // The toolbar filter stays independent of tree selection and combines with it.
+        private SettingsFilterDefinition _toolbarFilter;
+        private bool _showNavigation;
         private SettingsFilterDefinition _activeCategory { get => _navigation.Category; set => _navigation.Category = value; }
         private Vector2 _categoryScrollPosition;
         private string _requestedFocusSettingId;
@@ -272,6 +279,7 @@ namespace Spine.UI.SettingsFramework
                 SettingDefinition target = _hierarchy.GetById(_pendingFocusSettingId);
                 if (target != null && PrimaryCategories().Count == 0)
                 {
+                    _toolbarFilter = requestedFilter;
                     _activeFilter = requestedFilter;
                 }
                 if (requestedFilter?.Category == "Spine.Settings.Context.Advanced" && target?.ShowInAdvancedView == true)
@@ -310,11 +318,12 @@ namespace Spine.UI.SettingsFramework
             float footerSpace = drawFooter ? FooterHeight + 8f : 0f;
             Rect listRect = new Rect(rect.x, listStartY, rect.width, rect.height - (listStartY - rect.y) - footerSpace);
             List<SettingsFilterDefinition> categories = PrimaryCategories();
-            _navigation.Filter = _activeFilter;
-            _useLightSectionStyle = _navigation.ApplyPresentation(viewMode, categories.Count > 0, Filters);
-            _activeFilter = _navigation.Filter;
+            // Opted-in pages use one borderless presentation in both modes; only Advanced adds the tree.
+            _showNavigation = _navigation.ApplyPresentation(viewMode, categories.Count > 0, Filters);
+            _useLightSectionStyle = categories.Count > 0;
+            SyncActiveFilter();
             if (!LegacyBcl.IsNullOrWhiteSpace(_searchQuery)) _navigation.ClearScrollSpy();
-            if (_useLightSectionStyle)
+            if (_showNavigation)
             {
                 listRect = DrawPrimaryNavigation(listRect, categories);
             }
@@ -352,6 +361,7 @@ namespace Spine.UI.SettingsFramework
         {
             _navigation.Select(category, child);
             _activeFilter = child;
+            SyncActiveFilter();
             _scrollPosition = Vector2.zero;
             _pendingFocusSettingId = null;
             _highlightedSettingId = null;
@@ -364,9 +374,9 @@ namespace Spine.UI.SettingsFramework
             float navigationWidth = SettingsPrimaryNavigation.SidebarWidth(rect.width);
             if (navigationWidth == 0f)
             {
-                string label = _activeFilter != null &&
-                    SettingsNavigationState.Children(Filters, _activeCategory).Contains(_activeFilter)
-                    ? (_activeCategory?.Label ?? AllSettingsFilterLabel) + " / " + _activeFilter.Label
+                string label = _navigation.Filter != null &&
+                    SettingsNavigationState.Children(Filters, _activeCategory).Contains(_navigation.Filter)
+                    ? (_activeCategory?.Label ?? AllSettingsFilterLabel) + " / " + _navigation.Filter.Label
                     : _activeCategory?.Label ?? AllSettingsFilterLabel;
                 float height = Mathf.Max(RowHeight, MeasureText(label, rect.width - 24f, GameFont.Small) + 12f);
                 if (Widgets.ButtonText(new Rect(rect.x, rect.y, rect.width, height), label))
@@ -407,7 +417,8 @@ namespace Spine.UI.SettingsFramework
                 float height = Mathf.Max(RowHeight,
                     MeasureText(entry.Child?.Label ?? entry.Category?.Label ?? AllSettingsFilterLabel,
                         width - (entry.Child == null ? 30f : 46f), GameFont.Small) + 12f);
-                if (reveal != null && entry.Category == null && ReferenceEquals(entry.Child, reveal))
+                if (reveal != null && ReferenceEquals(entry.Category, _navigation.PassiveCategory) &&
+                    ReferenceEquals(entry.Child, reveal))
                 {
                     revealTop = total;
                     revealHeight = height;
@@ -521,7 +532,8 @@ namespace Spine.UI.SettingsFramework
 
             if (hasFilters)
             {
-                DrawFilterButton(filterRect);
+                bool treeOwnsSystems = viewMode == SettingsViewMode.Advanced && PrimaryCategories().Count > 0;
+                DrawFilterButton(filterRect, treeOwnsSystems);
             }
 
             if (showViewModes)
@@ -547,26 +559,27 @@ namespace Spine.UI.SettingsFramework
                     _hierarchy.AdvancedOnlySettingCount);
         }
 
-        private void DrawFilterButton(Rect rect)
+        private void DrawFilterButton(Rect rect, bool treeOwnsSystems)
         {
-            string label = _activeFilter != null ? _activeFilter.Label : FilterLabel;
+            // The button reflects only its own filter; tree selection never relabels it.
+            string label = _toolbarFilter != null ? _toolbarFilter.Label : FilterLabel;
             Event evt = Event.current;
-            if (_activeFilter != null &&
+            if (_toolbarFilter != null &&
                 evt != null &&
                 evt.type == EventType.MouseDown &&
                 evt.button == 1 &&
                 rect.Contains(evt.mousePosition))
             {
-                ClearActiveFilter();
+                ClearToolbarFilter();
                 evt.Use();
                 return;
             }
 
             if (!Widgets.ButtonText(rect, label))
             {
-                if (_activeFilter != null && !string.IsNullOrEmpty(_activeFilter.Tooltip))
+                if (_toolbarFilter != null && !string.IsNullOrEmpty(_toolbarFilter.Tooltip))
                 {
-                    TooltipHandler.TipRegion(rect, _activeFilter.Tooltip);
+                    TooltipHandler.TipRegion(rect, _toolbarFilter.Tooltip);
                 }
 
                 return;
@@ -574,19 +587,19 @@ namespace Spine.UI.SettingsFramework
 
             var options = new List<FloatMenuOption>
             {
-                new FloatMenuOption(AllSettingsFilterLabel, ClearActiveFilter)
+                new FloatMenuOption(AllSettingsFilterLabel, ClearToolbarFilter)
             };
 
-            if (HasFilterCategories())
+            if (HasFilterCategories(treeOwnsSystems))
             {
-                AddFilterCategoryOptions(options);
+                AddFilterCategoryOptions(options, treeOwnsSystems);
                 Find.WindowStack.Add(new FloatMenu(options));
                 return;
             }
 
             foreach (var filter in Filters)
             {
-                if (filter == null || SettingsPrimaryNavigation.IsCategory(filter))
+                if (!IsToolbarChoice(filter, treeOwnsSystems))
                 {
                     continue;
                 }
@@ -598,11 +611,19 @@ namespace Spine.UI.SettingsFramework
             Find.WindowStack.Add(new FloatMenu(options));
         }
 
-        private bool HasFilterCategories()
+        private static bool IsToolbarChoice(SettingsFilterDefinition filter, bool treeOwnsSystems)
+        {
+            return filter != null &&
+                !SettingsPrimaryNavigation.IsCategory(filter) &&
+                !(treeOwnsSystems && SettingsNavigationState.IsNavigationChild(filter));
+        }
+
+        private bool HasFilterCategories(bool treeOwnsSystems)
         {
             foreach (var filter in Filters)
             {
-                if (!string.IsNullOrEmpty(filter?.Category) || !string.IsNullOrEmpty(filter?.CategoryLabel))
+                if (IsToolbarChoice(filter, treeOwnsSystems) &&
+                    (!string.IsNullOrEmpty(filter.Category) || !string.IsNullOrEmpty(filter.CategoryLabel)))
                 {
                     return true;
                 }
@@ -611,12 +632,12 @@ namespace Spine.UI.SettingsFramework
             return false;
         }
 
-        private void AddFilterCategoryOptions(List<FloatMenuOption> options)
+        private void AddFilterCategoryOptions(List<FloatMenuOption> options, bool treeOwnsSystems)
         {
             var categories = new List<FilterCategory>();
             foreach (var filter in Filters)
             {
-                if (filter == null || SettingsPrimaryNavigation.IsCategory(filter))
+                if (!IsToolbarChoice(filter, treeOwnsSystems))
                 {
                     continue;
                 }
@@ -681,24 +702,30 @@ namespace Spine.UI.SettingsFramework
         /// </summary>
         private void DrawViewToggle(Rect rect, ref SettingsViewMode viewMode)
         {
-            Rect simpleRect = rect.LeftHalf().ContractedBy(2f);
-            Rect advancedRect = rect.RightHalf().ContractedBy(2f);
+            // Full toolbar height keeps the toggle's edges on the search and filter baseline.
+            const float segmentGap = 4f;
+            float segmentWidth = Mathf.Max(0f, (rect.width - segmentGap) / 2f);
+            Rect simpleRect = new Rect(rect.x, rect.y, segmentWidth, rect.height);
+            Rect advancedRect = new Rect(rect.xMax - segmentWidth, rect.y, segmentWidth, rect.height);
 
             bool isSimple = viewMode == SettingsViewMode.Simple;
+            Color oldColor = GUI.color;
 
-            GUI.color = isSimple ? Color.white : Color.gray;
+            // The unselected mode stays readable so it does not look disabled.
+            GUI.color = isSimple ? Color.white : new Color(0.78f, 0.78f, 0.78f);
             if (Widgets.ButtonText(simpleRect, SimpleLabel))
             {
                 viewMode = SettingsViewMode.Simple;
             }
 
-            GUI.color = !isSimple ? Color.white : Color.gray;
+            GUI.color = !isSimple ? Color.white : new Color(0.78f, 0.78f, 0.78f);
             if (Widgets.ButtonText(advancedRect, AdvancedLabel))
             {
                 viewMode = SettingsViewMode.Advanced;
             }
 
-            GUI.color = Color.white;
+            GUI.color = oldColor;
+            Widgets.DrawHighlightSelected(isSimple ? simpleRect : advancedRect);
         }
 
         private const float PinnedBandGap = 6f;
@@ -747,7 +774,7 @@ namespace Spine.UI.SettingsFramework
                 _pendingFocusSettingId = null;
             }
 
-            float clearFilterRowHeight = _activeFilter != null ? RowHeight + 8f : 0f;
+            float clearFilterRowHeight = _toolbarFilter != null ? RowHeight + 8f : 0f;
             float viewHeight = MeasureTotalHeight(_scrollingSettings, settingsObject) + clearFilterRowHeight;
             Rect viewRect = new Rect(0f, 0f, listRect.width - 16f, viewHeight);
 
@@ -839,7 +866,7 @@ namespace Spine.UI.SettingsFramework
                 curY += rowHeight;
             }
 
-            if (_activeFilter != null)
+            if (_toolbarFilter != null)
             {
                 DrawClearFilterRow(new Rect(0f, curY + 4f, viewRect.width, RowHeight));
             }
@@ -1018,7 +1045,8 @@ namespace Spine.UI.SettingsFramework
                 ? new Rect(rect.x, rect.y, rect.width, rect.height - MeasureSuppressionHeight(def, settingsObject))
                 : rect;
 
-            float indent = depth * IndentPerLevel;
+            float gutter = LeftGutter();
+            float indent = gutter + depth * IndentPerLevel;
             Rect contentRect = new Rect(controlRow.x + indent, controlRow.y, controlRow.width - indent, controlRow.height);
             if (Mouse.IsOver(rect))
             {
@@ -1055,7 +1083,16 @@ namespace Spine.UI.SettingsFramework
             if (reserveResetSlot)
             {
                 Rect resetRect;
-                if (depth > 0)
+                if (_useLightSectionStyle)
+                {
+                    // Every depth resets from the gutter, so a parent never shifts right of its children.
+                    resetRect = new Rect(
+                        contentRect.x - ResetButtonSize - ResetGutterGap,
+                        contentRect.y + ((contentRect.height - ResetButtonSize) / 2f),
+                        ResetButtonSize,
+                        ResetButtonSize);
+                }
+                else if (depth > 0)
                 {
                     resetRect = new Rect(
                         contentRect.x - ResetButtonSize,
@@ -1098,284 +1135,317 @@ namespace Spine.UI.SettingsFramework
                 NotifySettingPreview(def, settingsObject, field);
             }
 
-            switch (def.Type)
+            bool subsection = _useLightSectionStyle && depth > 0;
+            if (_useLightSectionStyle)
             {
-                case SettingType.Bool:
-                    if (LegacyBcl.IsNotNull(field) && object.Equals(field.FieldType, typeof(bool)))
-                    {
-                        bool boolValue = (bool)field.GetValue(settingsObject);
-                        bool changed = def.EmphasizeAsHeader || def.ControlsChildVisibility
-                            ? SettingWidgets.DrawHeaderBool(
-                                contentRect,
-                                label,
-                                ref boolValue,
-                                sectionColor ?? def.HeaderColor,
-                                tooltip,
-                                disabled,
-                                _useLightSectionStyle)
-                            : SettingWidgets.DrawBool(
-                                contentRect,
-                                label,
-                                ref boolValue,
-                                tooltip,
-                                disabled);
-                        if (changed)
-                        {
-                            field.SetValue(settingsObject, boolValue);
-                            HandleSettingChanged(def, settingsObject, onSettingsChanged);
-                            NotifySettingPreview(def, settingsObject, field);
-                        }
-                    }
-                    break;
-                case SettingType.Int:
-                    if (LegacyBcl.IsNotNull(field) && object.Equals(field.FieldType, typeof(int)))
-                    {
-                        int intValue = (int)field.GetValue(settingsObject);
-                        int min = def.MinValue.HasValue
-                            ? Mathf.RoundToInt(def.MinValue.Value)
-                            : int.MinValue;
-                        int max = def.MaxValue.HasValue
-                            ? Mathf.RoundToInt(def.MaxValue.Value)
-                            : int.MaxValue;
-                        if (min > max)
-                        {
-                            int temporary = min;
-                            min = max;
-                            max = temporary;
-                        }
+                // One control column for every depth: indentation moves labels, never controls.
+                SettingWidgets.BeginControlColumn(ControlColumnLeft(controlRow.x, controlRow.width));
+            }
 
-                        if (SettingWidgets.DrawInt(contentRect, label, ref intValue, min, max, tooltip, disabled))
+            try
+            {
+                switch (def.Type)
+                {
+                    case SettingType.Bool:
+                        if (LegacyBcl.IsNotNull(field) && object.Equals(field.FieldType, typeof(bool)))
                         {
-                            field.SetValue(settingsObject, intValue);
-                            HandleSettingChanged(def, settingsObject, onSettingsChanged);
-                            NotifySettingPreview(def, settingsObject, field);
-                        }
-                    }
-                    break;
-                case SettingType.NumericInt:
-                    if (LegacyBcl.IsNotNull(field) && object.Equals(field.FieldType, typeof(int)))
-                    {
-                        int intValue = (int)field.GetValue(settingsObject);
-                        int min = def.MinValue.HasValue
-                            ? Mathf.RoundToInt(def.MinValue.Value)
-                            : int.MinValue;
-                        int max = def.MaxValue.HasValue
-                            ? Mathf.RoundToInt(def.MaxValue.Value)
-                            : int.MaxValue;
-                        if (min > max)
-                        {
-                            int temporary = min;
-                            min = max;
-                            max = temporary;
-                        }
-
-                        if (SettingWidgets.DrawNumericInt(contentRect, label, ref intValue, min, max, tooltip, disabled))
-                        {
-                            field.SetValue(settingsObject, intValue);
-                            HandleSettingChanged(def, settingsObject, onSettingsChanged);
-                            NotifySettingPreview(def, settingsObject, field);
-                        }
-                    }
-                    break;
-                case SettingType.Float:
-                    if (LegacyBcl.IsNotNull(field) &&
-                        (object.Equals(field.FieldType, typeof(float)) || object.Equals(field.FieldType, typeof(double))))
-                    {
-                        float floatValue = Convert.ToSingle(field.GetValue(settingsObject));
-                        float min = def.MinValue ?? 0f;
-                        float max = def.MaxValue ?? 1f;
-                        if (min > max)
-                        {
-                            float temporary = min;
-                            min = max;
-                            max = temporary;
-                        }
-
-                        if (SettingWidgets.DrawFloat(
-                                contentRect,
-                                label,
-                                ref floatValue,
-                                min,
-                                max,
-                                def.MinLabel,
-                                def.MaxLabel,
-                                def.ValueFormat,
-                                tooltip,
-                                disabled))
-                        {
-                            field.SetValue(settingsObject, object.Equals(field.FieldType, typeof(double))
-                                ? (object)(double)floatValue
-                                : floatValue);
-                            HandleSettingChanged(def, settingsObject, onSettingsChanged);
-                            NotifySettingPreview(def, settingsObject, field);
-                        }
-                    }
-                    break;
-                case SettingType.Slider:
-                    if (LegacyBcl.IsNotNull(field) && object.Equals(field.FieldType, typeof(float)))
-                    {
-                        float floatValue = (float)field.GetValue(settingsObject);
-                        string readout = def.SliderValueFormatter != null
-                            ? def.SliderValueFormatter(floatValue)
-                            : null;
-                        if (SettingWidgets.DrawSlider(
-                                contentRect,
-                                label,
-                                ref floatValue,
-                                def.SliderMin,
-                                def.SliderMax,
-                                readout,
-                                tooltip,
-                                disabled,
-                                def.SliderStep))
-                        {
-                            field.SetValue(settingsObject, floatValue);
-                            HandleSettingChanged(def, settingsObject, onSettingsChanged);
-                            NotifySettingPreview(def, settingsObject, field);
-                        }
-                    }
-                    break;
-                case SettingType.Color:
-                    if (LegacyBcl.IsNotNull(field) && object.Equals(field.FieldType, typeof(Color)))
-                    {
-                        Color colorValue = (Color)field.GetValue(settingsObject);
-                        if (!disabled && isHovered)
-                        {
-                            ColorPreviewSink?.PreviewHover(def, colorValue);
-                            BeginHoveredColorPreview(def, settingsObject, colorValue);
-                        }
-
-                        SettingWidgets.DrawColor(contentRect, label, ref colorValue, tooltip, disabled,
-                            (current, onSelected) =>
+                            bool boolValue = (bool)field.GetValue(settingsObject);
+                            bool changed = (def.EmphasizeAsHeader || def.ControlsChildVisibility) && subsection
+                                ? SettingWidgets.DrawSubsectionHeaderBool(
+                                    contentRect,
+                                    label,
+                                    ref boolValue,
+                                    sectionColor ?? def.HeaderColor,
+                                    tooltip,
+                                    disabled)
+                                : def.EmphasizeAsHeader || def.ControlsChildVisibility
+                                ? SettingWidgets.DrawHeaderBool(
+                                    contentRect,
+                                    label,
+                                    ref boolValue,
+                                    sectionColor ?? def.HeaderColor,
+                                    tooltip,
+                                    disabled,
+                                    _useLightSectionStyle)
+                                : SettingWidgets.DrawBool(
+                                    contentRect,
+                                    label,
+                                    ref boolValue,
+                                    tooltip,
+                                    disabled);
+                            if (changed)
                             {
-                                EndHoveredColorPreview();
-                                ColorPreviewSink?.BeginPicker(def, current);
-                                ColorPreviewTransactionSink?.Begin(def, settingsObject, current);
-                                bool previewEnded = false;
-                                bool previewRestored = false;
-                                bool closeCommitted = false;
-                                Color committedColor = current;
-                                Action endPreview = () =>
-                                {
-                                    if (previewEnded)
-                                    {
-                                        return;
-                                    }
+                                field.SetValue(settingsObject, boolValue);
+                                HandleSettingChanged(def, settingsObject, onSettingsChanged);
+                                NotifySettingPreview(def, settingsObject, field);
+                            }
+                        }
+                        break;
+                    case SettingType.Int:
+                        if (LegacyBcl.IsNotNull(field) && object.Equals(field.FieldType, typeof(int)))
+                        {
+                            int intValue = (int)field.GetValue(settingsObject);
+                            int min = def.MinValue.HasValue
+                                ? Mathf.RoundToInt(def.MinValue.Value)
+                                : int.MinValue;
+                            int max = def.MaxValue.HasValue
+                                ? Mathf.RoundToInt(def.MaxValue.Value)
+                                : int.MaxValue;
+                            if (min > max)
+                            {
+                                int temporary = min;
+                                min = max;
+                                max = temporary;
+                            }
 
-                                    previewEnded = true;
-                                    ColorPreviewSink?.EndPicker(def);
-                                };
-                                Action restorePreview = () =>
-                                {
-                                    if (previewRestored)
-                                    {
-                                        return;
-                                    }
+                            if (SettingWidgets.DrawInt(contentRect, label, ref intValue, min, max, tooltip, disabled))
+                            {
+                                field.SetValue(settingsObject, intValue);
+                                HandleSettingChanged(def, settingsObject, onSettingsChanged);
+                                NotifySettingPreview(def, settingsObject, field);
+                            }
+                        }
+                        break;
+                    case SettingType.NumericInt:
+                        if (LegacyBcl.IsNotNull(field) && object.Equals(field.FieldType, typeof(int)))
+                        {
+                            int intValue = (int)field.GetValue(settingsObject);
+                            int min = def.MinValue.HasValue
+                                ? Mathf.RoundToInt(def.MinValue.Value)
+                                : int.MinValue;
+                            int max = def.MaxValue.HasValue
+                                ? Mathf.RoundToInt(def.MaxValue.Value)
+                                : int.MaxValue;
+                            if (min > max)
+                            {
+                                int temporary = min;
+                                min = max;
+                                max = temporary;
+                            }
 
-                                    previewRestored = true;
-                                    ColorPreviewTransactionSink?.Restore(
-                                        def,
-                                        settingsObject,
-                                        committedColor);
-                                };
-                                var dialog = new Spine.UI.ColourPicker.Dialog_ColourPicker(current, (newColor, closing) =>
+                            if (SettingWidgets.DrawNumericInt(contentRect, label, ref intValue, min, max, tooltip, disabled))
+                            {
+                                field.SetValue(settingsObject, intValue);
+                                HandleSettingChanged(def, settingsObject, onSettingsChanged);
+                                NotifySettingPreview(def, settingsObject, field);
+                            }
+                        }
+                        break;
+                    case SettingType.Float:
+                        if (LegacyBcl.IsNotNull(field) &&
+                            (object.Equals(field.FieldType, typeof(float)) || object.Equals(field.FieldType, typeof(double))))
+                        {
+                            float floatValue = Convert.ToSingle(field.GetValue(settingsObject));
+                            float min = def.MinValue ?? 0f;
+                            float max = def.MaxValue ?? 1f;
+                            if (min > max)
+                            {
+                                float temporary = min;
+                                min = max;
+                                max = temporary;
+                            }
+
+                            if (SettingWidgets.DrawFloat(
+                                    contentRect,
+                                    label,
+                                    ref floatValue,
+                                    min,
+                                    max,
+                                    def.MinLabel,
+                                    def.MaxLabel,
+                                    def.ValueFormat,
+                                    tooltip,
+                                    disabled))
+                            {
+                                field.SetValue(settingsObject, object.Equals(field.FieldType, typeof(double))
+                                    ? (object)(double)floatValue
+                                    : floatValue);
+                                HandleSettingChanged(def, settingsObject, onSettingsChanged);
+                                NotifySettingPreview(def, settingsObject, field);
+                            }
+                        }
+                        break;
+                    case SettingType.Slider:
+                        if (LegacyBcl.IsNotNull(field) && object.Equals(field.FieldType, typeof(float)))
+                        {
+                            float floatValue = (float)field.GetValue(settingsObject);
+                            string readout = def.SliderValueFormatter != null
+                                ? def.SliderValueFormatter(floatValue)
+                                : null;
+                            if (SettingWidgets.DrawSlider(
+                                    contentRect,
+                                    label,
+                                    ref floatValue,
+                                    def.SliderMin,
+                                    def.SliderMax,
+                                    readout,
+                                    tooltip,
+                                    disabled,
+                                    def.SliderStep))
+                            {
+                                field.SetValue(settingsObject, floatValue);
+                                HandleSettingChanged(def, settingsObject, onSettingsChanged);
+                                NotifySettingPreview(def, settingsObject, field);
+                            }
+                        }
+                        break;
+                    case SettingType.Color:
+                        if (LegacyBcl.IsNotNull(field) && object.Equals(field.FieldType, typeof(Color)))
+                        {
+                            Color colorValue = (Color)field.GetValue(settingsObject);
+                            if (!disabled && isHovered)
+                            {
+                                ColorPreviewSink?.PreviewHover(def, colorValue);
+                                BeginHoveredColorPreview(def, settingsObject, colorValue);
+                            }
+
+                            SettingWidgets.DrawColor(contentRect, label, ref colorValue, tooltip, disabled,
+                                (current, onSelected) =>
                                 {
-                                    field.SetValue(settingsObject, newColor);
-                                    HandleSettingChanged(def, settingsObject, onSettingsChanged);
-                                    ColorPreviewTransactionSink?.Commit(def, settingsObject, newColor);
-                                    committedColor = newColor;
-                                    closeCommitted = closing;
-                                    onSelected?.Invoke(newColor);
-                                }, previewCallback: newColor =>
-                                {
-                                    ColorPreviewSink?.PreviewPicker(def, newColor);
-                                    ColorPreviewTransactionSink?.Preview(def, settingsObject, newColor);
-                                });
-                                dialog.onCancel = () =>
-                                {
-                                    restorePreview();
-                                    endPreview();
-                                };
-                                dialog.onPostClose = () =>
-                                {
-                                    if (!closeCommitted)
+                                    EndHoveredColorPreview();
+                                    ColorPreviewSink?.BeginPicker(def, current);
+                                    ColorPreviewTransactionSink?.Begin(def, settingsObject, current);
+                                    bool previewEnded = false;
+                                    bool previewRestored = false;
+                                    bool closeCommitted = false;
+                                    Color committedColor = current;
+                                    Action endPreview = () =>
+                                    {
+                                        if (previewEnded)
+                                        {
+                                            return;
+                                        }
+
+                                        previewEnded = true;
+                                        ColorPreviewSink?.EndPicker(def);
+                                    };
+                                    Action restorePreview = () =>
+                                    {
+                                        if (previewRestored)
+                                        {
+                                            return;
+                                        }
+
+                                        previewRestored = true;
+                                        ColorPreviewTransactionSink?.Restore(
+                                            def,
+                                            settingsObject,
+                                            committedColor);
+                                    };
+                                    var dialog = new Spine.UI.ColourPicker.Dialog_ColourPicker(current, (newColor, closing) =>
+                                    {
+                                        field.SetValue(settingsObject, newColor);
+                                        HandleSettingChanged(def, settingsObject, onSettingsChanged);
+                                        ColorPreviewTransactionSink?.Commit(def, settingsObject, newColor);
+                                        committedColor = newColor;
+                                        closeCommitted = closing;
+                                        onSelected?.Invoke(newColor);
+                                    }, previewCallback: newColor =>
+                                    {
+                                        ColorPreviewSink?.PreviewPicker(def, newColor);
+                                        ColorPreviewTransactionSink?.Preview(def, settingsObject, newColor);
+                                    });
+                                    dialog.onCancel = () =>
                                     {
                                         restorePreview();
-                                    }
+                                        endPreview();
+                                    };
+                                    dialog.onPostClose = () =>
+                                    {
+                                        if (!closeCommitted)
+                                        {
+                                            restorePreview();
+                                        }
 
-                                    endPreview();
-                                };
+                                        endPreview();
+                                    };
 
-                                Find.WindowStack.Add(dialog);
-                            }, EditColorLabel);
-                    }
-                    break;
-                case SettingType.Enum:
-                    if ((LegacyBcl.IsNotNull(field) || def.ValueGetter != null) && LegacyBcl.IsNotNull(def.EnumType))
-                    {
-                        object current = def.ValueGetter != null
-                            ? def.ValueGetter(settingsObject)
-                            : field.GetValue(settingsObject);
-                        SettingWidgets.DrawEnum(contentRect, label, current, def.EnumType, tooltip, disabled, selected =>
+                                    Find.WindowStack.Add(dialog);
+                                }, EditColorLabel);
+                        }
+                        break;
+                    case SettingType.Enum:
+                        if ((LegacyBcl.IsNotNull(field) || def.ValueGetter != null) && LegacyBcl.IsNotNull(def.EnumType))
                         {
-                            if (def.ValueSetter != null)
+                            object current = def.ValueGetter != null
+                                ? def.ValueGetter(settingsObject)
+                                : field.GetValue(settingsObject);
+                            SettingWidgets.DrawEnum(contentRect, label, current, def.EnumType, tooltip, disabled, selected =>
                             {
-                                def.ValueSetter(settingsObject, selected);
-                            }
-                            else
-                            {
-                                field.SetValue(settingsObject, selected);
-                            }
+                                if (def.ValueSetter != null)
+                                {
+                                    def.ValueSetter(settingsObject, selected);
+                                }
+                                else
+                                {
+                                    field.SetValue(settingsObject, selected);
+                                }
+                                HandleSettingChanged(def, settingsObject, onSettingsChanged);
+                                NotifySettingPreview(def, settingsObject, field);
+                            }, def.EnumLabelProvider, def.EnumDescriptionProvider);
+                        }
+                        break;
+                    case SettingType.Button:
+                        if (SettingWidgets.DrawButton(contentRect, label, tooltip, disabled))
+                        {
                             HandleSettingChanged(def, settingsObject, onSettingsChanged);
                             NotifySettingPreview(def, settingsObject, field);
-                        }, def.EnumLabelProvider, def.EnumDescriptionProvider);
-                    }
-                    break;
-                case SettingType.Button:
-                    if (SettingWidgets.DrawButton(contentRect, label, tooltip, disabled))
-                    {
-                        HandleSettingChanged(def, settingsObject, onSettingsChanged);
-                        NotifySettingPreview(def, settingsObject, field);
-                    }
-                    break;
-                case SettingType.Header:
-                    Color previousColor = GUI.color;
-                    if (disabled)
-                    {
-                        GUI.color = Color.gray;
-                    }
+                        }
+                        break;
+                    case SettingType.Header:
+                        Color previousColor = GUI.color;
+                        if (disabled)
+                        {
+                            GUI.color = Color.gray;
+                        }
 
-                    SettingWidgets.DrawHeader(contentRect, label, sectionColor ?? def.HeaderColor, _useLightSectionStyle);
-                    GUI.color = previousColor;
-                    break;
-                case SettingType.Spacer:
-                    SettingWidgets.DrawSpacer(contentRect);
-                    break;
-                case SettingType.DropdownListAdder:
-                    SettingWidgets.DrawDropdownListAdder(
-                        contentRect,
-                        label,
-                        def.DropdownOptionsProvider,
-                        def.OnOptionAdded,
-                        tooltip,
-                        disabled);
-                    break;
-                case SettingType.Custom:
-                    if (def.CustomDrawer != null &&
-                        def.CustomDrawer(contentRect, label, tooltip, settingsObject, disabled))
-                    {
-                        HandleSettingChanged(def, settingsObject, onSettingsChanged);
-                        NotifySettingPreview(def, settingsObject, null);
-                    }
-                    break;
-                case SettingType.ReadOnly:
-                    SettingWidgets.DrawReadOnly(
-                        contentRect,
-                        label,
-                        def.ReadOnlyValueProvider?.Invoke(settingsObject),
-                        tooltip,
-                        disabled);
-                    break;
+                        if (subsection)
+                        {
+                            SettingWidgets.DrawSubsectionHeader(contentRect, label, sectionColor ?? def.HeaderColor);
+                        }
+                        else
+                        {
+                            SettingWidgets.DrawHeader(contentRect, label, sectionColor ?? def.HeaderColor, _useLightSectionStyle);
+                        }
+
+                        GUI.color = previousColor;
+                        break;
+                    case SettingType.Spacer:
+                        SettingWidgets.DrawSpacer(contentRect);
+                        break;
+                    case SettingType.DropdownListAdder:
+                        SettingWidgets.DrawDropdownListAdder(
+                            contentRect,
+                            label,
+                            def.DropdownOptionsProvider,
+                            def.OnOptionAdded,
+                            tooltip,
+                            disabled);
+                        break;
+                    case SettingType.Custom:
+                        if (def.CustomDrawer != null &&
+                            def.CustomDrawer(contentRect, label, tooltip, settingsObject, disabled))
+                        {
+                            HandleSettingChanged(def, settingsObject, onSettingsChanged);
+                            NotifySettingPreview(def, settingsObject, null);
+                        }
+                        break;
+                    case SettingType.ReadOnly:
+                        SettingWidgets.DrawReadOnly(
+                            contentRect,
+                            label,
+                            def.ReadOnlyValueProvider?.Invoke(settingsObject),
+                            tooltip,
+                            disabled);
+                        break;
+                }
+            }
+            finally
+            {
+                if (_useLightSectionStyle)
+                {
+                    SettingWidgets.EndControlColumn();
+                }
             }
 
             if (supersededSettings.Count > 0 && isHovered)
@@ -1609,12 +1679,41 @@ namespace Spine.UI.SettingsFramework
                 : tooltip + "\n\n" + addition;
         }
 
+        // Opted-in pages reserve the reset gutter on every row so all depths share one label origin.
+        private float LeftGutter()
+        {
+            return _useLightSectionStyle && ShowResetIcons ? ResetButtonSize + ResetGutterGap : 0f;
+        }
+
+        // Measured from the unindented row, so the column is identical at every depth.
+        private float ControlColumnLeft(float rowX, float rowWidth)
+        {
+            float gutter = LeftGutter();
+            return rowX + gutter + Mathf.Max(0f, rowWidth - gutter) * ControlColumnFraction;
+        }
+
         private float MeasureRowHeight(SettingDefinition def, object settingsObject)
         {
-            float contentWidth = Mathf.Max(1f, _measuredListWidth -
-                (_hierarchy.GetDepth(def) + 1) * IndentPerLevel - ResetIconSlotWidth - SupersessionAffordanceSlotWidth);
-            float labelWidth = Mathf.Max(1f, contentWidth * 0.48f - 8f);
-            GameFont labelFont = _useLightSectionStyle && StartsSectionPanel(def)
+            int depth = _hierarchy.GetDepth(def);
+            float labelWidth;
+            if (_useLightSectionStyle)
+            {
+                float labelX = LeftGutter() + depth * IndentPerLevel;
+                bool labelRunsToCheckbox = StartsSectionPanel(def) || def.Type == SettingType.Bool;
+                labelWidth = labelRunsToCheckbox
+                    ? _measuredListWidth - labelX - HeaderCheckboxSlotWidth - SupersessionAffordanceSlotWidth
+                    : ControlColumnLeft(0f, _measuredListWidth) - labelX - 6f;
+                labelWidth = Mathf.Max(1f, labelWidth);
+            }
+            else
+            {
+                float contentWidth = Mathf.Max(1f, _measuredListWidth -
+                    (depth + 1) * IndentPerLevel - ResetIconSlotWidth - SupersessionAffordanceSlotWidth);
+                labelWidth = Mathf.Max(1f, contentWidth * 0.48f - 8f);
+            }
+
+            // Only top-level sections use the heading font; subsections measure as ordinary labels.
+            GameFont labelFont = _useLightSectionStyle && StartsSectionPanel(def) && depth == 0
                 ? GameFont.Medium
                 : GameFont.Small;
             float controlHeight = Mathf.Max(RowHeight, MeasureText(GetSettingLabel(def), labelWidth, labelFont) + 8f);
@@ -1842,14 +1941,15 @@ namespace Spine.UI.SettingsFramework
             SettingsViewMode viewMode,
             bool useSearch)
         {
-            return BuildVisibleSettings(settingsObject, viewMode, useSearch, _activeFilter, false);
+            return BuildVisibleSettings(settingsObject, viewMode, useSearch, _toolbarFilter, _navigation.Filter, false);
         }
 
         private List<SettingDefinition> BuildVisibleSettings(
             object settingsObject,
             SettingsViewMode viewMode,
             bool useSearch,
-            SettingsFilterDefinition filter,
+            SettingsFilterDefinition toolbarFilter,
+            SettingsFilterDefinition navigationChild,
             bool ignoreFilter)
         {
             IEnumerable<SettingDefinition> source = useSearch
@@ -1857,7 +1957,7 @@ namespace Spine.UI.SettingsFramework
                 : _hierarchy.GetFlattenedForView(viewMode, settingsObject);
 
             var visibleSettings = new List<SettingDefinition>();
-            SettingsFilterDefinition categoryConstraint = _navigation.CategoryConstraint(Filters, filter);
+            SettingsFilterDefinition categoryConstraint = _navigation.CategoryConstraint(Filters, navigationChild);
             foreach (var setting in source)
             {
                 if (settingsObject != null && setting.VisibleWhen != null && !setting.VisibleWhen(settingsObject))
@@ -1865,13 +1965,16 @@ namespace Spine.UI.SettingsFramework
                     continue;
                 }
 
-                if (!ignoreFilter && !MatchesFilter(setting, settingsObject, filter))
+                if (!ignoreFilter &&
+                    (!MatchesFilter(setting, settingsObject, toolbarFilter) ||
+                     !MatchesFilter(setting, settingsObject, navigationChild)))
                 {
                     continue;
                 }
 
                 if (!useSearch && !ignoreFilter &&
-                    !MatchesFilter(setting, settingsObject, categoryConstraint))
+                    !SettingsNavigationState.MatchesParentScope(categoryConstraint, Filters,
+                        filter => MatchesFilter(setting, settingsObject, filter)))
                 {
                     continue;
                 }
@@ -1943,9 +2046,10 @@ namespace Spine.UI.SettingsFramework
         private EmptyStateAction GetEmptyStateAction(object settingsObject, SettingsViewMode viewMode)
         {
             bool isSearching = !LegacyBcl.IsNullOrWhiteSpace(_searchQuery);
+            bool hasFilter = _toolbarFilter != null || _navigation.Filter != null;
             if (!isSearching)
             {
-                if (_activeFilter != null)
+                if (hasFilter)
                 {
                     return new EmptyStateAction("Remove filter for more settings", ClearActiveFilter);
                 }
@@ -1961,13 +2065,14 @@ namespace Spine.UI.SettingsFramework
                     () => ApplySuggestedFilter(suggestedFilter, settingsObject, viewMode));
             }
 
-            if (_activeFilter != null)
+            if (hasFilter)
             {
                 var unfilteredMatches = BuildVisibleSettings(
                     settingsObject,
                     viewMode,
                     useSearch: true,
-                    filter: null,
+                    toolbarFilter: null,
+                    navigationChild: null,
                     ignoreFilter: true);
                 if (unfilteredMatches.Count > 0)
                 {
@@ -1981,7 +2086,8 @@ namespace Spine.UI.SettingsFramework
                     settingsObject,
                     SettingsViewMode.Advanced,
                     useSearch: true,
-                    filter: _activeFilter,
+                    toolbarFilter: _toolbarFilter,
+                    navigationChild: _navigation.Filter,
                     ignoreFilter: false);
                 if (advancedMatches.Count > 0)
                 {
@@ -1990,13 +2096,14 @@ namespace Spine.UI.SettingsFramework
                         SettingsViewMode.Advanced);
                 }
 
-                if (_activeFilter != null)
+                if (hasFilter)
                 {
                     var advancedUnfilteredMatches = BuildVisibleSettings(
                         settingsObject,
                         SettingsViewMode.Advanced,
                         useSearch: true,
-                        filter: null,
+                        toolbarFilter: null,
+                        navigationChild: null,
                         ignoreFilter: true);
                     if (advancedUnfilteredMatches.Count > 0)
                     {
@@ -2017,7 +2124,7 @@ namespace Spine.UI.SettingsFramework
 
             foreach (var filter in Filters)
             {
-                if (filter == null || ReferenceEquals(filter, _activeFilter))
+                if (filter == null || IsActiveFilter(filter))
                 {
                     continue;
                 }
@@ -2030,16 +2137,19 @@ namespace Spine.UI.SettingsFramework
 
             foreach (var filter in Filters)
             {
-                if (filter == null || ReferenceEquals(filter, _activeFilter))
+                if (filter == null || IsActiveFilter(filter))
                 {
                     continue;
                 }
 
+                // A tree-owned candidate replaces the tree child; any other replaces the toolbar filter.
+                bool treeCandidate = _showNavigation && SettingsNavigationState.IsNavigationChild(filter);
                 var matches = BuildVisibleSettings(
                     settingsObject,
                     viewMode,
                     useSearch: true,
-                    filter: filter,
+                    toolbarFilter: treeCandidate ? _toolbarFilter : filter,
+                    navigationChild: treeCandidate ? filter : _navigation.Filter,
                     ignoreFilter: false);
                 if (matches.Count > 0)
                 {
@@ -2068,12 +2178,7 @@ namespace Spine.UI.SettingsFramework
             SettingsViewMode viewMode)
         {
             ApplyFilter(filter);
-            var matchesWithSearch = BuildVisibleSettings(
-                settingsObject,
-                viewMode,
-                useSearch: true,
-                filter: filter,
-                ignoreFilter: false);
+            var matchesWithSearch = BuildVisibleSettings(settingsObject, viewMode, useSearch: true);
             if (matchesWithSearch.Count == 0)
             {
                 ClearSearch();
@@ -2143,7 +2248,7 @@ namespace Spine.UI.SettingsFramework
 
             if (Widgets.ButtonInvisible(hitRect, true))
             {
-                ClearActiveFilter();
+                ClearToolbarFilter();
                 Event.current?.Use();
             }
         }
@@ -2155,21 +2260,65 @@ namespace Spine.UI.SettingsFramework
                 SelectCategory(filter);
                 return;
             }
-            _activeFilter = filter;
-            _navigation.Filter = filter;
-            if (filter != null && SettingsNavigationState.Children(Filters, _activeCategory).Contains(filter))
-                _navigation.Expand(_activeCategory);
+
+            if (_showNavigation && SettingsNavigationState.IsNavigationChild(filter))
+            {
+                SelectCategory(NavigationOwner(filter), filter);
+                return;
+            }
+
+            _toolbarFilter = filter;
+            SyncActiveFilter();
             _scrollPosition = Vector2.zero;
         }
 
-        private void ClearActiveFilter()
+        private SettingsFilterDefinition NavigationOwner(SettingsFilterDefinition child)
         {
-            if (_activeFilter == null)
+            foreach (SettingsFilterDefinition category in PrimaryCategories())
+            {
+                if (SettingsNavigationState.Children(Filters, category).Contains(child))
+                {
+                    return category;
+                }
+            }
+
+            return null;
+        }
+
+        private void SyncActiveFilter()
+        {
+            _activeFilter = _navigation.Filter ?? _toolbarFilter;
+        }
+
+        private void ClearToolbarFilter()
+        {
+            if (_toolbarFilter == null)
             {
                 return;
             }
 
-            ApplyFilter(null);
+            _toolbarFilter = null;
+            SyncActiveFilter();
+            _scrollPosition = Vector2.zero;
+        }
+
+        private bool IsActiveFilter(SettingsFilterDefinition filter)
+        {
+            return ReferenceEquals(filter, _toolbarFilter) || ReferenceEquals(filter, _navigation.Filter);
+        }
+
+        // Clears both the toolbar filter and any tree child; the selected tree parent remains.
+        private void ClearActiveFilter()
+        {
+            if (_toolbarFilter == null && _navigation.Filter == null && _activeFilter == null)
+            {
+                return;
+            }
+
+            _toolbarFilter = null;
+            _navigation.Filter = null;
+            SyncActiveFilter();
+            _scrollPosition = Vector2.zero;
         }
 
         private bool TryHandleSearchResultDoubleClick(
@@ -2766,7 +2915,8 @@ namespace Spine.UI.SettingsFramework
         internal void OnGUI(Rect rect, Action onChanged, Action onCleared)
         {
             bool hasText = !string.IsNullOrEmpty(filter.Text);
-            float clearWidth = hasText ? Mathf.Min(24f, Mathf.Max(0f, rect.width / 3f)) : 0f;
+            // The clear slot is always reserved so typing never changes the field width.
+            float clearWidth = Mathf.Min(24f, Mathf.Max(0f, rect.width / 3f));
             Rect inputRect = new Rect(rect.x, rect.y, Mathf.Max(0f, rect.width - clearWidth), rect.height);
             Rect clearRect = new Rect(inputRect.xMax, rect.y, clearWidth, rect.height);
             GUI.SetNextControlName(_controlName);
