@@ -21,6 +21,33 @@ namespace Better_Work_Tab.UI.Settings
                 Mathf.Max(0f, labelBounds.width),
                 rowRect.height);
         }
+
+        /// <summary>
+        /// Subsection heading with no hidden inset. Replaces Spine's subheader
+        /// body and draws BWT's own nested heading toggles, so every BWT
+        /// subsection shares one geometry.
+        /// </summary>
+        internal static void DrawAlignedSubheader(Rect rect, string label, Color? color)
+        {
+            GameFont oldFont = Text.Font;
+            TextAnchor oldAnchor = Text.Anchor;
+            Color oldColor = GUI.color;
+            Color accent = color ?? new Color(0.9f, 0.85f, 0.7f);
+            Text.Font = GameFont.Small;
+            Text.Anchor = TextAnchor.MiddleLeft;
+            GUI.color = Color.Lerp(
+                new Color(0.78f, 0.77f, 0.74f),
+                accent,
+                0.72f);
+            Rect labelRect = GetAlignedLabelRect(rect, rect);
+            Widgets.Label(labelRect, label ?? string.Empty);
+            Widgets.DrawBoxSolid(
+                new Rect(labelRect.x, rect.yMax - 3f, labelRect.width, 1f),
+                new Color(accent.r, accent.g, accent.b, 0.58f));
+            Text.Font = oldFont;
+            Text.Anchor = oldAnchor;
+            GUI.color = oldColor;
+        }
     }
 
     [HarmonyPatch]
@@ -62,24 +89,7 @@ namespace Better_Work_Tab.UI.Settings
         [HarmonyPrefix]
         private static bool Prefix(Rect rect, string label, Color? color)
         {
-            GameFont oldFont = Text.Font;
-            TextAnchor oldAnchor = Text.Anchor;
-            Color oldColor = GUI.color;
-            Color accent = color ?? new Color(0.9f, 0.85f, 0.7f);
-            Text.Font = GameFont.Small;
-            Text.Anchor = TextAnchor.MiddleLeft;
-            GUI.color = Color.Lerp(
-                new Color(0.78f, 0.77f, 0.74f),
-                accent,
-                0.72f);
-            Rect labelRect = BWTSettingsLabelGeometry.GetAlignedLabelRect(rect, rect);
-            Widgets.Label(labelRect, label ?? string.Empty);
-            Widgets.DrawBoxSolid(
-                new Rect(labelRect.x, rect.yMax - 3f, labelRect.width, 1f),
-                new Color(accent.r, accent.g, accent.b, 0.58f));
-            Text.Font = oldFont;
-            Text.Anchor = oldAnchor;
-            GUI.color = oldColor;
+            BWTSettingsLabelGeometry.DrawAlignedSubheader(rect, label, color);
             return false;
         }
     }

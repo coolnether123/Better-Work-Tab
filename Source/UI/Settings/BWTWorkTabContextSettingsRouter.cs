@@ -1736,9 +1736,8 @@ namespace Better_Work_Tab.UI.Settings
             bool disabled)
         {
             int depth = BWTSettingsRegistry.Hierarchy?.GetDepth(definition) ?? 0;
-            return depth > 0
-                ? SettingWidgets.DrawSubsectionHeaderBool(rect, label, ref value, definition.HeaderColor, tooltip, disabled)
-                : SettingWidgets.DrawHeaderBool(rect, label, ref value, definition.HeaderColor, tooltip, disabled, true);
+            return BWTSettingWidgets.DrawHeadingToggle(
+                rect, label, ref value, definition.HeaderColor, tooltip, disabled, depth > 0);
         }
 
         private static bool ApplyDrawnScalarValue(
