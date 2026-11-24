@@ -25,7 +25,7 @@ namespace Spine.UI.SettingsFramework
         private const float ToolbarGap = 8f;
         private const float LightSectionTopSpace = 10f;
         private const float LightSectionBottomSpace = 4f;
-        private const float FocusHighlightSeconds = 1.45f;
+        private const float FocusHighlightSeconds = 2.5f;
         private const float SearchResultDoubleClickMaxSeconds = 0.25f;
         private const float SearchResultDoubleClickMoveTolerance = 5f;
         private const float SupersessionAffordanceSlotWidth = 22f;
@@ -188,7 +188,7 @@ namespace Spine.UI.SettingsFramework
         /// <summary>One line under the settings list. Null or empty draws nothing.
         /// {0} displays the current gesture name and makes the line open the gesture menu.</summary>
         public string ContextualHintLabel { get; set; }
-        internal string ContextualHintTooltip { get; set; } = "Click to change this shortcut. Your choice applies to every mod that uses SpineLib. Pick another option if Alt-click is taken by your desktop (some Linux desktops use it to move windows) or by another mod.";
+        internal string ContextualHintTooltip { get; set; } = "Click to change this shortcut. Pick another option if Alt-click is taken by your desktop (some Linux desktops use it to move windows) or by another mod.";
         internal string ContextualGestureCurrentFormat { get; set; } = "{0} (current)";
         internal string[] ContextualGestureLabels { get; set; } = new[] { "Alt-click", "Ctrl+Shift-click", "Middle-click" };
 
@@ -255,9 +255,7 @@ namespace Spine.UI.SettingsFramework
             _pendingFocusSettingId = plan.TargetId;
             _highlightedSettingId = null;
             _pendingContextViewMode =
-                SettingsPresentationPolicy.ShowViewModes(
-                    _hierarchy.SettingCount,
-                    _hierarchy.AdvancedOnlySettingCount) && !plan.UseSimpleView
+                SettingsPresentationPolicy.ShowViewModes(Filters) && !plan.UseSimpleView
                     ? SettingsViewMode.Advanced
                     : (SettingsViewMode?)null;
         }
@@ -327,11 +325,10 @@ namespace Spine.UI.SettingsFramework
             Rect listRect = new Rect(rect.x, listStartY, rect.width, rect.height - (listStartY - rect.y) - footerSpace);
             float hintSpace = ContextualHintPolicy.ReservedHeight(ContextualHintLabel, listRect.height, RowHeight);
             listRect.height -= hintSpace;
-            float listBottom = listRect.yMax;
             List<SettingsFilterDefinition> categories = PrimaryCategories();
             // Opted-in pages use one borderless presentation in both modes; only Advanced adds the tree.
             _showNavigation = _navigation.ApplyPresentation(viewMode, categories.Count > 0, Filters);
-            _useLightSectionStyle = categories.Count > 0;
+            _useLightSectionStyle = true;
             SyncActiveFilter();
             if (!LegacyBcl.IsNullOrWhiteSpace(_searchQuery)) _navigation.ClearScrollSpy();
             if (_showNavigation)
@@ -354,11 +351,11 @@ namespace Spine.UI.SettingsFramework
             }
 
             if (hintSpace > 0f)
-                DrawContextualHint(new Rect(rect.x, listBottom + ContextualHintPolicy.Gap, rect.width, ContextualHintPolicy.Height));
+                DrawContextualHint(new Rect(rect.x, rect.yMax - ContextualHintPolicy.Height, rect.width, ContextualHintPolicy.Height));
 
             if (drawFooter)
             {
-                DrawImportExportFooter(new Rect(rect.x, rect.yMax - FooterHeight, rect.width, FooterHeight));
+                DrawImportExportFooter(new Rect(rect.x, rect.yMax - hintSpace - FooterHeight, rect.width, FooterHeight));
             }
         }
 
@@ -372,12 +369,15 @@ namespace Spine.UI.SettingsFramework
             {
                 var current = SpineUiPreferenceStore.Gesture;
                 bool interactive = ContextualHintPolicy.IsInteractive(ContextualHintLabel);
-                float shade = interactive && Mouse.IsOver(rect) ? 0.85f : 0.62f;
-                GUI.color = new Color(shade, shade, shade);
                 Text.Font = GameFont.Tiny;
                 Text.Anchor = TextAnchor.MiddleLeft;
                 Text.WordWrap = false;
-                Widgets.Label(rect, ContextualHintPolicy.Format(ContextualHintLabel, ContextualGestureLabels[(int)current]));
+                string hint = ContextualHintPolicy.Format(ContextualHintLabel, ContextualGestureLabels[(int)current]);
+                if (interactive) hint += " (change)";
+                rect.width = Mathf.Min(rect.width, Mathf.Ceil(Text.CalcSize(hint).x) + 2f);
+                float shade = interactive && Mouse.IsOver(rect) ? 0.95f : 0.75f;
+                GUI.color = new Color(shade, shade, shade);
+                Widgets.Label(rect, hint);
                 if (!interactive) return;
                 TooltipHandler.TipRegion(rect, ContextualHintTooltip);
                 if (!Widgets.ButtonInvisible(rect)) return;
@@ -389,7 +389,11 @@ namespace Spine.UI.SettingsFramework
                     if (gesture == current) label = ContextualHintPolicy.Format(ContextualGestureCurrentFormat, label);
                     options.Add(new FloatMenuOption(label, () => SpineUiPreferenceStore.Gesture = gesture));
                 }
-                Find.WindowStack.Add(new FloatMenu(options));
+                Vector2 origin = GUIUtility.GUIToScreenPoint(new Vector2(rect.x, rect.y)) / Prefs.UIScale;
+                var menu = new FloatMenu(options);
+                Find.WindowStack.Add(menu);
+                menu.windowRect.x = origin.x;
+                menu.windowRect.y = Mathf.Max(0f, origin.y - menu.windowRect.height - 2f);
             }
             finally
             {
@@ -402,7 +406,7 @@ namespace Spine.UI.SettingsFramework
 
         private List<SettingsFilterDefinition> PrimaryCategories()
         {
-            var categories = SettingsPresentationPolicy.ShowFilters(_hierarchy.SettingCount) && Filters != null
+            var categories = Filters != null
                 ? Filters.Where(SettingsPrimaryNavigation.IsCategory).ToList()
                 : new List<SettingsFilterDefinition>();
             if (categories.Count > 0 && _relatedCategory != null) categories.Add(_relatedCategory);
@@ -515,7 +519,7 @@ namespace Spine.UI.SettingsFramework
                     {
                         if (_navigation.IsExpanded(entry.Category)) GUIUtility.RotateAroundPivot(90f, arrow.center);
                         if (NavigationDisclosure == null)
-                            NavigationDisclosure = ContentFinder<Texture2D>.Get("UI/Buttons/Dev/Reveal");
+                            NavigationDisclosure = ContentFinder<Texture2D>.Get("UI/Widgets/NextArrow");
                         GUI.DrawTexture(arrow, NavigationDisclosure);
                     }
                     finally
@@ -556,11 +560,8 @@ namespace Spine.UI.SettingsFramework
         {
             bool showSearch = SettingsPresentationPolicy.ShowSearch(
                 _hierarchy.SettingCount);
-            bool showViewModes = SettingsPresentationPolicy.ShowViewModes(
-                _hierarchy.SettingCount,
-                _hierarchy.AdvancedOnlySettingCount);
-            bool showFilters = SettingsPresentationPolicy.ShowFilters(
-                _hierarchy.SettingCount);
+            bool showViewModes = SettingsPresentationPolicy.ShowViewModes(Filters);
+            bool showFilters = showViewModes;
             bool hasFilters =
                 showFilters &&
                 Filters != null &&
@@ -615,15 +616,8 @@ namespace Spine.UI.SettingsFramework
 
         private bool ShouldDrawHeader()
         {
-            return SettingsPresentationPolicy.ShowSearch(
-                    _hierarchy.SettingCount) ||
-                SettingsPresentationPolicy.ShowFilters(
-                    _hierarchy.SettingCount) &&
-                Filters != null &&
-                Filters.Count > 0 ||
-                SettingsPresentationPolicy.ShowViewModes(
-                    _hierarchy.SettingCount,
-                    _hierarchy.AdvancedOnlySettingCount);
+            return SettingsPresentationPolicy.ShowSearch(_hierarchy.SettingCount) ||
+                SettingsPresentationPolicy.ShowViewModes(Filters);
         }
 
         private void DrawFilterButton(Rect rect, bool treeOwnsSystems)
@@ -792,7 +786,10 @@ namespace Spine.UI.SettingsFramework
             }
 
             GUI.color = oldColor;
-            Widgets.DrawHighlightSelected(isSimple ? simpleRect : advancedRect);
+            Rect selected = viewMode == SettingsViewMode.Simple ? simpleRect : advancedRect;
+            Widgets.DrawHighlightSelected(selected);
+            Widgets.DrawBoxSolid(new Rect(selected.x, selected.yMax - 3f, selected.width, 3f), Color.white);
+            TooltipHandler.TipRegion(advancedRect, "Show advanced settings and the section tree.");
         }
 
         private const float PinnedBandGap = 6f;
@@ -2838,7 +2835,7 @@ namespace Spine.UI.SettingsFramework
         {
             if (ResetIcon == null)
             {
-                ResetIcon = ContentFinder<Texture2D>.Get("UI/Buttons/Dev/Reload");
+                ResetIcon = ContentFinder<Texture2D>.Get("UI/Buttons/Copy");
             }
 
             if (ClearIcon == null)
@@ -3083,8 +3080,14 @@ namespace Spine.UI.SettingsFramework
             bool hasText = !string.IsNullOrEmpty(filter.Text);
             // The clear slot is always reserved so typing never changes the field width.
             float clearWidth = Mathf.Min(24f, Mathf.Max(0f, rect.width / 3f));
-            Rect inputRect = new Rect(rect.x, rect.y, Mathf.Max(0f, rect.width - clearWidth), rect.height);
-            Rect clearRect = new Rect(inputRect.xMax, rect.y, clearWidth, rect.height);
+            Rect inputRect = rect;
+            Rect clearRect = new Rect(inputRect.xMax - clearWidth, rect.y, clearWidth, rect.height);
+            if (hasText && clearWidth > 0f && Widgets.ButtonInvisible(clearRect))
+            {
+                onCleared();
+                GUI.FocusControl(_controlName);
+                hasText = false;
+            }
             GUI.SetNextControlName(_controlName);
             string value = Widgets.TextField(inputRect, filter.Text ?? string.Empty);
             if (!string.Equals(value, filter.Text, StringComparison.Ordinal))
@@ -3109,11 +3112,6 @@ namespace Spine.UI.SettingsFramework
                     float size = Mathf.Min(16f, Mathf.Min(clearRect.width, clearRect.height));
                     GUI.DrawTexture(new Rect(clearRect.center.x - size / 2f, clearRect.center.y - size / 2f, size, size), _clearIcon);
                     TooltipHandler.TipRegion(clearRect, "Clear search");
-                    if (Widgets.ButtonInvisible(clearRect))
-                    {
-                        onCleared();
-                        GUI.FocusControl(_controlName);
-                    }
                 }
             }
             finally

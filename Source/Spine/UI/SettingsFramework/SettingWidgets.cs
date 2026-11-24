@@ -12,7 +12,7 @@ namespace Spine.UI.SettingsFramework
     public static class SettingWidgets
     {
         private static readonly Color SettingLabelColor = new Color(0.78f, 0.77f, 0.74f);
-        private static readonly Color DefaultSectionAccent = new Color(0.9f, 0.85f, 0.7f);
+        private static readonly Color DefaultSectionAccent = new Color(0.86f, 0.86f, 0.86f);
         internal const float ScopedControlHeight = 24f;
         private static float? _controlColumnLeft;
 
@@ -436,7 +436,8 @@ namespace Spine.UI.SettingsFramework
                 valueText = value.ToString("F1");
             }
 
-            DrawSettingLabel(labelRect, label + ": " + valueText, disabled);
+            DrawSettingLabel(labelRect, label, disabled);
+            DrawSliderReadout(ref sliderRect, valueText);
 
             bool previousEnabled = GUI.enabled;
             Color previousColor = GUI.color;
@@ -487,6 +488,17 @@ namespace Spine.UI.SettingsFramework
             return !Mathf.Approximately(original, value);
         }
 
+        private static void DrawSliderReadout(ref Rect track, string value)
+        {
+            Rect readout = track;
+            readout.xMin = Mathf.Max(track.x, track.xMax - 54f);
+            track.xMax = Mathf.Max(track.x, readout.x - 6f);
+            TextAnchor anchor = Text.Anchor;
+            Text.Anchor = TextAnchor.MiddleRight;
+            Widgets.Label(readout, value);
+            Text.Anchor = anchor;
+        }
+
         /// <summary>Draws a bounded integer slider.</summary>
         public static bool DrawInt(
             Rect rect,
@@ -501,7 +513,8 @@ namespace Spine.UI.SettingsFramework
             Rect labelRect;
             Rect sliderRect;
             GetControlRects(rect, 0.48f, out labelRect, out sliderRect);
-            DrawSettingLabel(labelRect, label + ": " + value, disabled);
+            DrawSettingLabel(labelRect, label, disabled);
+            DrawSliderReadout(ref sliderRect, value.ToString());
 
             bool previousEnabled = GUI.enabled;
             Color previousColor = GUI.color;
@@ -559,6 +572,7 @@ namespace Spine.UI.SettingsFramework
                 GUI.color = Color.gray;
             }
 
+            buttonRect.xMin = Mathf.Max(buttonRect.xMin, buttonRect.xMax - 220f);
             string currentLabel = ResolveEnumLabel(
                 enumType,
                 currentValue,
@@ -668,6 +682,7 @@ namespace Spine.UI.SettingsFramework
                 GUI.color = Color.gray;
             }
 
+            rect.xMin = Mathf.Max(rect.xMin, rect.xMax - 300f);
             bool clicked = Widgets.ButtonText(rect, label);
 
             if (disabled)
@@ -856,7 +871,7 @@ namespace Spine.UI.SettingsFramework
             Color accent = ResolveSectionAccent(color);
             Text.Font = GameFont.Small;
             Text.Anchor = TextAnchor.MiddleLeft;
-            GUI.color = Color.Lerp(SettingLabelColor, accent, 0.72f);
+            GUI.color = SettingLabelColor;
             Rect labelRect = new Rect(rect.x + 8f, rect.y, Mathf.Max(0f, rect.width - 8f), rect.height);
             Widgets.Label(labelRect, label);
             Widgets.DrawBoxSolid(
@@ -875,7 +890,7 @@ namespace Spine.UI.SettingsFramework
 
         internal static Color ResolveSectionAccent(Color? color = null)
         {
-            return color ?? DefaultSectionAccent;
+            return DefaultSectionAccent;
         }
 
         internal static void DrawSectionPanel(Rect rect, float headerHeight, Color? color = null)
