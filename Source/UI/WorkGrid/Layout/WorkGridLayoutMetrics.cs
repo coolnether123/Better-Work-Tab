@@ -1,4 +1,7 @@
+#if RWT_17
+#else
 using System.Collections.Generic;
+#endif
 using Better_Work_Tab.Features.TimePriority;
 using Better_Work_Tab.Features.Tutorial;
 using Better_Work_Tab.Features.WorkGiverReassignments;
@@ -18,7 +21,10 @@ namespace Better_Work_Tab.UI.WorkGrid.Layout
     {
         internal const float ScrollViewFitAllowance = 4f;
         internal const float HorizontalScrollbarHeight = 16f;
+#if RWT_17
+#else
         private const float InlineScheduleFooterReclaim = 18f;
+#endif
 
         internal static float SchedulePinnedHeight =>
             Mathf.Max(0f, TimePriorityScheduleEditor.HeaderPinnedRowsHeight);
@@ -73,6 +79,15 @@ namespace Better_Work_Tab.UI.WorkGrid.Layout
 
         internal static float GetHeaderAnchoredPinnedRowsHeight()
         {
+#if RWT_17
+            return GetPinnedRowsHeight();
+        }
+
+        internal static float GetHeaderAnchoredContentHeight(IWorkTabLayoutController layout)
+        {
+            // Schedule rows belong to the grid. Footer controls retain their own space.
+            return Mathf.Max(0f, layout?.ContentHeight ?? 0f);
+#else
             return Mathf.Max(0f, GetPinnedRowsHeight() -
                 Mathf.Min(SchedulePinnedHeight, InlineScheduleFooterReclaim));
         }
@@ -89,6 +104,7 @@ namespace Better_Work_Tab.UI.WorkGrid.Layout
             float reservedHeight = SchedulePinnedHeight +
                 GetTransientTimePriorityRowHeight(layout);
             return Mathf.Min(reservedHeight, InlineScheduleFooterReclaim);
+#endif
         }
 
         internal static float GetVisualTableScrollWidth(IWorkTabLayoutController layout, PawnTable table)
@@ -101,6 +117,8 @@ namespace Better_Work_Tab.UI.WorkGrid.Layout
             }
 
             return Mathf.Ceil(visualColumnWidth + 16f);
+#if RWT_17
+#else
         }
 
         private static float GetTransientTimePriorityRowHeight(IWorkTabLayoutController layout)
@@ -121,6 +139,7 @@ namespace Better_Work_Tab.UI.WorkGrid.Layout
             }
 
             return 0f;
+#endif
         }
 
         private static float GetVisualColumnWidth(IWorkTabLayoutController layout)

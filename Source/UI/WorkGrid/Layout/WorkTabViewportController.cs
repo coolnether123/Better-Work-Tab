@@ -10,7 +10,10 @@ namespace Better_Work_Tab.UI.WorkGrid.Layout
             Rect contentRect,
             Rect windowRect,
             float bottomReservedSpace,
+#if RWT_17
+#else
             float inlineReservedHeight,
+#endif
             float pinnedHeight,
             float tableScrollWidth,
             bool expandBesideTransitioning,
@@ -20,7 +23,10 @@ namespace Better_Work_Tab.UI.WorkGrid.Layout
             ContentRect = contentRect;
             WindowRect = windowRect;
             BottomReservedSpace = bottomReservedSpace;
+#if RWT_17
+#else
             InlineReservedHeight = inlineReservedHeight;
+#endif
             PinnedHeight = pinnedHeight;
             TableScrollWidth = tableScrollWidth;
             ExpandBesideTransitioning = expandBesideTransitioning;
@@ -31,7 +37,10 @@ namespace Better_Work_Tab.UI.WorkGrid.Layout
         internal Rect ContentRect { get; }
         internal Rect WindowRect { get; }
         internal float BottomReservedSpace { get; }
+#if RWT_17
+#else
         internal float InlineReservedHeight { get; }
+#endif
         internal float PinnedHeight { get; }
         internal float TableScrollWidth { get; }
         internal bool ExpandBesideTransitioning { get; }
@@ -124,9 +133,13 @@ namespace Better_Work_Tab.UI.WorkGrid.Layout
         {
             IWorkTabLayoutController layout = frame.Layout;
             float headerHeight = layout.HeaderHeight;
+#if RWT_17
+            float tableBottomSpace = Mathf.Max(0f, frame.BottomReservedSpace);
+#else
             float tableBottomSpace = Mathf.Max(
                 0f,
                 frame.BottomReservedSpace - frame.InlineReservedHeight);
+#endif
             float scrollAreaHeight = Mathf.Max(0f,
                 frame.ContentRect.yMax -
                 tableBottomSpace -

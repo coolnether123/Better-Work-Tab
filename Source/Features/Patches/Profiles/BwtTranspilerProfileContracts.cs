@@ -8,10 +8,17 @@ namespace Better_Work_Tab.Features.Patches.Profiles
 {
     internal sealed class BwtBuildIdentity
     {
-        internal static readonly BwtBuildIdentity RimWorld16 = new BwtBuildIdentity(
+#if RWT_17
+        internal static readonly BwtBuildIdentity CurrentGameBuild = new BwtBuildIdentity(
+            "Assembly-CSharp",
+            "1.7.9781.31297",
+            new Guid("c81d9e22-b334-4602-9be7-27f86395fbe2"));
+#else
+        internal static readonly BwtBuildIdentity CurrentGameBuild = new BwtBuildIdentity(
             "Assembly-CSharp",
             "1.6.9676.17238",
             new Guid("13bee51f-e6fa-4214-a4a5-e1e7b84a41ee"));
+#endif
 
         internal BwtBuildIdentity(string assemblyName, string assemblyVersion, Guid moduleVersionId)
         {

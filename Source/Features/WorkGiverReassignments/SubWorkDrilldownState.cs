@@ -680,7 +680,11 @@ namespace Better_Work_Tab.Features.WorkGiverReassignments
             _baseHeaderDrawWidth = baseHeaderDrawWidth > 0f ? baseHeaderDrawWidth : 0f;
             _returnMousePosition = returnMousePosition;
             _returnMouseLocalPosition = returnMouseLocalPosition;
+#if RWT_17
+            _entryNativeCursorPosition = GuiMousePosition.TryGetClientPosition(out Vector2 currentCursorPosition)
+#else
             _entryNativeCursorPosition = NativeCursorPosition.TryGetClientPosition(out Vector2 currentCursorPosition)
+#endif
                 ? currentCursorPosition
                 : (Vector2?)null;
             _cursorMovedSinceEnter = false;
@@ -975,7 +979,11 @@ namespace Better_Work_Tab.Features.WorkGiverReassignments
                 _isExiting ||
                 _cursorMovedSinceEnter ||
                 !_entryNativeCursorPosition.HasValue ||
+#if RWT_17
+                !GuiMousePosition.TryGetClientPosition(out Vector2 currentPosition))
+#else
                 !NativeCursorPosition.TryGetClientPosition(out Vector2 currentPosition))
+#endif
             {
                 return;
             }

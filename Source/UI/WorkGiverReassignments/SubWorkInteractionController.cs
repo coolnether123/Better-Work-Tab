@@ -35,6 +35,9 @@ namespace Better_Work_Tab.UI.WorkGiverReassignments
         private int _pendingSubWorkButton;
         private bool _pendingSubWorkExit;
         private bool _pendingSubWorkRestoreCursor;
+#if RWT_17
+        private Vector2? _pendingSubWorkReturnClientPosition;
+#endif
         private bool _pendingSubWorkCtrlClickDiscovery;
         private int _suppressSubWorkPriorityMouseDownFrame = -1;
 
@@ -124,7 +127,11 @@ namespace Better_Work_Tab.UI.WorkGiverReassignments
                     AngledHeaderInteraction.ClearPendingHeaderClick(targetColumn.Column);
                 }
                 Vector2? returnMousePosition = fromHeader
+#if RWT_17
+                    ? GuiMousePosition.ToClientPosition(evt.mousePosition)
+#else
                     ? GuiMousePosition.ToRootUiPosition(evt.mousePosition)
+#endif
                     : (Vector2?)null;
 
                 BeginPendingSubWorkGesture(
@@ -135,6 +142,9 @@ namespace Better_Work_Tab.UI.WorkGiverReassignments
                     exit: false,
                     restoreCursor: returnMousePosition.HasValue,
                     ctrlClickDiscovery: isCtrlClickDiscovery);
+#if RWT_17
+                _pendingSubWorkReturnClientPosition = returnMousePosition;
+#endif
                 MarkSubWorkPriorityMouseDownForSuppression();
                 return false;
             }
@@ -159,9 +169,13 @@ namespace Better_Work_Tab.UI.WorkGiverReassignments
                 _pendingSubWorkOpenType != null &&
                 WorkGiverReassignmentManager.GetDisplayWorkGiversForWorkType(_pendingSubWorkOpenType).Count > 0;
 
+#if RWT_17
+            Vector2? storedReturnPosition = _pendingSubWorkReturnClientPosition;
+#else
             Vector2? storedReturnPosition = _pendingSubWorkRestoreCursor
                 ? GuiMousePosition.ToRootUiPosition(_pendingSubWorkStart)
                 : (Vector2?)null;
+#endif
             WorkTypeDef openType = _pendingSubWorkOpenType;
             Rect openBounds = _pendingSubWorkBounds;
             bool ctrlClickDiscovery = _pendingSubWorkCtrlClickDiscovery;
@@ -649,6 +663,9 @@ namespace Better_Work_Tab.UI.WorkGiverReassignments
             _pendingSubWorkButton = -1;
             _pendingSubWorkExit = false;
             _pendingSubWorkRestoreCursor = false;
+#if RWT_17
+            _pendingSubWorkReturnClientPosition = null;
+#endif
             _pendingSubWorkCtrlClickDiscovery = false;
         }
 

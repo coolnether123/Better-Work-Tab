@@ -213,7 +213,11 @@ namespace Better_Work_Tab.UI.WorkGiverReassignments
 
             if (shouldRestoreMouse)
             {
+#if RWT_17
+                NativeCursorPosition.ScheduleMoveToClientPosition(returnMousePosition);
+#else
                 NativeCursorPosition.ScheduleMoveToUiPosition(returnMousePosition);
+#endif
             }
 
             SoundDefOf.Tick_Low.PlayOneShotOnCamera();

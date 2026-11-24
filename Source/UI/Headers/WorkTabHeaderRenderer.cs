@@ -33,14 +33,20 @@ namespace Better_Work_Tab.UI.Headers
         internal WorkTabHeaderFrame(
             float windowHeight,
             float bottomReservation,
+#if RWT_17
+#else
             float inlineTimePriorityReservedHeight,
+#endif
             float pinnedRowsHeight,
             float tableViewportWidth,
             float scrollViewFitAllowance)
         {
             WindowHeight = windowHeight;
             BottomReservation = bottomReservation;
+#if RWT_17
+#else
             InlineTimePriorityReservedHeight = inlineTimePriorityReservedHeight;
+#endif
             PinnedRowsHeight = pinnedRowsHeight;
             TableViewportWidth = tableViewportWidth;
             ScrollViewFitAllowance = scrollViewFitAllowance;
@@ -48,7 +54,10 @@ namespace Better_Work_Tab.UI.Headers
 
         internal float WindowHeight { get; }
         internal float BottomReservation { get; }
+#if RWT_17
+#else
         internal float InlineTimePriorityReservedHeight { get; }
+#endif
         internal float PinnedRowsHeight { get; }
         internal float TableViewportWidth { get; }
         internal float ScrollViewFitAllowance { get; }
@@ -505,9 +514,13 @@ namespace Better_Work_Tab.UI.Headers
             in WorkTabHeaderFrame frame)
         {
             float bodyTop = layout.TableOrigin.y + layout.HeaderHeight;
+#if RWT_17
+            float tableBottomSpace = Mathf.Max(0f, frame.BottomReservation);
+#else
             float tableBottomSpace = Mathf.Max(
                 0f,
                 frame.BottomReservation - frame.InlineTimePriorityReservedHeight);
+#endif
             float available = Mathf.Max(
                 0f,
                 frame.WindowHeight - tableBottomSpace - frame.ScrollViewFitAllowance - bodyTop);

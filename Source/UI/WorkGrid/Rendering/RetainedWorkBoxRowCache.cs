@@ -347,6 +347,15 @@ namespace Better_Work_Tab.UI.WorkGrid.Rendering
         {
             failure = RetainedWorkBoxDrawFailure.None;
             RenderTexture previous = RenderTexture.active;
+#if RWT_17
+            Matrix4x4 previousMatrix = GUI.matrix;
+            Color previousColor = GUI.color;
+            bool matrixPushed = false;
+            try
+            {
+                RenderTexture.active = surface;
+                // Waylith derives the target size from RenderTexture.active.
+#else
             int previousViewportWidth = previous == null ? Screen.width : previous.width;
             int previousViewportHeight = previous == null ? Screen.height : previous.height;
             Matrix4x4 previousMatrix = GUI.matrix;
@@ -359,6 +368,7 @@ namespace Better_Work_Tab.UI.WorkGrid.Rendering
                 GL.InvalidateState();
                 PreparedWorkBoxRenderer.ConfigureSrgbWriteForSrgbTarget();
                 GL.Viewport(new Rect(0f, 0f, surface.width, surface.height));
+#endif
                 // The target owns device pixels. Its rectangles were captured
                 // before this target became active, while the real owner clip
                 // and native device alignment were still in force.
@@ -434,6 +444,10 @@ namespace Better_Work_Tab.UI.WorkGrid.Rendering
                 }
 
                 RenderTexture.active = previous;
+#if RWT_17
+                GUI.matrix = previousMatrix;
+                GUI.color = previousColor;
+#else
                 if (previousViewportWidth > 0 && previousViewportHeight > 0)
                 {
                     GL.Viewport(new Rect(
@@ -446,6 +460,7 @@ namespace Better_Work_Tab.UI.WorkGrid.Rendering
                 GUI.matrix = previousMatrix;
                 GUI.color = previousColor;
                 GL.InvalidateState();
+#endif
             }
         }
 
@@ -705,11 +720,20 @@ namespace Better_Work_Tab.UI.WorkGrid.Rendering
 
         private static bool TryGetOwnerTextureRect(Rect localRect, out Rect screenRect)
         {
+#if RWT_17
+            // Waylith draws fractional texture rectangles without Unity's device
+            // alignment API. Keep those on the direct path rather than shifting
+            // their baked texture to a different pixel phase.
+            screenRect = UnclipRect(localRect);
+            int pixelWidth = Mathf.RoundToInt(screenRect.width);
+            int pixelHeight = Mathf.RoundToInt(screenRect.height);
+#else
             Rect aligned = GUIUtility.AlignRectToDevice(
                 localRect,
                 out int pixelWidth,
                 out int pixelHeight);
             screenRect = UnclipRect(aligned);
+#endif
             if (!IsUsableRect(screenRect) || pixelWidth <= 0 || pixelHeight <= 0)
             {
                 return false;
@@ -721,7 +745,13 @@ namespace Better_Work_Tab.UI.WorkGrid.Rendering
             // below its integer. Normalize only that round-trip error; floor
             // would move the entire texture by a pixel.
             if (Mathf.Abs(screenRect.x - left) > DeviceScaleEpsilon ||
+#if RWT_17
+                Mathf.Abs(screenRect.y - top) > DeviceScaleEpsilon ||
+                Mathf.Abs(screenRect.width - pixelWidth) > DeviceScaleEpsilon ||
+                Mathf.Abs(screenRect.height - pixelHeight) > DeviceScaleEpsilon)
+#else
                 Mathf.Abs(screenRect.y - top) > DeviceScaleEpsilon)
+#endif
             {
                 return false;
             }

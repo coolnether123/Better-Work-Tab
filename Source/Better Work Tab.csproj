@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
-<Project ToolsVersion="15.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
-  <Import Project="$(MSBuildExtensionsPath)\$(MSBuildToolsVersion)\Microsoft.Common.props" Condition="Exists('$(MSBuildExtensionsPath)\$(MSBuildToolsVersion)\Microsoft.Common.props')" />
+<Project>
+  <Import Project="Sdk.props" Sdk="Microsoft.NET.Sdk" Condition="'$(Configuration)' == '1.7'" />
+  <Import Project="$(MSBuildExtensionsPath)\$(MSBuildToolsVersion)\Microsoft.Common.props" Condition="'$(Configuration)' != '1.7'" />
   <PropertyGroup>
     <Configuration Condition=" '$(Configuration)' == '' ">Debug</Configuration>
     <Platform Condition=" '$(Platform)' == '' ">AnyCPU</Platform>
@@ -9,11 +10,18 @@
     <AppDesignerFolder>Properties</AppDesignerFolder>
     <RootNamespace>Better_Work_Tab</RootNamespace>
     <AssemblyName>Better Work Tab</AssemblyName>
-    <TargetFrameworkVersion>v4.7.2</TargetFrameworkVersion>
+    <TargetFrameworkVersion Condition="'$(Configuration)' != '1.7'">v4.7.2</TargetFrameworkVersion>
+    <TargetFramework Condition="'$(Configuration)' == '1.7'">net10.0</TargetFramework>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <GenerateAssemblyInfo>false</GenerateAssemblyInfo>
+    <DisableImplicitConfigurationDefines>true</DisableImplicitConfigurationDefines>
+    <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
+    <CopyLocalLockFileAssemblies>true</CopyLocalLockFileAssemblies>
     <FileAlignment>512</FileAlignment>
     <Deterministic>true</Deterministic>
     <LangVersion>latest</LangVersion>
     <SpineMode Condition="'$(SpineMode)' == ''">Embedded</SpineMode>
+    <RwtUseWaylith Condition="'$(Configuration)' == '1.7'">true</RwtUseWaylith>
     <UseStandaloneSpine Condition="'$(SpineMode)' == 'External'">true</UseStandaloneSpine>
     <RwtIsRimWorldMod Condition="'$(RwtIsRimWorldMod)' == '' and '$(RimWorldManagedDir)' != ''">true</RwtIsRimWorldMod>
     <SpineMirrorMode Condition="'$(SpineMirrorMode)' == ''">Check</SpineMirrorMode>
@@ -24,7 +32,7 @@
       build and an unverified one are never indistinguishable in the log.
     -->
     <RequireSpineMirrorVerification
-      Condition="'$(RequireSpineMirrorVerification)' == '' and '$(Configuration)' == '1.6'">true</RequireSpineMirrorVerification>
+      Condition="'$(RequireSpineMirrorVerification)' == '' and ('$(Configuration)' == '1.6' or '$(Configuration)' == '1.7')">true</RequireSpineMirrorVerification>
     <RequireSpineMirrorVerification
       Condition="'$(RequireSpineMirrorVerification)' == ''">false</RequireSpineMirrorVerification>
   </PropertyGroup>
@@ -32,7 +40,7 @@
     <DebugSymbols>true</DebugSymbols>
     <DebugType>full</DebugType>
     <Optimize>false</Optimize>
-    <OutputPath>..\1.6\Assemblies\</OutputPath>
+    <OutputPath>..\1.7\Assemblies\</OutputPath>
     <DefineConstants>DEBUG;TRACE;RWT_EMBEDDED_SPINE_SETTINGS;RWT_FLOATMENU_DOGUI_CONTEXT;RWT_HAS_COLOR_PICKER_ACCEPT_CANCEL;RWT_HAS_COLOR_PICKER_CLICK_OUTSIDE;RWT_HAS_COLOR_PICKER_WINDOW_LAYOUT;RWT_HAS_DIALOG_MOD_SETTINGS_MOD_CTOR;RWT_HAS_WARNING_ONCE;RWT_BUTTON_TEXT_OVERRIDE_TEXT_ANCHOR</DefineConstants>
     <ErrorReport>prompt</ErrorReport>
     <WarningLevel>4</WarningLevel>
@@ -49,20 +57,22 @@
     <OutputPath>..\1.6\Assemblies\</OutputPath>
     <Optimize>true</Optimize>
     <DebugType>pdbonly</DebugType>
-    <DefineConstants>TRACE;RWT_EMBEDDED_SPINE_SETTINGS;RWT_FLOATMENU_DOGUI_CONTEXT;RWT_HAS_COLOR_PICKER_ACCEPT_CANCEL;RWT_HAS_COLOR_PICKER_CLICK_OUTSIDE;RWT_HAS_COLOR_PICKER_WINDOW_LAYOUT;RWT_HAS_DIALOG_MOD_SETTINGS_MOD_CTOR;RWT_HAS_WARNING_ONCE;RWT_BUTTON_TEXT_OVERRIDE_TEXT_ANCHOR</DefineConstants>
+    <DefineConstants>TRACE;RWT_EMBEDDED_SPINE_SETTINGS;RWT_FLOATMENU_DOGUI_CONTEXT;RWT_HAS_COLOR_PICKER_ACCEPT_CANCEL;RWT_HAS_COLOR_PICKER_CLICK_OUTSIDE;RWT_HAS_COLOR_PICKER_WINDOW_LAYOUT;RWT_HAS_DIALOG_MOD_SETTINGS_MOD_CTOR;RWT_HAS_WARNING_ONCE;RWT_BUTTON_TEXT_OVERRIDE_TEXT_ANCHOR</DefineConstants></PropertyGroup>
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)' == '1.7|AnyCPU'">
+    <OutputPath>..\1.7\Assemblies\</OutputPath>
+    <Optimize>true</Optimize>
+    <DebugType>pdbonly</DebugType>
+    <DefineConstants>RWT_17;TRACE;RWT_EMBEDDED_SPINE_SETTINGS;RWT_FLOATMENU_DOGUI_CONTEXT;RWT_HAS_COLOR_PICKER_ACCEPT_CANCEL;RWT_HAS_COLOR_PICKER_CLICK_OUTSIDE;RWT_HAS_COLOR_PICKER_WINDOW_LAYOUT;RWT_HAS_DIALOG_MOD_SETTINGS_MOD_CTOR;RWT_HAS_WARNING_ONCE;RWT_BUTTON_TEXT_OVERRIDE_TEXT_ANCHOR</DefineConstants>
   </PropertyGroup>
   <ItemGroup>
-    <Reference Include="System.Core" />
-    <Reference Include="Microsoft.CSharp" />
-    <Reference Include="System.Net.Http" />
-    <Reference Include="System.Xml" />
     <Reference Include="Spine" Condition="'$(UseStandaloneSpine)' == 'true'">
       <HintPath>$(SpineAssemblyPath)</HintPath>
       <Private>false</Private>
     </Reference>
   </ItemGroup>
   <ItemGroup Condition="'$(RimWorldManagedDir)' != ''">
-    <Reference Include="$(RimWorldManagedDir)\*.dll">
+    <Reference Condition="'$(Configuration)' != '1.7'" Include="$(RimWorldManagedDir)\*.dll"><Private>false</Private></Reference>
+    <Reference Condition="'$(Configuration)' == '1.7'" Include="$(RimWorldManagedDir)\Assembly-CSharp.dll;$(RimWorldManagedDir)\Brutal.Core.Maths.dll;$(RimWorldManagedDir)\Brutal.Core.Numerics.dll">
       <Private>false</Private>
     </Reference>
   </ItemGroup>
@@ -225,10 +235,10 @@
     <Compile Include="Features\Application\BoundedUndoRedoHistory.cs" />
     <Compile Include="Features\Application\WorkTabApplicationChange.cs" />
     <Compile Include="Features\Application\WorkTabApplicationPublisher.cs" />
+    <Compile Include="Features\Application\WorkTabSyncPayload.cs" />
     <Compile Include="Features\Application\WorkTabDomainPorts.cs" />
     <Compile Include="Features\Application\WorkTabStagedMutation.cs" />
     <Compile Include="Features\Application\WorkTabApplication.cs" />
-    <Compile Include="Features\Application\WorkTabSyncPayload.cs" />
     <Compile Include="Features\Application\WorkTabRuleSpecificPriority.cs" />
     <Compile Include="Features\Tutorial\BWTConcepts.cs" />
     <Compile Include="Features\Tutorial\BWTTutorialAnchor.cs" />
@@ -573,14 +583,15 @@
     <Compile Remove="Spine\UI\Tooltips\*.cs" />
   </ItemGroup>
   <ItemGroup>
+    <!-- MultiplayerAPI transitively imports Unity-era game references. Keep
+         the dependency resolved without using its compile or runtime assets. -->
+    <PackageReference Include="Krafs.Rimworld.Ref" Condition="'$(Configuration)' != '1.7'"><Version>1.6.4850</Version><ExcludeAssets Condition="'$(RimWorldManagedDir)' != ''">compile</ExcludeAssets></PackageReference>
+    <PackageReference Include="Krafs.Rimworld.Ref" Condition="'$(Configuration)' == '1.7'" Version="1.6.4491-beta"
+                      ExcludeAssets="all" PrivateAssets="all" />
     <PackageReference Include="Krafs.Publicizer">
       <Version>2.3.0</Version>
       <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
       <PrivateAssets>all</PrivateAssets>
-    </PackageReference>
-    <PackageReference Include="Krafs.Rimworld.Ref">
-      <Version>1.6.4850</Version>
-      <ExcludeAssets Condition="'$(RimWorldManagedDir)' != ''">compile</ExcludeAssets>
     </PackageReference>
     <PackageReference Include="Lib.Harmony">
       <Version>2.4.2</Version>
@@ -591,7 +602,10 @@
       <Version>0.6.0</Version>
     </PackageReference>
   </ItemGroup>
-  <Import Project="$(MSBuildToolsPath)\Microsoft.CSharp.targets" />
+  <Target Name="RequireWaylithReferences" Condition="'$(Configuration)' == '1.7'" BeforeTargets="PrepareForBuild">
+    <Error Condition="!Exists('$(RimWorldManagedDir)\Waylith.UnityCompat.dll') or !Exists('$(RimWorldManagedDir)\UnityStubs.dll')"
+           Text="The 1.7 branch requires RimWorldManagedDir to be the actual Waylith game directory, not a 1.6 Unity managed folder." />
+  </Target>
   <Target Name="RequireStandaloneSpineReference" BeforeTargets="ResolveReferences" Condition="'$(UseStandaloneSpine)' == 'true'">
     <Error
       Condition="'$(SpineAssemblyPath)' == '' or !Exists('$(SpineAssemblyPath)')"
@@ -609,9 +623,9 @@
   </Target>
   <Target Name="RejectStandaloneSpinePayload" AfterTargets="Build">
     <ItemGroup>
-      <ForbiddenSpinePayload Include="$(MSBuildProjectDirectory)\..\1.6\Assemblies\Spine*.dll" />
+      <ForbiddenSpinePayload Include="$(MSBuildProjectDirectory)\..\$(Configuration)\Assemblies\Spine*.dll" />
       <ForbiddenSpinePayload
-        Include="$(MSBuildProjectDirectory)\..\1.6\ExternalSpine\Assemblies\Spine*.dll" />
+        Include="$(MSBuildProjectDirectory)\..\$(Configuration)\ExternalSpine\Assemblies\Spine*.dll" />
     </ItemGroup>
     <Error
       Condition="'@(ForbiddenSpinePayload)' != ''"
@@ -629,4 +643,6 @@
   <ItemGroup>
     <Folder Include="Util\" />
   </ItemGroup>
+  <Import Project="$(MSBuildToolsPath)\Microsoft.CSharp.targets" Condition="'$(Configuration)' != '1.7'" />
+  <Import Project="Sdk.targets" Sdk="Microsoft.NET.Sdk" Condition="'$(Configuration)' == '1.7'" />
 </Project>

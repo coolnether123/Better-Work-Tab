@@ -122,7 +122,10 @@ namespace Better_Work_Tab.UI.WorkGrid.Rendering
             WorkTabHeaderFrame headerFrame = new WorkTabHeaderFrame(
                 view.WindowRect.height,
                 view.ExtraBottomSpace,
+#if RWT_17
+#else
                 WorkGridLayoutMetrics.GetInlineTimePriorityReservedHeight(layout),
+#endif
                 WorkGridLayoutMetrics.GetPinnedRowsHeight(),
                 GetTableViewportWidth(layout),
                 WorkGridLayoutMetrics.ScrollViewFitAllowance);
@@ -157,7 +160,10 @@ namespace Better_Work_Tab.UI.WorkGrid.Rendering
                 view.Viewport,
                 view.WindowRect,
                 view.ExtraBottomSpace,
+#if RWT_17
+#else
                 WorkGridLayoutMetrics.GetInlineTimePriorityReservedHeight(layout),
+#endif
                 WorkGridLayoutMetrics.GetPinnedRowsHeight(),
                 WorkGridLayoutMetrics.GetVisualTableScrollWidth(layout, layout.Table),
                 SubWorkDrilldownState.IsExpandBesideTransitioning,

@@ -173,7 +173,13 @@ namespace Better_Work_Tab.UI.WindowSession
                 finalWidth = Mathf.Min(finalWidth, maxWindowWidth);
 
                 _requestedTabSizeCacheSignature = ComputeRequestedTabSizeSignature(table, organizer?.Layout);
+#if RWT_17
+                // Verse rounds the window rect before drawing. Round height upward
+                // so a fractional header cannot consume the reserved footer gap.
+                _requestedTabSizeCache = new Vector2(finalWidth, Mathf.Ceil(finalHeight));
+#else
                 _requestedTabSizeCache = new Vector2(finalWidth, finalHeight);
+#endif
                 return _requestedTabSizeCache;
             }
         }
