@@ -388,8 +388,8 @@ namespace Better_Work_Tab.UI.Settings
             if (TryGetContextSettingsHintTextContext(inRect, mousePosition))
             {
                 return CreateContextRequest(
-                    "Alt-Click Settings Hint",
-                    "Setting that controls the top-right Alt-click settings hint.",
+                    "Settings shortcut hint",
+                    "Show the settings shortcut in the top-right corner of the Work tab.",
                     UiContextSettingsHint,
                     false,
                     FeaturesUiElements,
@@ -432,7 +432,7 @@ namespace Better_Work_Tab.UI.Settings
             {
                 return CreateContextRequest(
                     "Settings Shortcut",
-                    "Setting that controls the Alt-click settings shortcut hint.",
+                    "Show the settings shortcut on the Work tab.",
                     UiContextSettingsHint,
                     false,
                     FeaturesUiElements,

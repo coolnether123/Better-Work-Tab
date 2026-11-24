@@ -78,9 +78,7 @@ namespace Better_Work_Tab.ModSupport.Mods.SleekWorkPriorities
             GUI.color = new Color(1f, 1f, 1f, 0.7f);
             Widgets.Label(
                 settingsRect,
-                TranslateOrFallback(
-                    "BWT_Sleek_SettingsHint",
-                    "Alt-click settings"));
+                "BWT_Sleek_SettingsShortcut".Translate(SpineCompatibilityGateway.SettingsGestureLabelKey.Translate()));
             GUI.color = Color.white;
             TooltipHandler.TipRegion(
                 settingsRect,
@@ -138,9 +136,7 @@ namespace Better_Work_Tab.ModSupport.Mods.SleekWorkPriorities
                 GUI.color = new Color(1f, 1f, 1f, 0.72f);
                 Widgets.Label(
                     footerRect,
-                    TranslateOrFallback(
-                        "BWT_Sleek_FooterHint",
-                        "Better Work Tab: right-click colonist names for organization; Alt-click for settings."));
+                    "BWT_Sleek_FooterShortcut".Translate(SpineCompatibilityGateway.SettingsGestureLabelKey.Translate()));
                 GUI.color = Color.white;
                 Text.Anchor = TextAnchor.UpperLeft;
                 Text.Font = GameFont.Small;

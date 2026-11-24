@@ -80,9 +80,9 @@
     <BWT_SleekChoice_Body>Sleek Work Priorities can run by itself, or Better Work Tab can keep its rows, BWT headers, dividers, search, and Rule Builder while Sleek supplies the priority-cell visuals and companion work cards. Which Work tab do you want?</BWT_SleekChoice_Body>
     <BWT_SleekChoice_Both>Use both (BWT + Sleek)</BWT_SleekChoice_Both>
     <BWT_SleekChoice_SleekOnly>Use Sleek only</BWT_SleekChoice_SleekOnly>
-    <BWT_Sleek_SettingsHint>Alt-click settings</BWT_Sleek_SettingsHint>
+    <BWT_Sleek_SettingsShortcut>{0} for settings</BWT_Sleek_SettingsShortcut>
     <BWT_Sleek_SettingsHint_Tooltip>Open Better Work Tab settings without leaving Sleek's Work tab.</BWT_Sleek_SettingsHint_Tooltip>
-    <BWT_Sleek_FooterHint>Better Work Tab: right-click colonist names to organize them. Alt-click for settings.</BWT_Sleek_FooterHint>
+    <BWT_Sleek_FooterShortcut>Right-click colonist names to organize them. {0} for Better Work Tab settings.</BWT_Sleek_FooterShortcut>
     <BWT_Settings_UI_PinnedSettings>★ Pinned Settings</BWT_Settings_UI_PinnedSettings>
 
     <!-- Settings, dialogs, and Work tab -->
@@ -111,7 +111,10 @@
     <BWT_Chrome_BackToWorkTypesTooltip>Return to Work types. {0} or press Escape.</BWT_Chrome_BackToWorkTypesTooltip>
     <BWT_Chrome_Colonists>Colonists: {0}</BWT_Chrome_Colonists>
     <BWT_Chrome_Beds>Beds: {0}</BWT_Chrome_Beds>
-    <BWT_Chrome_AltClickSettings>Alt-click for settings</BWT_Chrome_AltClickSettings>
+    <BWT_Chrome_SettingsShortcut>{0} for settings</BWT_Chrome_SettingsShortcut>
+    <BWT_Gesture_AltClick>Alt-click</BWT_Gesture_AltClick>
+    <BWT_Gesture_CtrlShiftClick>Ctrl+Shift-click</BWT_Gesture_CtrlShiftClick>
+    <BWT_Gesture_MiddleClick>Middle-click</BWT_Gesture_MiddleClick>
     <BWT_Chrome_ManualPriorityPreviewWarning>This preview changes manual-priority mode for the whole game.</BWT_Chrome_ManualPriorityPreviewWarning>
     <BWT_Context_InsertDividerAbove>Insert divider above</BWT_Context_InsertDividerAbove>
     <BWT_Context_InsertDividerBelow>Insert divider below</BWT_Context_InsertDividerBelow>
@@ -484,8 +487,8 @@
     <BWT_Settings_ui.priorityLegend_Tooltip>Display priority direction text above work columns.</BWT_Settings_ui.priorityLegend_Tooltip>
     <BWT_Settings_ui.dragInstructions>Show Footer Control Hints</BWT_Settings_ui.dragInstructions>
     <BWT_Settings_ui.dragInstructions_Tooltip>Always show the Shift skill-view hint and show other control hints only when hovering a target that supports them.</BWT_Settings_ui.dragInstructions_Tooltip>
-    <BWT_Settings_ui.contextSettingsHint>Show Alt-Click Settings Hint</BWT_Settings_ui.contextSettingsHint>
-    <BWT_Settings_ui.contextSettingsHint_Tooltip>Show the top-right hint that Alt-clicking the Work tab opens related settings. This turns off automatically after the first successful Alt-click.</BWT_Settings_ui.contextSettingsHint_Tooltip>
+    <BWT_Settings_ui.contextSettingsHint>Show settings shortcut hint</BWT_Settings_ui.contextSettingsHint>
+    <BWT_Settings_ui.contextSettingsHint_Tooltip>Show the settings shortcut in the top-right corner of the Work tab until you first use it.</BWT_Settings_ui.contextSettingsHint_Tooltip>
     <BWT_Settings_ui.manualPriorities>Show Manual Priorities Checkbox</BWT_Settings_ui.manualPriorities>
     <BWT_Settings_ui.manualPriorities_Tooltip>Show the Manual Priorities checkbox in the header. Disabling hides the checkbox and prevents switching between checkmarks and manual priority numbers.</BWT_Settings_ui.manualPriorities_Tooltip>
     <BWT_Settings_ui.autoEnableManualPriorities>Turn on Manual priorities automatically</BWT_Settings_ui.autoEnableManualPriorities>
@@ -531,7 +534,7 @@
     <BWT_Settings_advanced.hideSettingResetIcons>Hide setting reset icons</BWT_Settings_advanced.hideSettingResetIcons>
     <BWT_Settings_advanced.hideSettingResetIcons_Tooltip>Hide the per-setting reset buttons shown beside settings that differ from their defaults.</BWT_Settings_advanced.hideSettingResetIcons_Tooltip>
     <BWT_Settings_advanced.settingFocusHighlightColor>Setting focus highlight</BWT_Settings_advanced.settingFocusHighlightColor>
-    <BWT_Settings_advanced.settingFocusHighlightColor_Tooltip>Color used to pulse a setting row after Alt-clicking the Work tab or double-clicking a search result.</BWT_Settings_advanced.settingFocusHighlightColor_Tooltip>
+    <BWT_Settings_advanced.settingFocusHighlightColor_Tooltip>Color used to highlight a setting after using the Work tab shortcut or double-clicking a search result.</BWT_Settings_advanced.settingFocusHighlightColor_Tooltip>
     <BWT_Settings_advanced.searchAliases>Learned settings search</BWT_Settings_advanced.searchAliases>
     <BWT_Settings_advanced.searchAliases_Tooltip>BWT can remember a local search correction after three deliberate confirmations. The alias file stays on this computer and can be reset here.</BWT_Settings_advanced.searchAliases_Tooltip>
     <BWT_Settings_advanced.workGridRenderer>Work grid renderer</BWT_Settings_advanced.workGridRenderer>

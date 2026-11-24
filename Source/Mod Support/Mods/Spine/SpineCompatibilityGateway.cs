@@ -70,6 +70,28 @@ namespace Better_Work_Tab.ModSupport.Mods.Spine
                    MatchSettingsClick(evt);
         }
 
+        // Read the active binding through Spine's public matcher. This also works
+        // with the Alt-only fallback, without opening Spine's preference store.
+        private static class SettingsLabelInputs
+        {
+            internal static readonly UnityEngine.Event Middle = new UnityEngine.Event
+                { type = UnityEngine.EventType.MouseDown, button = 2 };
+            internal static readonly UnityEngine.Event CtrlShift = new UnityEngine.Event
+                { type = UnityEngine.EventType.MouseDown, button = 0, control = true, shift = true };
+        }
+
+        internal static string SettingsGestureLabelKey
+        {
+            get
+            {
+                if (IsOpenSettingsClick(SettingsLabelInputs.Middle))
+                    return "BWT_Gesture_MiddleClick";
+                if (IsOpenSettingsClick(SettingsLabelInputs.CtrlShift))
+                    return "BWT_Gesture_CtrlShiftClick";
+                return "BWT_Gesture_AltClick";
+            }
+        }
+
         internal static bool IsSettingsPointerEvent(UnityEngine.Event evt)
         {
             if (evt.type == UnityEngine.EventType.MouseDown)

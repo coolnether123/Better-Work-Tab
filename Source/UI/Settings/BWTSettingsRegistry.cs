@@ -1102,8 +1102,8 @@ namespace Better_Work_Tab.UI.Settings
                 .Ordered(1042);
 
             schema.Root.Under(FeaturesUiElements)
-                .Toggle(UiContextSettingsHint, settings => settings.showContextSettingsHint, "Show Alt-Click Settings Hint",
-                        tooltip: "Show the top-right hint that Alt-clicking the Work tab opens related settings. This turns off automatically after the first successful Alt-click.")
+                .Toggle(UiContextSettingsHint, settings => settings.showContextSettingsHint, "Show settings shortcut hint",
+                        tooltip: "Show the settings shortcut in the top-right corner of the Work tab until you first use it.")
                 .DefaultTo(DefaultSettings.showContextSettingsHint)
                 .Ordered(1043)
                 .AdvancedOnly();
@@ -1398,7 +1398,7 @@ namespace Better_Work_Tab.UI.Settings
                 .AdvancedOnly();
 
             schema.Root.Under(AdvancedHeader)
-                .Colour(AdvancedSettingFocusHighlightColor, settings => settings.Color_SettingFocusHighlight, "Setting focus highlight", tooltip: "Color used to pulse a setting row after Alt-clicking the Work tab or double-clicking a search result.")
+                .Colour(AdvancedSettingFocusHighlightColor, settings => settings.Color_SettingFocusHighlight, "Setting focus highlight", tooltip: "Color used to highlight a setting after using the Work tab shortcut or double-clicking a search result.")
                 .DefaultTo(DefaultSettings.Color_SettingFocusHighlight)
                 .Ordered(404)
                 .AdvancedOnly();

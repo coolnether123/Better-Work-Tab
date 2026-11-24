@@ -417,7 +417,7 @@
 <BWT_Workload_MultiplayerSaved>Multiplayer finished the workload {0}. The preview remains open.</BWT_Workload_MultiplayerSaved>
 <BWT_Workload_MultiplayerApplyCloseFailed>Multiplayer applied the workload, but Better Work Tab could not close the preview.</BWT_Workload_MultiplayerApplyCloseFailed>
 <BWT_Workload_MultiplayerConfirmed>Multiplayer finished the workload action.</BWT_Workload_MultiplayerConfirmed>
-<BWT_Workload_SettingsStatus>A workload preview is open. Alt-click still opens the related settings.</BWT_Workload_SettingsStatus>
+<BWT_Workload_SettingsStatus>A workload preview is open. The settings shortcut still opens the related settings.</BWT_Workload_SettingsStatus>
 <BWT_Workload_PrioritySourceBWT>Priority source: Better Work Tab</BWT_Workload_PrioritySourceBWT>
 <BWT_Workload_PrioritySourceExternal>Priority source: {0}</BWT_Workload_PrioritySourceExternal>
 <BWT_Workload_UnsupportedOlderClears>older reset instructions</BWT_Workload_UnsupportedOlderClears>

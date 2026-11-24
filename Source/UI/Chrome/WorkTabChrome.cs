@@ -59,6 +59,7 @@ namespace Better_Work_Tab.UI.Chrome
         private static string _cachedChromeTextLanguage;
         private static long _cachedChromeTextPresentationRevision = long.MinValue;
         private static string _contextSettingsHintText;
+        private static string _cachedSettingsGestureKey;
         private static string _manualPriorityPreviewWarningText;
         private static string _cachedSubWorkExitGesture;
         private static string _subWorkExitTooltip;
@@ -537,7 +538,9 @@ namespace Better_Work_Tab.UI.Chrome
         {
             string language = LanguageDatabase.activeLanguage?.folderName ?? string.Empty;
             long presentationRevision = WorkTabPresentationRevision.Current;
-            if (_cachedChromeTextLanguage == language &&
+            string gestureKey = SpineCompatibilityGateway.SettingsGestureLabelKey;
+            if (_cachedSettingsGestureKey == gestureKey &&
+                _cachedChromeTextLanguage == language &&
                 _cachedChromeTextPresentationRevision == presentationRevision)
             {
                 return;
@@ -545,7 +548,8 @@ namespace Better_Work_Tab.UI.Chrome
 
             _cachedChromeTextLanguage = language;
             _cachedChromeTextPresentationRevision = presentationRevision;
-            _contextSettingsHintText = "BWT_Chrome_AltClickSettings".Translate();
+            _cachedSettingsGestureKey = gestureKey;
+            _contextSettingsHintText = "BWT_Chrome_SettingsShortcut".Translate(gestureKey.Translate());
             _manualPriorityPreviewWarningText =
                 "BWT_Chrome_ManualPriorityPreviewWarning".Translate();
             _subWorkExitTooltip = null;
