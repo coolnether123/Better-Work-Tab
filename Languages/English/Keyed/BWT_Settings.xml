@@ -619,4 +619,5 @@
     <BWT_Settings_controls.fluffy.batch_Tooltip>Shift-scroll changes all capable pawn priorities. Shift-click changes a whole specific-job column. On root Work headers, BWT&apos;s optional grouping action uses Shift-left-click.</BWT_Settings_controls.fluffy.batch_Tooltip>
     <BWT_Settings_controls.fluffy.pawnRows>Adjust a pawn row</BWT_Settings_controls.fluffy.pawnRows>
     <BWT_Settings_controls.fluffy.pawnRows_Tooltip>Fluffy&apos;s Shift-click and Shift-wheel pawn-name gesture remains available when Fluffy owns the Work tab. BWT-owned layouts keep fixed aligned pawn-row heights.</BWT_Settings_controls.fluffy.pawnRows_Tooltip>
+  <BWT_Settings_UI_ContextualHint>Tip: Alt-click any part of the Work tab to jump straight to its setting.</BWT_Settings_UI_ContextualHint>
 </LanguageData>

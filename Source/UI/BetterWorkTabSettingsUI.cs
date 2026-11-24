@@ -23,6 +23,8 @@ namespace Better_Work_Tab.UI
                 RowHeight = 32f,
                 ConfigureDrawer = (drawer, _) =>
                 {
+                    typeof(SettingsListDrawer).GetProperty("ContextualHintLabel")
+                        ?.SetValue(drawer, "BWT_Settings_UI_ContextualHint".Translate().ToString(), null);
                     drawer.GetLabel = definition => BWTWorkloadSettingsOwnershipPolicy.DecorateLabel(
                         definition,
                         BWTSettingsTranslation.GetLabel(definition));
