@@ -5,6 +5,7 @@ using Better_Work_Tab.Features.TimePriority;
 using Better_Work_Tab.Features.Tutorial;
 using Better_Work_Tab.PawnOrganizer;
 using Better_Work_Tab.Features.WorkGiverReassignments;
+using Better_Work_Tab.ModSupport.Mods.DragSelect;
 using Better_Work_Tab.ModSupport.Mods.FluffyWorkTab;
 using Better_Work_Tab.ModSupport.Mods.SleekWorkPriorities;
 using Better_Work_Tab.PawnOrganizer.API;
@@ -321,14 +322,14 @@ namespace Better_Work_Tab.Patches
 
             // If skill overlay feature is disabled or shift is not held, use vanilla rendering
             if (!_cachedFeatureEnabled || !_cachedShiftHeld)
-                return true;
+                return DrawStandardCellOrUseVanilla(rect, pawn, workType);
 
             if (Patch_WorkPriority_DoHeader_HoverTracker.HoveredHeaderWorkType == workType)
-                return true;
+                return DrawStandardCellOrUseVanilla(rect, pawn, workType);
 
             if ((workType.relevantSkills == null || workType.relevantSkills.Count == 0) &&
                 !WorkTabEffectiveStateRuntime.IsPreviewActive)
-                return true;
+                return DrawStandardCellOrUseVanilla(rect, pawn, workType);
 
             // Track column hover state only if hover cell overlay is enabled
             bool hoveringCell = !timePriorityOwnsMouse &&
@@ -357,10 +358,10 @@ namespace Better_Work_Tab.Patches
                     _cachedHoverMode == BetterWorkTabSettings.SkillViewHoverMode.SkillFocused)
                     )
                 {
-                    return true;
+                    return DrawStandardCellOrUseVanilla(rect, pawn, workType);
                 }
 
-                TryHandleWorkPriorityInput(rect, pawn, workType);
+                TryHandleWorkPriorityInput(rect, pawn, workType, useDragSelect: DragSelectPriorityInput.IsAvailable);
                 return false;
             }
 
@@ -369,14 +370,26 @@ namespace Better_Work_Tab.Patches
                 if (!WorkTabEffectiveStateRuntime.IsPreviewActive &&
                     _cachedHoverMode == BetterWorkTabSettings.SkillViewHoverMode.Standard)
                 {
-                    return true;
+                    return DrawStandardCellOrUseVanilla(rect, pawn, workType);
                 }
 
-                TryHandleWorkPriorityInput(rect, pawn, workType);
+                TryHandleWorkPriorityInput(rect, pawn, workType, useDragSelect: DragSelectPriorityInput.IsAvailable);
                 return false;
             }
 
-            TryHandleWorkPriorityInput(rect, pawn, workType);
+            TryHandleWorkPriorityInput(rect, pawn, workType, useDragSelect: DragSelectPriorityInput.IsAvailable);
+            return false;
+        }
+
+        private static bool DrawStandardCellOrUseVanilla(Rect rect, Pawn pawn, WorkTypeDef workType)
+        {
+            if (!DragSelectPriorityInput.IsAvailable || pawn.IsWorkTypeDisabledByAge(workType, out _))
+            {
+                return true;
+            }
+
+            DrawParentPriorityCellVisual(rect, pawn, workType, 1f);
+            TryHandleWorkPriorityInput(rect, pawn, workType, useDragSelect: true);
             return false;
         }
 
@@ -1033,12 +1046,13 @@ namespace Better_Work_Tab.Patches
                     workType,
                     trustHit: true,
                     application: application) ||
-                TryHandleWorkPriorityInput(
+                ((!DragSelectPriorityInput.IsAvailable || WorkTabEffectiveStateRuntime.IsPreviewActive) &&
+                 TryHandleWorkPriorityInput(
                     rootCellRect,
                     pawn,
                     workType,
                     trustHit: true,
-                    application: application);
+                    application: application));
         }
 
         private static bool TryHandleWorkPriorityScroll(
@@ -1095,12 +1109,15 @@ namespace Better_Work_Tab.Patches
             Pawn pawn,
             WorkTypeDef workType,
             bool trustHit = false,
-            WorkTabApplication application = null)
+            WorkTabApplication application = null,
+            bool useDragSelect = false)
         {
             Event evt = Event.current;
             if (evt == null ||
                 TimePriorityScheduleEditor.OwnsCurrentMousePosition ||
-                evt.type != EventType.MouseDown)
+                (!useDragSelect && evt.type != EventType.MouseDown) ||
+                (useDragSelect && evt.type != EventType.MouseDown && evt.type != EventType.MouseUp &&
+                 evt.type != EventType.MouseDrag && evt.type != EventType.Repaint))
             {
                 return false;
             }
@@ -1120,18 +1137,29 @@ namespace Better_Work_Tab.Patches
                     pawn,
                     workType,
                     true);
-            if ((manualPriorities && evt.button != 0 && evt.button != 1) ||
-                (!manualPriorities && evt.button != 0))
+            bool erase = false;
+            int button = evt.button;
+            if (useDragSelect)
+            {
+                if (!WorkPriorityCommandGateway.CanHandleParentPriorityInput(pawn, workType))
+                {
+                    return false;
+                }
+
+                button = DragSelectPriorityInput.ReadButton(GetWorkBoxRect(cellRect), out erase);
+                erase |= !manualPriorities && button == 1;
+            }
+
+            if (button != 0 && (button != 1 || (!manualPriorities && !erase)))
             {
                 return false;
             }
 
             bool wasActive = IsEffectiveWorkActive(pawn, workType);
             int currentPriority = ParentPriorityRead.GetObserved(pawn, workType);
-            int nextPriority = WorkPrioritySystem.GetPriorityAfterCellClick(
-                currentPriority,
-                evt.button,
-                manualPriorities);
+            int nextPriority = erase
+                ? WorkPrioritySystem.DisabledPriority
+                : WorkPrioritySystem.GetPriorityAfterCellClick(currentPriority, button, manualPriorities);
 
             if (nextPriority != currentPriority &&
                 (WorkTabEffectiveStateRuntime.IsPreviewActive
@@ -1159,7 +1187,10 @@ namespace Better_Work_Tab.Patches
             }
 
             NotifyWorkActivatedIfNeeded(pawn, workType, wasActive);
-            evt.Use();
+            if (evt.type != EventType.Repaint)
+            {
+                evt.Use();
+            }
             PlayerKnowledgeDatabase.KnowledgeDemonstrated(ConceptDefOf.WorkTab, KnowledgeAmount.SpecificInteraction);
             if (manualPriorities)
             {
