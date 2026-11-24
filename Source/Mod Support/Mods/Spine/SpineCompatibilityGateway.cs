@@ -77,7 +77,11 @@ namespace Better_Work_Tab.ModSupport.Mods.Spine
             internal static readonly UnityEngine.Event Middle = new UnityEngine.Event
                 { type = UnityEngine.EventType.MouseDown, button = 2 };
             internal static readonly UnityEngine.Event CtrlShift = new UnityEngine.Event
-                { type = UnityEngine.EventType.MouseDown, button = 0, control = true, shift = true };
+            {
+                type = UnityEngine.EventType.MouseDown,
+                button = 0,
+                modifiers = UnityEngine.EventModifiers.Control | UnityEngine.EventModifiers.Shift
+            };
         }
 
         internal static string SettingsGestureLabelKey
