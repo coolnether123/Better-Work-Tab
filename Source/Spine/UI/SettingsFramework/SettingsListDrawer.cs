@@ -3082,7 +3082,12 @@ namespace Spine.UI.SettingsFramework
             float clearWidth = Mathf.Min(24f, Mathf.Max(0f, rect.width / 3f));
             Rect inputRect = rect;
             Rect clearRect = new Rect(inputRect.xMax - clearWidth, rect.y, clearWidth, rect.height);
-            if (hasText && clearWidth > 0f && Widgets.ButtonInvisible(clearRect))
+            // Keep the button's IMGUI control ID in the sequence even when the field is empty.
+            bool wasEnabled = GUI.enabled;
+            GUI.enabled = wasEnabled && hasText;
+            bool clearClicked = clearWidth > 0f && Widgets.ButtonInvisible(clearRect, hasText);
+            GUI.enabled = wasEnabled;
+            if (clearClicked)
             {
                 onCleared();
                 GUI.FocusControl(_controlName);
