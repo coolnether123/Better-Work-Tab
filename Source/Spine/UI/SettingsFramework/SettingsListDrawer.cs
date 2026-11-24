@@ -1,6 +1,9 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.IO;
+using System.Xml;
+using System.Globalization;
 using System.Reflection;
 using RimWorld;
 using Spine.UI.ContextualSettings;
@@ -2969,20 +2972,93 @@ namespace Spine.UI.SettingsFramework
 
     internal static class SpineUiPreferenceStore
     {
+        private const string FileName = "CoolNether123.Spine.Preferences.xml";
+        private static Dictionary<string, int> cached;
+        private static bool warned;
+
+        private static void WarnOnce(Exception error)
+        {
+            if (warned) return;
+            warned = true;
+            Log.Warning("[Spine] Could not access " + FileName + ": " + error.Message);
+        }
+
+        private static Dictionary<string, int> Read(string path)
+        {
+            var values = new Dictionary<string, int>(StringComparer.Ordinal);
+            try
+            {
+                using (var stream = File.OpenRead(path))
+                using (var reader = XmlReader.Create(stream, new XmlReaderSettings { XmlResolver = null }))
+                {
+                    var document = new XmlDocument { XmlResolver = null };
+                    document.Load(reader);
+                    if (document.DocumentElement == null || document.DocumentElement.Name != "preferences")
+                        throw new XmlException("Expected preferences root");
+                    foreach (XmlNode node in document.DocumentElement.ChildNodes)
+                    {
+                        var item = node as XmlElement;
+                        int value;
+                        if (item != null && item.Name == "entry" && item.HasAttribute("key") &&
+                            int.TryParse(item.GetAttribute("value"), NumberStyles.Integer, CultureInfo.InvariantCulture, out value))
+                            values[item.GetAttribute("key")] = value;
+                    }
+                }
+            }
+            catch (FileNotFoundException) { }
+            catch (Exception error) { WarnOnce(error); }
+            return values;
+        }
+
         internal static int GetInt(string key, int fallback)
         {
-            try { return PlayerPrefs.GetInt(key, fallback); }
-            catch (Exception) { return fallback; }
+            try
+            {
+                if (cached == null) cached = Read(Path.Combine(GenFilePaths.ConfigFolderPath, FileName));
+                int value;
+                return cached.TryGetValue(key, out value) ? value : fallback;
+            }
+            catch (Exception error) { WarnOnce(error); return fallback; }
         }
 
         internal static void SetInt(string key, int value)
         {
             try
             {
-                PlayerPrefs.SetInt(key, value);
-                PlayerPrefs.Save();
+                var path = Path.Combine(GenFilePaths.ConfigFolderPath, FileName);
+                using (var mutex = new System.Threading.Mutex(false, "CoolNether123.Spine.PreferenceWriter"))
+                {
+                    try { if (!mutex.WaitOne(1000, false)) throw new IOException("Preference writer busy"); }
+                    catch (System.Threading.AbandonedMutexException) { }
+                    try
+                    {
+                        var values = Read(path);
+                        values[key] = value;
+                        var temporary = path + "." + Guid.NewGuid().ToString("N") + ".tmp";
+                        try
+                        {
+                            using (var writer = XmlWriter.Create(temporary))
+                            {
+                                writer.WriteStartElement("preferences");
+                                foreach (var pair in values)
+                                {
+                                    writer.WriteStartElement("entry");
+                                    writer.WriteAttributeString("key", pair.Key);
+                                    writer.WriteAttributeString("value", pair.Value.ToString(CultureInfo.InvariantCulture));
+                                    writer.WriteEndElement();
+                                }
+                                writer.WriteEndElement();
+                            }
+                            if (File.Exists(path)) File.Replace(temporary, path, null);
+                            else File.Move(temporary, path);
+                            cached = values;
+                        }
+                        finally { if (File.Exists(temporary)) File.Delete(temporary); }
+                    }
+                    finally { mutex.ReleaseMutex(); }
+                }
             }
-            catch (Exception) { /* Settings remain usable when preferences are unavailable. */ }
+            catch (Exception error) { WarnOnce(error); }
         }
 
         internal static ContextualGesture Gesture
