@@ -260,7 +260,7 @@ namespace Better_Work_Tab.UI.Settings
                 return;
             }
 
-            scope.Define(ModCompatHeader, SettingType.Header, "Mod Compatibility", "Settings for loaded mod integrations.")
+            scope.Define(ModCompatHeader, SettingType.Header, "Mod compatibility", "Settings for loaded mod integrations.")
                 .Accented(new Color(0.7f, 0.75f, 0.9f))
                 .ShownIn(false, true)
                 .Ordered(-40)
@@ -485,7 +485,7 @@ namespace Better_Work_Tab.UI.Settings
                 .Emphasized(true);
 
             schema.Root.Under(FeaturesAutoassign)
-                .Toggle(AutoassignWarnOnApply, settings => settings.warnOnApplyRuleset, "Warn before applying Ruleset", tooltip: "Show a confirmation warning before applying a ruleset to all colonists.")
+                .Toggle(AutoassignWarnOnApply, settings => settings.warnOnApplyRuleset, "Warn before applying ruleset", tooltip: "Show a confirmation warning before applying a ruleset to all colonists.")
                 .DefaultTo(DefaultSettings.warnOnApplyRuleset)
                 .Ordered(1);
 
@@ -702,7 +702,7 @@ namespace Better_Work_Tab.UI.Settings
                 .Ordered(1)
                 .AdvancedOnly();
 
-            schema.Root.Define(FeaturesUiElements, SettingType.Header, "Work Tab", tooltip: "General Work tab size, spacing, controls, and display options.").Ordered(-42).Accented(new Color(0.8f, 0.8f, 0.6f));
+            schema.Root.Define(FeaturesUiElements, SettingType.Header, "Work tab", tooltip: "General Work tab size, spacing, controls, and display options.").Ordered(-42).Accented(new Color(0.8f, 0.8f, 0.6f));
 
             schema.Root.Define(FeaturesClicks, SettingType.Header, "Mouse & shortcuts", tooltip: "Mouse and shortcut behavior for the Work tab.").Ordered(-41).Accented(new Color(0.7f, 0.75f, 0.9f));
 
@@ -854,7 +854,7 @@ namespace Better_Work_Tab.UI.Settings
                 .ValueRange(1, 100);
 
             // Multiplayer settings are retained for possible future implementation; they are not currently wired to runtime behavior.
-            schema.Root.Toggle(FeaturesMultiplayer, settings => settings.enableMultiplayerSync, "Multiplayer Sync", tooltip: "Enable multiplayer synchronization options.")
+            schema.Root.Toggle(FeaturesMultiplayer, settings => settings.enableMultiplayerSync, "Multiplayer sync", tooltip: "Enable multiplayer synchronization options.")
                 .DefaultTo(DefaultSettings.enableMultiplayerSync)
                 .ControlsChildren()
                 .Ordered(-40)
@@ -864,14 +864,14 @@ namespace Better_Work_Tab.UI.Settings
 
             // Highlights
             schema.Root.Under(FeaturesHighlights)
-                .Toggle(HighlightsHover, settings => settings.ShowCursorPawnAndWorktypeHighlight, "Highlight on Hover", tooltip: "Tint the row and column under your cursor.")
+                .Toggle(HighlightsHover, settings => settings.ShowCursorPawnAndWorktypeHighlight, "Highlight on hover", tooltip: "Tint the row and column under your cursor.")
                 .DefaultTo(DefaultSettings.ShowCursorPawnAndWorktypeHighlight)
                 .ControlsChildren()
                 .Ordered(0);
 
             schema.Root.Under(HighlightsHover).Button(
                 "highlights.masterColor",
-                "Set Master Highlight Color",
+                "Set master highlight color",
                 tooltip: "Select a color to apply to ALL highlight settings (Hover, Selected, etc).",
                 onChanged: settingsObj =>
             {
@@ -914,7 +914,7 @@ namespace Better_Work_Tab.UI.Settings
 
             schema.Root.Under(HighlightsHover).Button(
                 HighlightsResetRowHoverColor,
-                "Reset Row Hover Color",
+                "Reset row hover color",
                 tooltip: "Reset row hover highlight to the general hover color.",
                 onChanged: settingsObj =>
             {
@@ -931,7 +931,7 @@ namespace Better_Work_Tab.UI.Settings
 
             schema.Root.Under(HighlightsHover).Button(
                 HighlightsResetColumnHoverColor,
-                "Reset Column Hover Color",
+                "Reset column hover color",
                 tooltip: "Reset column hover highlight to the general hover color.",
                 onChanged: settingsObj =>
             {
@@ -947,7 +947,7 @@ namespace Better_Work_Tab.UI.Settings
         ;
 
             schema.Root.Under(FeaturesHighlights)
-                .Toggle(HighlightsSelected, settings => settings.DoSelectedPawnHighlight, "Highlight Selected Pawn", tooltip: "Always highlight the currently selected pawn's row.")
+                .Toggle(HighlightsSelected, settings => settings.DoSelectedPawnHighlight, "Highlight selected pawn", tooltip: "Always highlight the currently selected pawn's row.")
                 .DefaultTo(DefaultSettings.DoSelectedPawnHighlight)
                 .Ordered(2);
 
@@ -958,7 +958,7 @@ namespace Better_Work_Tab.UI.Settings
                 .AdvancedOnly();
 
             schema.Root.Under(HighlightsSelected)
-                .Float(HighlightsSelectedOpacity, settings => settings.SelectedPawnHighlightOpacity, "Selected Pawn Highlight Opacity", tooltip: "Opacity for selected pawn highlight.")
+                .Float(HighlightsSelectedOpacity, settings => settings.SelectedPawnHighlightOpacity, "Selected pawn highlight opacity", tooltip: "Opacity for selected pawn highlight.")
                 .DefaultTo(DefaultSettings.SelectedPawnHighlightOpacity)
                 .Ordered(2_2)
                 .AdvancedOnly()
@@ -977,7 +977,7 @@ namespace Better_Work_Tab.UI.Settings
                 .AdvancedOnly();
 
             schema.Root.Under(HighlightsHover)
-                .Toggle(HighlightsOutlineMode, settings => settings.useOutlineHighlights, "Use Outline Highlights", tooltip: "Draw highlights as outlines instead of solid boxes.")
+                .Toggle(HighlightsOutlineMode, settings => settings.useOutlineHighlights, "Use outline highlights", tooltip: "Draw highlights as outlines instead of solid boxes.")
                 .DefaultTo(DefaultSettings.useOutlineHighlights)
                 .Ordered(4);
 
@@ -1009,7 +1009,7 @@ namespace Better_Work_Tab.UI.Settings
 
             // Layout
             schema.Root.Under(FeaturesDragdrop)
-                .Toggle(LayoutCtrlDrag, settings => settings.requireCtrlForDrag, "Require Ctrl for Dragging", tooltip: "Hold Ctrl to drag rows/columns. Prevents accidental reordering.")
+                .Toggle(LayoutCtrlDrag, settings => settings.requireCtrlForDrag, "Require Ctrl for dragging", tooltip: "Hold Ctrl to drag rows/columns. Prevents accidental reordering.")
                 .DefaultTo(DefaultSettings.requireCtrlForDrag)
                 .Ordered(95);
 
@@ -1027,7 +1027,7 @@ namespace Better_Work_Tab.UI.Settings
                 .Ordered(1012);
 
             schema.Root.Under(FeaturesDragdrop)
-                .Int(LayoutDragThreshold, settings => settings.dragThreshold, "Drag Threshold (px)", tooltip: "Minimum mouse movement before a drag begins.")
+                .Int(LayoutDragThreshold, settings => settings.dragThreshold, "Drag threshold (px)", tooltip: "Minimum mouse movement before a drag begins.")
                 .DefaultTo(DefaultSettings.dragThreshold)
                 .Ordered(1013)
                 .AdvancedOnly()
@@ -1042,7 +1042,7 @@ namespace Better_Work_Tab.UI.Settings
                 .ValueRange(0f, 64f);
 
             schema.Root.Under(FeaturesAutoassign)
-                .Float(LayoutDragHoverDelay, settings => settings.dragHoverDelay, "Rule Builder: Drag Hover Delay (s)", tooltip: "Time in seconds to hover before switching categories while dragging rules.")
+                .Float(LayoutDragHoverDelay, settings => settings.dragHoverDelay, "Rule Builder: drag hover delay (s)", tooltip: "Time in seconds to hover before switching categories while dragging rules.")
                 .DefaultTo(DefaultSettings.dragHoverDelay)
                 .Ordered(430)
                 .AdvancedOnly()
@@ -1082,22 +1082,22 @@ namespace Better_Work_Tab.UI.Settings
                 .AdvancedOnly();
 
             schema.Root.Under(FeaturesUiElements)
-                .Toggle(LayoutPawnCount, settings => settings.showPawnCountAtBottom, "Show Colonist Count", tooltip: "Display colonist count in the bottom-left corner.")
+                .Toggle(LayoutPawnCount, settings => settings.showPawnCountAtBottom, "Show colonist count", tooltip: "Display colonist count in the bottom-left corner.")
                 .DefaultTo(DefaultSettings.showPawnCountAtBottom)
                 .Ordered(103);
 
             schema.Root.Under(FeaturesUiElements)
-                .Toggle(LayoutBedCount, settings => settings.showBedCountAtBottom, "Show Bed Count", tooltip: "Display bed count (red if insufficient).")
+                .Toggle(LayoutBedCount, settings => settings.showBedCountAtBottom, "Show bed count", tooltip: "Display bed count (red if insufficient).")
                 .DefaultTo(DefaultSettings.showBedCountAtBottom)
                 .Ordered(104);
 
             schema.Root.Under(FeaturesUiElements)
-                .Toggle(UiPriorityLegend, settings => settings.showPriorityLegend, "Show Priority Legend", tooltip: "Display priority direction text above work columns.")
+                .Toggle(UiPriorityLegend, settings => settings.showPriorityLegend, "Show priority legend", tooltip: "Display priority direction text above work columns.")
                 .DefaultTo(DefaultSettings.showPriorityLegend)
                 .Ordered(1041);
 
             schema.Root.Under(FeaturesUiElements)
-                .Toggle(UiDragInstructions, settings => settings.showDragInstructions, "Show Footer Control Hints", tooltip: "Always show the Shift skill-view hint and show other control hints only when hovering a target that supports them.")
+                .Toggle(UiDragInstructions, settings => settings.showDragInstructions, "Show footer control hints", tooltip: "Always show the Shift skill-view hint and show other control hints only when hovering a target that supports them.")
                 .DefaultTo(DefaultSettings.showDragInstructions)
                 .Ordered(1042);
 
@@ -1109,24 +1109,24 @@ namespace Better_Work_Tab.UI.Settings
                 .AdvancedOnly();
 
             schema.Root.Under(FeaturesUiElements)
-                .Toggle(UiGeneralTutorial, settings => settings.showGeneralTutorial, "Show Better Work Tab Tutorial",
+                .Toggle(UiGeneralTutorial, settings => settings.showGeneralTutorial, "Show Better Work Tab tutorial",
                         tooltip: "Show or resume the interactive Better Work Tab tutorial. Turning this off pauses the tutorial without clearing completed lessons or the current lesson.")
                 .DefaultTo(DefaultSettings.showGeneralTutorial)
                 .Ordered(10434);
 
             schema.Root.Under(FeaturesUiElements)
-                .Toggle(UiManualPriorities, settings => settings.showManualPrioritiesCheckbox, "Show Manual Priorities Checkbox",
+                .Toggle(UiManualPriorities, settings => settings.showManualPrioritiesCheckbox, "Show manual priorities checkbox",
                         tooltip: "Show the Manual Priorities checkbox in the header. Disabling hides the checkbox and prevents switching between checkmarks and manual priority numbers.")
                 .DefaultTo(DefaultSettings.showManualPrioritiesCheckbox)
                 .Ordered(1044);
 
             schema.Root.Under(FeaturesUiElements)
-                .Toggle("ui.autoEnableManualPriorities", settings => settings.autoEnableManualPriorities, "Turn on Manual priorities automatically", tooltip: "Automatically check the Manual Priorities checkbox when opening the Work tab.")
+                .Toggle("ui.autoEnableManualPriorities", settings => settings.autoEnableManualPriorities, "Turn on manual priorities automatically", tooltip: "Automatically check the Manual Priorities checkbox when opening the Work tab.")
                 .DefaultTo(DefaultSettings.autoEnableManualPriorities)
                 .Ordered(1045);
 
             schema.Root.Under(FeaturesDividers)
-                .Float(LayoutDividerHeight, settings => settings.dividerHeight, "Divider Default Height", tooltip: "Default height of divider rows in pixels.")
+                .Float(LayoutDividerHeight, settings => settings.dividerHeight, "Divider default height", tooltip: "Default height of divider rows in pixels.")
                 .DefaultTo(DefaultSettings.dividerHeight)
                 .Ordered(105)
                 .AdvancedOnly()
@@ -1134,13 +1134,13 @@ namespace Better_Work_Tab.UI.Settings
                 .ValueLabels("Thin", "Thick");
 
             schema.Root.Under(FeaturesDividers)
-                .Float(LayoutDividerAlpha, settings => settings.dividerMinAlpha, "Divider Minimum Opacity", tooltip: "Minimum background opacity for dividers.")
+                .Float(LayoutDividerAlpha, settings => settings.dividerMinAlpha, "Divider minimum opacity", tooltip: "Minimum background opacity for dividers.")
                 .DefaultTo(DefaultSettings.dividerMinAlpha)
                 .Ordered(106)
                 .AdvancedOnly()
                 .ValueRange(0f, 1f);
 
-            schema.Root.Under(FeaturesDividers).Toggle(DividersShow, settings => settings.showDividerRows, "Show Dividers", tooltip: "Toggle visibility of divider rows.").DefaultTo(DefaultSettings.showDividerRows).Ordered(107);
+            schema.Root.Under(FeaturesDividers).Toggle(DividersShow, settings => settings.showDividerRows, "Show dividers", tooltip: "Toggle visibility of divider rows.").DefaultTo(DefaultSettings.showDividerRows).Ordered(107);
 
             schema.Root.Under(FeaturesDividers)
                 .Toggle(DividersCustomColors, settings => settings.allowCustomDividerColors, "Custom divider colors", tooltip: "Choose a different color for each divider.")
@@ -1149,12 +1149,12 @@ namespace Better_Work_Tab.UI.Settings
                 .AdvancedOnly();
 
             schema.Root.Under(FeaturesDividers)
-                .Toggle("dividers.highlight", settings => settings.highlightDividersOnHover, "Highlight on Hover", tooltip: "Highlight dividers when hovering over them using the hover highlight color.")
+                .Toggle("dividers.highlight", settings => settings.highlightDividersOnHover, "Highlight on hover", tooltip: "Highlight dividers when hovering over them using the hover highlight color.")
                 .DefaultTo(DefaultSettings.highlightDividersOnHover)
                 .Ordered(109)
                 .AdvancedOnly();
 
-            schema.Root.Under(FeaturesDividers).Toggle(DividersLabels, settings => settings.showDividerLabels, "Show Divider Labels", tooltip: "Show divider labels by default.").DefaultTo(DefaultSettings.showDividerLabels).Ordered(111);
+            schema.Root.Under(FeaturesDividers).Toggle(DividersLabels, settings => settings.showDividerLabels, "Show divider labels", tooltip: "Show divider labels by default.").DefaultTo(DefaultSettings.showDividerLabels).Ordered(111);
 
             schema.Root.Under(FeaturesDividers)
                 .Toggle(DividersCollapse, settings => settings.allowDividerCollapse, "Collapsible dividers", tooltip: "Let dividers collapse or expand their pawn groups.")
@@ -1162,7 +1162,7 @@ namespace Better_Work_Tab.UI.Settings
                 .Ordered(112);
 
             schema.Root.Under(FeaturesDividers)
-                .Toggle(DividersAnimations, settings => settings.enableDividerAnimations, "Animate Divider Changes", tooltip: "Smoothly grows and collapses divider sections and newly inserted dividers. Disable this if another mod causes table resize flicker.",
+                .Toggle(DividersAnimations, settings => settings.enableDividerAnimations, "Animate divider changes", tooltip: "Smoothly grows and collapses divider sections and newly inserted dividers. Disable this if another mod causes table resize flicker.",
                         onChanged: _ => MainTabWindowUtility.NotifyAllPawnTables_PawnsChanged())
                 .DefaultTo(DefaultSettings.enableDividerAnimations)
                 .Ordered(113)
@@ -1194,16 +1194,16 @@ namespace Better_Work_Tab.UI.Settings
                 .AdvancedOnly()
         ;
 
-            schema.Root.Under(FeaturesDragdrop).Button(LayoutResetColumns, "Reset Columns to Vanilla", tooltip: "Restore all work columns to their default order.", onChanged: _ => WorkColumnOrderManager.ResetToVanilla()).Ordered(1015);
+            schema.Root.Under(FeaturesDragdrop).Button(LayoutResetColumns, "Reset columns to vanilla", tooltip: "Restore all work columns to their default order.", onChanged: _ => WorkColumnOrderManager.ResetToVanilla()).Ordered(1015);
 
             schema.Root.Under(FeaturesDragdrop)
-                .Toggle(ColumnsShowMovedIndicator, settings => settings.showColumnMovedMarker, "Show Moved Indicator", tooltip: "Show indicator on manually moved columns.")
+                .Toggle(ColumnsShowMovedIndicator, settings => settings.showColumnMovedMarker, "Show moved indicator", tooltip: "Show indicator on manually moved columns.")
                 .DefaultTo(DefaultSettings.showColumnMovedMarker)
                 .Ordered(115)
                 .AdvancedOnly();
 
             schema.Root.Under(FeaturesDragdrop)
-                .Toggle(ColumnsShowBaselineLine, settings => settings.showColumnBaselineLine, "Show Baseline Line While Dragging", tooltip: "Show a line at the column's vanilla position while dragging moved columns.")
+                .Toggle(ColumnsShowBaselineLine, settings => settings.showColumnBaselineLine, "Show baseline line while dragging", tooltip: "Show a line at the column's vanilla position while dragging moved columns.")
                 .DefaultTo(DefaultSettings.showColumnBaselineLine)
                 .Ordered(116)
                 .AdvancedOnly();
@@ -1222,7 +1222,7 @@ namespace Better_Work_Tab.UI.Settings
 
             schema.Root.Under(FeaturesDragdrop).Button(
                 ColumnsResetWidths,
-                "Reset Column Widths",
+                "Reset column widths",
                 tooltip: "Clear saved column widths.",
                 onChanged: settingsObj =>
             {
@@ -1238,7 +1238,7 @@ namespace Better_Work_Tab.UI.Settings
         ;
 
             // Skill colors
-            schema.Root.Under(FeaturesOverlay).Define(OverlayHeader, SettingType.Header, "Skill Colors", tooltip: "Skill overlay behaviors when using Shift and hover.").Ordered(104).Accented(new Color(0.8f, 0.8f, 0.6f)).AdvancedOnly();
+            schema.Root.Under(FeaturesOverlay).Define(OverlayHeader, SettingType.Header, "Skill colors", tooltip: "Skill overlay behaviors when using Shift and hover.").Ordered(104).Accented(new Color(0.8f, 0.8f, 0.6f)).AdvancedOnly();
 
             var settings = BetterWorkTabMod.Settings;
             if (settings != null)
@@ -1246,7 +1246,7 @@ namespace Better_Work_Tab.UI.Settings
                 // Dynamic settings generation: The DropdownListAdder lets users add hidden work types,
                 // and for each hidden type, we create a removable button tag below.
                 schema.Root.Under(FeaturesUiElements)
-                    .Field(HideWorktypes, settings => settings.hiddenWorktypes, SettingType.DropdownListAdder, "Hidden Work Types",
+                    .Field(HideWorktypes, settings => settings.hiddenWorktypes, SettingType.DropdownListAdder, "Hidden Work types",
                            tooltip: "Select work types to hide from the work tab.")
                     .SearchableBy(new[] { "hide column", "remove work column", "unwanted job", "show work type", "unhide" })
                     .Ordered(105)
@@ -1316,12 +1316,13 @@ namespace Better_Work_Tab.UI.Settings
                 .Ordered(2);
 
             schema.Root.Under(OverlayHoverCellOverlay)
-                .Enum(OverlayHoverMode, settings => settings.skillViewHoverMode, "Hover Behavior (Priority/Skill)", tooltip: "Choose hover visuals: Skill focused (big skill number + small priority) or Priority focused (vanilla box + tiny skill).")
+                .Enum(OverlayHoverMode, settings => settings.skillViewHoverMode, "Hover behavior (priority/skill)", tooltip: "Choose hover visuals: Skill focused (big skill number + small priority) or Priority focused (vanilla box + tiny skill).")
                 .DefaultTo(DefaultSettings.skillViewHoverMode)
                 .Ordered(3);
 
             schema.Root.Under(OverlayHoverCellOverlay)
-                .Enum(OverlayHoverScope, settings => settings.hoverEffectScope, "Hover Effect Scope", tooltip: "Controls whether hover overlays are shown only on the hovered cell or across the whole column.")
+                .Enum(OverlayHoverScope, settings => settings.hoverEffectScope, "Hover effect scope", tooltip: "Controls whether hover overlays are shown only on the hovered cell or across the whole column.",
+                    labelProvider: scope => ("BWT_Enum_HoverEffectScope_" + scope).Translate())
                 .DefaultTo(DefaultSettings.hoverEffectScope)
                 .Ordered(4)
                 .AdvancedOnly();
@@ -1493,14 +1494,14 @@ namespace Better_Work_Tab.UI.Settings
                 .AdvancedOnly();
 
             schema.Root.Under(FeaturesClicks)
-                .Toggle(AdvancedScrollWheelPriority, settings => settings.enableScrollWheelPriority, "Scroll Wheel Priority",
+                .Toggle(AdvancedScrollWheelPriority, settings => settings.enableScrollWheelPriority, "Scroll wheel priority",
                         tooltip: "Change priorities by hovering a work priority cell and scrolling. Applies to normal work cells, sub-work cells, and time-priority cells.")
                 .DefaultTo(DefaultSettings.enableScrollWheelPriority)
                 .Ordered(25);
 
             // Master toggle for debug logging. When false, no BWT debug messages (except errors) will fire.
             schema.Root.Under(AdvancedHeader)
-                .Toggle(AdvancedDebugLogging, settings => settings.enableDebugLogging, "Enable Debug Logging", tooltip: "Output detailed debug messages to the log.")
+                .Toggle(AdvancedDebugLogging, settings => settings.enableDebugLogging, "Enable debug logging", tooltip: "Output detailed debug messages to the log.")
                 .DefaultTo(DefaultSettings.enableDebugLogging)
                 .ControlsChildren()
                 .Ordered(500)
@@ -1510,7 +1511,7 @@ namespace Better_Work_Tab.UI.Settings
             {
                 // Dynamic list of debug features. Uses DropdownListAdder to let users pick specific sub-systems to log.
                 schema.Root.Under(AdvancedDebugLogging)
-                    .DropdownListAdder("debug.features", "Debug Features",
+                    .DropdownListAdder("debug.features", "Debug features",
                                        () => Enum.GetValues(typeof(DebugFeature)).Cast<DebugFeature>().Where(f => !settings.debugFeatureToggles.ContainsKey(f) || !settings.debugFeatureToggles[f]).Select(f => f.ToString()).OrderBy(l => l),
                                        (option) =>
                                        {
@@ -1554,23 +1555,23 @@ namespace Better_Work_Tab.UI.Settings
 
             // Controls whether BWT tracks performance metrics (visible via debug commands).
             schema.Root.Under(AdvancedHeader)
-                .Toggle(AdvancedProfiler, settings => settings.enableProfiler, "Enable Profiler", tooltip: "Enable in-game profiler (1 to report, Shift+1 to clear).")
+                .Toggle(AdvancedProfiler, settings => settings.enableProfiler, "Enable profiler", tooltip: "Enable in-game profiler (1 to report, Shift+1 to clear).")
                 .DefaultTo(DefaultSettings.enableProfiler)
                 .Ordered(503)
                 .ShownIn(false, false);
 
             // Multiplayer sync
             schema.Root.Under(FeaturesMultiplayer)
-                .Toggle(MpSyncColumnOrder, settings => settings.mpSyncColumnOrder, "Sync Column Order", tooltip: "Synchronize column order across multiplayer.")
+                .Toggle(MpSyncColumnOrder, settings => settings.mpSyncColumnOrder, "Sync column order", tooltip: "Synchronize column order across multiplayer.")
                 .DefaultTo(DefaultSettings.mpSyncColumnOrder)
                 .Ordered(411)
                 .ShownIn(false, false);
 
-            schema.Root.Under(FeaturesMultiplayer).Toggle(MpSyncWorkloads, settings => settings.mpSyncWorkloads, "Sync Workloads", tooltip: "Synchronize workload save/load.").DefaultTo(DefaultSettings.mpSyncWorkloads).Ordered(412).ShownIn(false, false);
+            schema.Root.Under(FeaturesMultiplayer).Toggle(MpSyncWorkloads, settings => settings.mpSyncWorkloads, "Sync workloads", tooltip: "Synchronize workload save/load.").DefaultTo(DefaultSettings.mpSyncWorkloads).Ordered(412).ShownIn(false, false);
 
-            schema.Root.Under(FeaturesMultiplayer).Toggle(MpSyncRulesets, settings => settings.mpSyncRulesets, "Sync Rulesets", tooltip: "Synchronize ruleset applications.").DefaultTo(DefaultSettings.mpSyncRulesets).Ordered(413).ShownIn(false, false);
+            schema.Root.Under(FeaturesMultiplayer).Toggle(MpSyncRulesets, settings => settings.mpSyncRulesets, "Sync rulesets", tooltip: "Synchronize ruleset applications.").DefaultTo(DefaultSettings.mpSyncRulesets).Ordered(413).ShownIn(false, false);
 
-            schema.Root.Under(FeaturesMultiplayer).Enum(MpConflictMode, settings => settings.mpConflictMode, "Conflict Mode", tooltip: "How to resolve multiplayer conflicts.").DefaultTo(DefaultSettings.mpConflictMode).Ordered(414).ShownIn(false, false);
+            schema.Root.Under(FeaturesMultiplayer).Enum(MpConflictMode, settings => settings.mpConflictMode, "Conflict mode", tooltip: "How to resolve multiplayer conflicts.").DefaultTo(DefaultSettings.mpConflictMode).Ordered(414).ShownIn(false, false);
 
             schema.Root.Under(FeaturesMultiplayer)
                 .Toggle(MpShowOtherPlayersHover, settings => settings.mpShowOtherPlayersHover, "Show other players' hovered cell", tooltip: "Render hover indicators shared by other players.")

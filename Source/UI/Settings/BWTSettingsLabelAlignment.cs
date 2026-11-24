@@ -32,7 +32,7 @@ namespace Better_Work_Tab.UI.Settings
             GameFont oldFont = Text.Font;
             TextAnchor oldAnchor = Text.Anchor;
             Color oldColor = GUI.color;
-            Color accent = color ?? new Color(0.9f, 0.85f, 0.7f);
+            Color accent = new Color(0.72f, 0.72f, 0.72f);
             Text.Font = GameFont.Small;
             Text.Anchor = TextAnchor.MiddleLeft;
             GUI.color = Color.Lerp(

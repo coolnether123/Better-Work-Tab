@@ -40,6 +40,8 @@
     <BWT_Enum_SkillViewHoverMode_Standard_Description>Keeps priority as the main cell value and shows skill information as the smaller secondary value, matching the priority-focused Work-tab interaction.</BWT_Enum_SkillViewHoverMode_Standard_Description>
     <BWT_Enum_SkillViewHoverMode_SkillFocused_Description>Makes the skill level the large central value and moves priority to the smaller corner value while the hover effect is active.</BWT_Enum_SkillViewHoverMode_SkillFocused_Description>
     <BWT_Enum_SkillViewHoverMode_None_Description>Does not change cell contents on hover. The normal priority and configured skill overlays remain as they were.</BWT_Enum_SkillViewHoverMode_None_Description>
+    <BWT_Enum_HoverEffectScope_CellOnly>Cell only</BWT_Enum_HoverEffectScope_CellOnly>
+    <BWT_Enum_HoverEffectScope_ColumnWide>Column wide</BWT_Enum_HoverEffectScope_ColumnWide>
     <BWT_Enum_HoverEffectScope_CellOnly_Description>Shows the configured priority and skill hover effect only in the cell under the pointer.</BWT_Enum_HoverEffectScope_CellOnly_Description>
     <BWT_Enum_HoverEffectScope_ColumnWide_Description>Shows the configured priority and skill hover effect in every visible pawn cell in the column under the pointer.</BWT_Enum_HoverEffectScope_ColumnWide_Description>
     <BWT_Enum_WorkGridRendererMode_Auto_Description>Uses the optimized renderer when compatible. Otherwise, the Work grid falls back to vanilla. Other Better Work Tab features remain active.</BWT_Enum_WorkGridRendererMode_Auto_Description>
@@ -83,7 +85,7 @@
     <BWT_Sleek_SettingsShortcut>{0} for settings</BWT_Sleek_SettingsShortcut>
     <BWT_Sleek_SettingsHint_Tooltip>Open Better Work Tab settings without leaving Sleek's Work tab.</BWT_Sleek_SettingsHint_Tooltip>
     <BWT_Sleek_FooterShortcut>Right-click colonist names to organize them. {0} for Better Work Tab settings.</BWT_Sleek_FooterShortcut>
-    <BWT_Settings_UI_PinnedSettings>★ Pinned Settings</BWT_Settings_UI_PinnedSettings>
+    <BWT_Settings_UI_PinnedSettings>★ Pinned settings</BWT_Settings_UI_PinnedSettings>
 
     <!-- Settings, dialogs, and Work tab -->
     <BWT_Settings_UI_ColorPreviewTooltip>Hover here, or adjust the picker to preview this color on the Work tab.</BWT_Settings_UI_ColorPreviewTooltip>
@@ -201,9 +203,9 @@
     <BWT_Settings_WorkloadMode_ChangeFailed>Couldn't change workload mode.</BWT_Settings_WorkloadMode_ChangeFailed>
     
     <!-- Mod Compatibility -->
-    <BWT_Settings_modcompat.header>Mod Compatibility</BWT_Settings_modcompat.header>
+    <BWT_Settings_modcompat.header>Mod compatibility</BWT_Settings_modcompat.header>
     <BWT_Settings_modcompat.header_Tooltip>Settings for loaded mod integrations.</BWT_Settings_modcompat.header_Tooltip>
-    <BWT_Settings_compat.fluffyWorkTab.header>Fluffy-style Work Tab</BWT_Settings_compat.fluffyWorkTab.header>
+    <BWT_Settings_compat.fluffyWorkTab.header>Fluffy-style Work tab</BWT_Settings_compat.fluffyWorkTab.header>
     <BWT_Settings_compat.fluffyWorkTab.header_Tooltip>BWT-native options inspired by Fluffy's Work Tab, plus compatibility controls when Fluffy Work Tab or a fork is installed.</BWT_Settings_compat.fluffyWorkTab.header_Tooltip>
     <BWT_Settings_fluffyStyle.features>Use these controls</BWT_Settings_fluffyStyle.features>
     <BWT_Settings_fluffyStyle.features_Tooltip>Enables BWT's Fluffy-inspired controls and right-expanding specific jobs. Fluffy Work Tab is not required.</BWT_Settings_fluffyStyle.features_Tooltip>
@@ -219,7 +221,7 @@
      <BWT_Enum_WorkTabOwnerPreference_FluffyWorkTab>Fluffy Work Tab</BWT_Enum_WorkTabOwnerPreference_FluffyWorkTab>
     <BWT_Settings_compat.fluffyWorkTab.priorityAuthority>Priority data source</BWT_Settings_compat.fluffyWorkTab.priorityAuthority>
     <BWT_Settings_compat.fluffyWorkTab.priorityAuthority_Tooltip>Choose which compatible system owns shared work priorities. This is independent of which mod opens or draws the Work tab.</BWT_Settings_compat.fluffyWorkTab.priorityAuthority_Tooltip>
-    <BWT_Settings_compat.externalWorkTab.columns>Show external Work Tab columns</BWT_Settings_compat.externalWorkTab.columns>
+    <BWT_Settings_compat.externalWorkTab.columns>Show external Work tab columns</BWT_Settings_compat.externalWorkTab.columns>
     <BWT_Settings_compat.externalWorkTab.columns_Tooltip>While Better Work Tab owns the tab, keep Fluffy's Mood, Job, Detailed Copy/Paste, and Favorite columns visible.</BWT_Settings_compat.externalWorkTab.columns_Tooltip>
     <BWT_Settings_compat.fluffyWorkTab.specificJobs>Specific jobs</BWT_Settings_compat.fluffyWorkTab.specificJobs>
     <BWT_Settings_compat.fluffyWorkTab.specificJobs_Tooltip>Choose how BWT opens a Work column into its individual jobs.</BWT_Settings_compat.fluffyWorkTab.specificJobs_Tooltip>
@@ -233,10 +235,10 @@
     <BWT_AddOption>Add</BWT_AddOption>
     <BWT_NoOptionsAvailable>No options available</BWT_NoOptionsAvailable>
     
-    <BWT_Settings_layout>Layout &amp; Behavior</BWT_Settings_layout>
+    <BWT_Settings_layout>Layout &amp; behavior</BWT_Settings_layout>
     <BWT_Settings_layout_Desc>Drag-drop, dividers, counters, columns</BWT_Settings_layout_Desc>
     
-    <BWT_Settings_skillView>Skill View</BWT_Settings_skillView>
+    <BWT_Settings_skillView>Skill view</BWT_Settings_skillView>
     <BWT_Settings_skillView_Desc>Shift behavior and skill display</BWT_Settings_skillView_Desc>
     
     <BWT_Settings_advanced>Maintenance</BWT_Settings_advanced>
@@ -248,54 +250,54 @@
     <BWT_Enum_WorkGridRendererMode_Legacy>Vanilla</BWT_Enum_WorkGridRendererMode_Legacy>
     
     <!-- Highlights Settings -->
-    <BWT_Settings_highlights.masterToggle>Enable All Highlights</BWT_Settings_highlights.masterToggle>
+    <BWT_Settings_highlights.masterToggle>Enable all highlights</BWT_Settings_highlights.masterToggle>
     <BWT_Settings_highlights.masterToggle_Tooltip>Master switch for all row and column highlighting. Turn off for a cleaner look or better performance.</BWT_Settings_highlights.masterToggle_Tooltip>
     
-    <BWT_Settings_highlights.hoverHighlight>Highlight on Hover</BWT_Settings_highlights.hoverHighlight>
+    <BWT_Settings_highlights.hoverHighlight>Highlight on hover</BWT_Settings_highlights.hoverHighlight>
     <BWT_Settings_highlights.hoverHighlight_Tooltip>Tint the row and column under your cursor.</BWT_Settings_highlights.hoverHighlight_Tooltip>
 
-    <BWT_Settings_highlights.hoverColor>Hover Highlight Color</BWT_Settings_highlights.hoverColor>
+    <BWT_Settings_highlights.hoverColor>Hover highlight color</BWT_Settings_highlights.hoverColor>
     <BWT_Settings_highlights.hoverColor_Tooltip>Color for row/column highlight on hover.</BWT_Settings_highlights.hoverColor_Tooltip>
     
-    <BWT_Settings_highlights.selectedPawn>Highlight Selected Pawn</BWT_Settings_highlights.selectedPawn>
+    <BWT_Settings_highlights.selectedPawn>Highlight selected pawn</BWT_Settings_highlights.selectedPawn>
     <BWT_Settings_highlights.selectedPawn_Tooltip>Always highlight the currently selected pawn's row.</BWT_Settings_highlights.selectedPawn_Tooltip>
     
-    <BWT_Settings_highlights.floatMenu>Highlight Context Source</BWT_Settings_highlights.floatMenu>
+    <BWT_Settings_highlights.floatMenu>Highlight context source</BWT_Settings_highlights.floatMenu>
     <BWT_Settings_highlights.floatMenu_Tooltip>Highlight row/column when right-click menu is open.</BWT_Settings_highlights.floatMenu_Tooltip>
     
-    <BWT_Settings_highlights.outlineMode>Use Outline Highlights</BWT_Settings_highlights.outlineMode>
+    <BWT_Settings_highlights.outlineMode>Use outline highlights</BWT_Settings_highlights.outlineMode>
     <BWT_Settings_highlights.outlineMode_Tooltip>Draw highlights as outlines instead of solid boxes.</BWT_Settings_highlights.outlineMode_Tooltip>
     
     <!-- Layout Settings -->
-    <BWT_Settings_layout.ctrlDrag>Require Ctrl for Dragging</BWT_Settings_layout.ctrlDrag>
+    <BWT_Settings_layout.ctrlDrag>Require Ctrl for dragging</BWT_Settings_layout.ctrlDrag>
     <BWT_Settings_layout.ctrlDrag_Tooltip>Hold Ctrl to drag rows/columns. Prevents accidental reordering.</BWT_Settings_layout.ctrlDrag_Tooltip>
     
     <BWT_Settings_layout.clickClose>Keep Work tab open after selecting a pawn</BWT_Settings_layout.clickClose>
     <BWT_Settings_layout.clickClose_Tooltip>Selecting a pawn keeps the Work tab open. While enabled, clicks outside the tab also leave it open.</BWT_Settings_layout.clickClose_Tooltip>
     
-    <BWT_Settings_layout.pawnCount>Show Colonist Count</BWT_Settings_layout.pawnCount>
+    <BWT_Settings_layout.pawnCount>Show colonist count</BWT_Settings_layout.pawnCount>
     <BWT_Settings_layout.pawnCount_Tooltip>Display colonist count in the bottom-left corner.</BWT_Settings_layout.pawnCount_Tooltip>
     
-    <BWT_Settings_layout.bedCount>Show Bed Count</BWT_Settings_layout.bedCount>
+    <BWT_Settings_layout.bedCount>Show bed count</BWT_Settings_layout.bedCount>
     <BWT_Settings_layout.bedCount_Tooltip>Display bed count (red if insufficient).</BWT_Settings_layout.bedCount_Tooltip>
     
-    <BWT_Settings_layout.dividerHeight>Divider Default Height</BWT_Settings_layout.dividerHeight>
+    <BWT_Settings_layout.dividerHeight>Divider default height</BWT_Settings_layout.dividerHeight>
     <BWT_Settings_layout.dividerHeight_Tooltip>Default height of divider rows in pixels.</BWT_Settings_layout.dividerHeight_Tooltip>
     
-    <BWT_Settings_layout.dividerAlpha>Divider Minimum Opacity</BWT_Settings_layout.dividerAlpha>
+    <BWT_Settings_layout.dividerAlpha>Divider minimum opacity</BWT_Settings_layout.dividerAlpha>
     <BWT_Settings_layout.dividerAlpha_Tooltip>Minimum background opacity for dividers.</BWT_Settings_layout.dividerAlpha_Tooltip>
     
-    <BWT_Settings_layout.resetColumns>Reset Columns to Vanilla</BWT_Settings_layout.resetColumns>
+    <BWT_Settings_layout.resetColumns>Reset columns to vanilla</BWT_Settings_layout.resetColumns>
     <BWT_Settings_layout.resetColumns_Tooltip>Restore all work columns to their default order.</BWT_Settings_layout.resetColumns_Tooltip>
     
     <!-- Overlay Settings -->
-    <BWT_Settings_overlay.enable>Enable Skill Overlay</BWT_Settings_overlay.enable>
+    <BWT_Settings_overlay.enable>Enable skill overlay</BWT_Settings_overlay.enable>
     <BWT_Settings_overlay.enable_Tooltip>Show skill information when holding Shift in the Work tab.</BWT_Settings_overlay.enable_Tooltip>
     
-    <BWT_Settings_overlay.numbersMode>Skill Numbers Display</BWT_Settings_overlay.numbersMode>
+    <BWT_Settings_overlay.numbersMode>Skill numbers display</BWT_Settings_overlay.numbersMode>
     <BWT_Settings_overlay.numbersMode_Tooltip>When to show small skill numbers in cells.</BWT_Settings_overlay.numbersMode_Tooltip>
     
-    <BWT_Settings_overlay.bestPawnMode>Best Pawn Indicator</BWT_Settings_overlay.bestPawnMode>
+    <BWT_Settings_overlay.bestPawnMode>Best pawn indicator</BWT_Settings_overlay.bestPawnMode>
     <BWT_Settings_overlay.bestPawnMode_Tooltip>When to highlight the pawn with highest skill.</BWT_Settings_overlay.bestPawnMode_Tooltip>
     
     <BWT_Settings_overlay.hoverCellOverlay>Change cell display on hover</BWT_Settings_overlay.hoverCellOverlay>
@@ -314,44 +316,44 @@
     <BWT_Settings_colors.skillExcellent>Shift skill-number color: levels 16+</BWT_Settings_colors.skillExcellent>
     <BWT_Settings_colors.skillExcellent_Tooltip>Text color for skill numbers shown while holding Shift. This does not change cell backgrounds.</BWT_Settings_colors.skillExcellent_Tooltip>
     
-    <BWT_Settings_colors.cursorHighlight>Cursor Highlight</BWT_Settings_colors.cursorHighlight>
+    <BWT_Settings_colors.cursorHighlight>Cursor highlight</BWT_Settings_colors.cursorHighlight>
     <BWT_Settings_colors.cursorHighlight_Tooltip>Color for hover/selection highlighting.</BWT_Settings_colors.cursorHighlight_Tooltip>
     
     <!-- Advanced Settings -->
-    <BWT_Settings_advanced.autoAssign>Enable Auto-Assign System</BWT_Settings_advanced.autoAssign>
+    <BWT_Settings_advanced.autoAssign>Enable auto-assign system</BWT_Settings_advanced.autoAssign>
     <BWT_Settings_advanced.autoAssign_Tooltip>Show auto-assign buttons and enable ruleset logic.</BWT_Settings_advanced.autoAssign_Tooltip>
 
     <BWT_Settings_autoAssign.alwaysShowConditionEditors>Always show condition editors</BWT_Settings_autoAssign.alwaysShowConditionEditors>
     <BWT_Settings_autoAssign.alwaysShowConditionEditors_Tooltip>Condition rows are always editable without an initial click.</BWT_Settings_autoAssign.alwaysShowConditionEditors_Tooltip>
     
-    <BWT_Settings_advanced.hideWorkloadBtn>Hide Workloads Button</BWT_Settings_advanced.hideWorkloadBtn>
+    <BWT_Settings_advanced.hideWorkloadBtn>Hide workloads button</BWT_Settings_advanced.hideWorkloadBtn>
     <BWT_Settings_advanced.hideWorkloadBtn_Tooltip>Hide the Workload button from the Work tab footer.</BWT_Settings_advanced.hideWorkloadBtn_Tooltip>
     
-    <BWT_Settings_advanced.debugLogging>Enable Debug Logging</BWT_Settings_advanced.debugLogging>
+    <BWT_Settings_advanced.debugLogging>Enable debug logging</BWT_Settings_advanced.debugLogging>
     <BWT_Settings_advanced.debugLogging_Tooltip>Output detailed debug messages to the log.</BWT_Settings_advanced.debugLogging_Tooltip>
     
-    <BWT_Settings_advanced.restoreDefaults>Restore Factory Defaults</BWT_Settings_advanced.restoreDefaults>
+    <BWT_Settings_advanced.restoreDefaults>Restore factory defaults</BWT_Settings_advanced.restoreDefaults>
     <BWT_Settings_advanced.restoreDefaults_Tooltip>Reset ALL settings to default values.</BWT_Settings_advanced.restoreDefaults_Tooltip>
 
-    <BWT_Settings_highlights.rowHoverColor>Row Hover Color</BWT_Settings_highlights.rowHoverColor>
+    <BWT_Settings_highlights.rowHoverColor>Row hover color</BWT_Settings_highlights.rowHoverColor>
     <BWT_Settings_highlights.rowHoverColor_Tooltip>Override color for row highlight on hover.</BWT_Settings_highlights.rowHoverColor_Tooltip>
 
-    <BWT_Settings_highlights.columnHoverColor>Column Hover Color</BWT_Settings_highlights.columnHoverColor>
+    <BWT_Settings_highlights.columnHoverColor>Column hover color</BWT_Settings_highlights.columnHoverColor>
     <BWT_Settings_highlights.columnHoverColor_Tooltip>Override color for column highlight on hover.</BWT_Settings_highlights.columnHoverColor_Tooltip>
 
-    <BWT_Settings_highlights.resetRowHoverColor>Reset Row Hover Color</BWT_Settings_highlights.resetRowHoverColor>
+    <BWT_Settings_highlights.resetRowHoverColor>Reset row hover color</BWT_Settings_highlights.resetRowHoverColor>
     <BWT_Settings_highlights.resetRowHoverColor_Tooltip>Reset row hover highlight to the general hover color.</BWT_Settings_highlights.resetRowHoverColor_Tooltip>
 
-    <BWT_Settings_highlights.resetColumnHoverColor>Reset Column Hover Color</BWT_Settings_highlights.resetColumnHoverColor>
+    <BWT_Settings_highlights.resetColumnHoverColor>Reset column hover color</BWT_Settings_highlights.resetColumnHoverColor>
     <BWT_Settings_highlights.resetColumnHoverColor_Tooltip>Reset column hover highlight to the general hover color.</BWT_Settings_highlights.resetColumnHoverColor_Tooltip>
 
-    <BWT_Settings_highlights.bestPawnBackground>Best Pawn Outline Thickness</BWT_Settings_highlights.bestPawnBackground>
+    <BWT_Settings_highlights.bestPawnBackground>Best pawn outline thickness</BWT_Settings_highlights.bestPawnBackground>
     <BWT_Settings_highlights.bestPawnBackground_Tooltip>Adjust the thickness of the green outline for the best pawn in a work type.</BWT_Settings_highlights.bestPawnBackground_Tooltip>
 
-    <BWT_Settings_ux.hideWorktypes>Hidden Work Types</BWT_Settings_ux.hideWorktypes>
+    <BWT_Settings_ux.hideWorktypes>Hidden Work types</BWT_Settings_ux.hideWorktypes>
     <BWT_Settings_ux.hideWorktypes_Tooltip>Select work types to hide from the work tab.</BWT_Settings_ux.hideWorktypes_Tooltip>
 
-    <BWT_Settings_ui.generalTutorial>Show Better Work Tab Tutorial</BWT_Settings_ui.generalTutorial>
+    <BWT_Settings_ui.generalTutorial>Show Better Work Tab tutorial</BWT_Settings_ui.generalTutorial>
     <BWT_Settings_ui.generalTutorial_Tooltip>Show or resume the tutorial. Turning this off pauses it without clearing progress.</BWT_Settings_ui.generalTutorial_Tooltip>
 
     <!-- Registry-convention keys: BWT_Settings_{setting id} and _Tooltip. -->
@@ -365,7 +367,7 @@
     <BWT_Settings_features.dividers_Tooltip>Add named divider rows to organize pawns into collapsible groups.</BWT_Settings_features.dividers_Tooltip>
     <BWT_Settings_features.autoassign>Automatic work assignments (rulesets)</BWT_Settings_features.autoassign>
     <BWT_Settings_features.autoassign_Tooltip>Create reusable rules that assign work priorities from pawn skills, passions, capabilities, and other conditions.</BWT_Settings_features.autoassign_Tooltip>
-    <BWT_Settings_autoassign.warnOnApply>Warn before applying Ruleset</BWT_Settings_autoassign.warnOnApply>
+    <BWT_Settings_autoassign.warnOnApply>Warn before applying ruleset</BWT_Settings_autoassign.warnOnApply>
     <BWT_Settings_autoassign.warnOnApply_Tooltip>Show a confirmation warning before applying a ruleset to all colonists.</BWT_Settings_autoassign.warnOnApply_Tooltip>
     <BWT_Settings_features.workloads>Saved work-priority layouts (workloads)</BWT_Settings_features.workloads>
     <BWT_Settings_features.workloads_Tooltip>Save the colony&apos;s current pawn work priorities as a named layout and restore it later.</BWT_Settings_features.workloads_Tooltip>
@@ -413,7 +415,7 @@
     <BWT_Settings_subWorkJobs.autoExpandColumns_Tooltip>Use empty table width for specific-job columns so long labels fit without changing the pawn-name column.</BWT_Settings_subWorkJobs.autoExpandColumns_Tooltip>
     <BWT_Settings_subWorkJobs.evenlyExpandColumns>Use equal expanded widths</BWT_Settings_subWorkJobs.evenlyExpandColumns>
     <BWT_Settings_subWorkJobs.evenlyExpandColumns_Tooltip>Give expanded specific-job columns equal widths. Turning this off widens only columns whose labels need more room.</BWT_Settings_subWorkJobs.evenlyExpandColumns_Tooltip>
-    <BWT_Settings_features.uiElements>Work Tab</BWT_Settings_features.uiElements>
+    <BWT_Settings_features.uiElements>Work tab</BWT_Settings_features.uiElements>
     <BWT_Settings_features.uiElements_Tooltip>General Work tab size, spacing, controls, and display options.</BWT_Settings_features.uiElements_Tooltip>
     <BWT_Settings_features.clicks>Mouse &amp; shortcuts</BWT_Settings_features.clicks>
     <BWT_Settings_features.clicks_Tooltip>Mouse and shortcut behavior for the Work tab.</BWT_Settings_features.clicks_Tooltip>
@@ -443,19 +445,19 @@
     <BWT_Settings_ui.priorityColorPercentageYellow_Tooltip>For extended priorities, color priority numbers yellow through this cumulative percentage of the range. Lower numbers are acted on first.</BWT_Settings_ui.priorityColorPercentageYellow_Tooltip>
     <BWT_Settings_ui.priorityColorPercentageTan>Tan priority threshold</BWT_Settings_ui.priorityColorPercentageTan>
     <BWT_Settings_ui.priorityColorPercentageTan_Tooltip>For extended priorities, color priority numbers tan through this cumulative percentage of the range. Lower numbers are acted on first. Later numbers are gray.</BWT_Settings_ui.priorityColorPercentageTan_Tooltip>
-    <BWT_Settings_features.multiplayer>Multiplayer Sync</BWT_Settings_features.multiplayer>
+    <BWT_Settings_features.multiplayer>Multiplayer sync</BWT_Settings_features.multiplayer>
     <BWT_Settings_features.multiplayer_Tooltip>Enable multiplayer synchronization options.</BWT_Settings_features.multiplayer_Tooltip>
-    <BWT_Settings_highlights.hover>Highlight on Hover</BWT_Settings_highlights.hover>
+    <BWT_Settings_highlights.hover>Highlight on hover</BWT_Settings_highlights.hover>
     <BWT_Settings_highlights.hover_Tooltip>Tint the row and column under your cursor.</BWT_Settings_highlights.hover_Tooltip>
-    <BWT_Settings_highlights.masterColor>Set Master Highlight Color</BWT_Settings_highlights.masterColor>
+    <BWT_Settings_highlights.masterColor>Set master highlight color</BWT_Settings_highlights.masterColor>
     <BWT_Settings_highlights.masterColor_Tooltip>Select a color to apply to ALL highlight settings (Hover, Selected, etc).</BWT_Settings_highlights.masterColor_Tooltip>
     <BWT_Settings_highlights.hover.color>Cell hover: row and column color</BWT_Settings_highlights.hover.color>
     <BWT_Settings_highlights.hover.color_Tooltip>Tints both the pawn row and Work column crossing under the cursor.</BWT_Settings_highlights.hover.color_Tooltip>
-    <BWT_Settings_highlights.selected>Highlight Selected Pawn</BWT_Settings_highlights.selected>
+    <BWT_Settings_highlights.selected>Highlight selected pawn</BWT_Settings_highlights.selected>
     <BWT_Settings_highlights.selected_Tooltip>Always highlight the currently selected pawn&apos;s row.</BWT_Settings_highlights.selected_Tooltip>
     <BWT_Settings_highlights.selected.color>Selected pawn-row color</BWT_Settings_highlights.selected.color>
     <BWT_Settings_highlights.selected.color_Tooltip>Tints the full Work-tab row for a pawn selected on the map or colonist bar.</BWT_Settings_highlights.selected.color_Tooltip>
-    <BWT_Settings_highlights.selected.opacity>Selected Pawn Highlight Opacity</BWT_Settings_highlights.selected.opacity>
+    <BWT_Settings_highlights.selected.opacity>Selected pawn highlight opacity</BWT_Settings_highlights.selected.opacity>
     <BWT_Settings_highlights.selected.opacity_Tooltip>Opacity for selected pawn highlight.</BWT_Settings_highlights.selected.opacity_Tooltip>
     <BWT_Settings_highlights.floatMenu.color>Context target: row and column color</BWT_Settings_highlights.floatMenu.color>
     <BWT_Settings_highlights.floatMenu.color_Tooltip>Tints the pawn row and Work column opened by Go to Work or Manage Work options, including those beside Do Once. The Do Once action itself stays on the map and has no Work-tab highlight.</BWT_Settings_highlights.floatMenu.color_Tooltip>
@@ -471,11 +473,11 @@
     <BWT_Settings_layout.dragRows_Tooltip>Drag pawn rows to change their order.</BWT_Settings_layout.dragRows_Tooltip>
     <BWT_Settings_layout.dragColumns>Drag Work columns</BWT_Settings_layout.dragColumns>
     <BWT_Settings_layout.dragColumns_Tooltip>Drag Work columns to change their order.</BWT_Settings_layout.dragColumns_Tooltip>
-    <BWT_Settings_layout.dragThreshold>Drag Threshold (px)</BWT_Settings_layout.dragThreshold>
+    <BWT_Settings_layout.dragThreshold>Drag threshold (px)</BWT_Settings_layout.dragThreshold>
     <BWT_Settings_layout.dragThreshold_Tooltip>Minimum mouse movement before a drag begins.</BWT_Settings_layout.dragThreshold_Tooltip>
     <BWT_Settings_layout.dragColumnLineInset>Column insertion-line height</BWT_Settings_layout.dragColumnLineInset>
     <BWT_Settings_layout.dragColumnLineInset_Tooltip>How far the insertion line extends upward from the bottom of the Work header while dragging a column.</BWT_Settings_layout.dragColumnLineInset_Tooltip>
-    <BWT_Settings_layout.dragHoverDelay>Rule Builder: Drag Hover Delay (s)</BWT_Settings_layout.dragHoverDelay>
+    <BWT_Settings_layout.dragHoverDelay>Rule Builder: drag hover delay (s)</BWT_Settings_layout.dragHoverDelay>
     <BWT_Settings_layout.dragHoverDelay_Tooltip>Time in seconds to hover before switching categories while dragging rules.</BWT_Settings_layout.dragHoverDelay_Tooltip>
     <BWT_Settings_layout.closeOnMapClick>Close on map click</BWT_Settings_layout.closeOnMapClick>
     <BWT_Settings_layout.closeOnMapClick_Tooltip>Close the Work tab when clicking on the map.</BWT_Settings_layout.closeOnMapClick_Tooltip>
@@ -483,45 +485,45 @@
     <BWT_Settings_layout.contextMenu_Tooltip>Enable context menu on right-clicking pawn names.</BWT_Settings_layout.contextMenu_Tooltip>
     <BWT_Settings_layout.workTabMinimumWidth>Keep vanilla minimum width</BWT_Settings_layout.workTabMinimumWidth>
     <BWT_Settings_layout.workTabMinimumWidth_Tooltip>Keep the Work tab at least as wide as RimWorld&apos;s normal Work tab to reduce distracting motion. Wider content may still expand the tab to the right. Turn this off to let compact layouts shrink the window.</BWT_Settings_layout.workTabMinimumWidth_Tooltip>
-    <BWT_Settings_ui.priorityLegend>Show Priority Legend</BWT_Settings_ui.priorityLegend>
+    <BWT_Settings_ui.priorityLegend>Show priority legend</BWT_Settings_ui.priorityLegend>
     <BWT_Settings_ui.priorityLegend_Tooltip>Display priority direction text above work columns.</BWT_Settings_ui.priorityLegend_Tooltip>
-    <BWT_Settings_ui.dragInstructions>Show Footer Control Hints</BWT_Settings_ui.dragInstructions>
+    <BWT_Settings_ui.dragInstructions>Show footer control hints</BWT_Settings_ui.dragInstructions>
     <BWT_Settings_ui.dragInstructions_Tooltip>Always show the Shift skill-view hint and show other control hints only when hovering a target that supports them.</BWT_Settings_ui.dragInstructions_Tooltip>
     <BWT_Settings_ui.contextSettingsHint>Show settings shortcut hint</BWT_Settings_ui.contextSettingsHint>
     <BWT_Settings_ui.contextSettingsHint_Tooltip>Show the settings shortcut in the top-right corner of the Work tab until you first use it.</BWT_Settings_ui.contextSettingsHint_Tooltip>
-    <BWT_Settings_ui.manualPriorities>Show Manual Priorities Checkbox</BWT_Settings_ui.manualPriorities>
+    <BWT_Settings_ui.manualPriorities>Show manual priorities checkbox</BWT_Settings_ui.manualPriorities>
     <BWT_Settings_ui.manualPriorities_Tooltip>Show the Manual Priorities checkbox in the header. Disabling hides the checkbox and prevents switching between checkmarks and manual priority numbers.</BWT_Settings_ui.manualPriorities_Tooltip>
-    <BWT_Settings_ui.autoEnableManualPriorities>Turn on Manual priorities automatically</BWT_Settings_ui.autoEnableManualPriorities>
+    <BWT_Settings_ui.autoEnableManualPriorities>Turn on manual priorities automatically</BWT_Settings_ui.autoEnableManualPriorities>
     <BWT_Settings_ui.autoEnableManualPriorities_Tooltip>Automatically check the Manual Priorities checkbox when opening the Work tab.</BWT_Settings_ui.autoEnableManualPriorities_Tooltip>
-    <BWT_Settings_dividers.show>Show Dividers</BWT_Settings_dividers.show>
+    <BWT_Settings_dividers.show>Show dividers</BWT_Settings_dividers.show>
     <BWT_Settings_dividers.show_Tooltip>Toggle visibility of divider rows.</BWT_Settings_dividers.show_Tooltip>
     <BWT_Settings_dividers.customColors>Custom divider colors</BWT_Settings_dividers.customColors>
     <BWT_Settings_dividers.customColors_Tooltip>Choose a different color for each divider.</BWT_Settings_dividers.customColors_Tooltip>
-    <BWT_Settings_dividers.highlight>Highlight on Hover</BWT_Settings_dividers.highlight>
+    <BWT_Settings_dividers.highlight>Highlight on hover</BWT_Settings_dividers.highlight>
     <BWT_Settings_dividers.highlight_Tooltip>Highlight dividers when hovering over them using the hover highlight color.</BWT_Settings_dividers.highlight_Tooltip>
-    <BWT_Settings_dividers.labels>Show Divider Labels</BWT_Settings_dividers.labels>
+    <BWT_Settings_dividers.labels>Show divider labels</BWT_Settings_dividers.labels>
     <BWT_Settings_dividers.labels_Tooltip>Show divider labels by default.</BWT_Settings_dividers.labels_Tooltip>
     <BWT_Settings_dividers.collapse>Collapsible dividers</BWT_Settings_dividers.collapse>
     <BWT_Settings_dividers.collapse_Tooltip>Let dividers collapse or expand their pawn groups.</BWT_Settings_dividers.collapse_Tooltip>
-    <BWT_Settings_dividers.animations>Animate Divider Changes</BWT_Settings_dividers.animations>
+    <BWT_Settings_dividers.animations>Animate divider changes</BWT_Settings_dividers.animations>
     <BWT_Settings_dividers.animations_Tooltip>Smoothly grows and collapses divider sections and newly inserted dividers. Disable this if another mod causes table resize flicker.</BWT_Settings_dividers.animations_Tooltip>
     <BWT_Settings_dividers.resetHeight>Reset all divider heights</BWT_Settings_dividers.resetHeight>
     <BWT_Settings_dividers.resetHeight_Tooltip>Restore every divider to the default height.</BWT_Settings_dividers.resetHeight_Tooltip>
-    <BWT_Settings_columns.showMovedIndicator>Show Moved Indicator</BWT_Settings_columns.showMovedIndicator>
+    <BWT_Settings_columns.showMovedIndicator>Show moved indicator</BWT_Settings_columns.showMovedIndicator>
     <BWT_Settings_columns.showMovedIndicator_Tooltip>Show indicator on manually moved columns.</BWT_Settings_columns.showMovedIndicator_Tooltip>
-    <BWT_Settings_columns.showBaselineLine>Show Baseline Line While Dragging</BWT_Settings_columns.showBaselineLine>
+    <BWT_Settings_columns.showBaselineLine>Show baseline line while dragging</BWT_Settings_columns.showBaselineLine>
     <BWT_Settings_columns.showBaselineLine_Tooltip>Show a line at the column&apos;s vanilla position while dragging moved columns.</BWT_Settings_columns.showBaselineLine_Tooltip>
     <BWT_Settings_columns.showMovedColorTint>Color tint for reordered columns</BWT_Settings_columns.showMovedColorTint>
     <BWT_Settings_columns.showMovedColorTint_Tooltip>Apply a color tint to the text of manually reordered columns.</BWT_Settings_columns.showMovedColorTint_Tooltip>
     <BWT_Settings_columns.movedMarkerColor>Moved-column marker color</BWT_Settings_columns.movedMarkerColor>
     <BWT_Settings_columns.movedMarkerColor_Tooltip>Colors the star and header tint that identify a Work column moved from its default position.</BWT_Settings_columns.movedMarkerColor_Tooltip>
-    <BWT_Settings_columns.resetWidths>Reset Column Widths</BWT_Settings_columns.resetWidths>
+    <BWT_Settings_columns.resetWidths>Reset column widths</BWT_Settings_columns.resetWidths>
     <BWT_Settings_columns.resetWidths_Tooltip>Clear saved column widths.</BWT_Settings_columns.resetWidths_Tooltip>
-    <BWT_Settings_overlay.header>Skill Colors</BWT_Settings_overlay.header>
+    <BWT_Settings_overlay.header>Skill colors</BWT_Settings_overlay.header>
     <BWT_Settings_overlay.header_Tooltip>Skill overlay behaviors when using Shift and hover.</BWT_Settings_overlay.header_Tooltip>
-    <BWT_Settings_overlay.hoverMode>Hover Behavior (Priority/Skill)</BWT_Settings_overlay.hoverMode>
+    <BWT_Settings_overlay.hoverMode>Hover behavior (priority/skill)</BWT_Settings_overlay.hoverMode>
     <BWT_Settings_overlay.hoverMode_Tooltip>Choose hover visuals: Skill focused (big skill number + small priority) or Priority focused (vanilla box + tiny skill).</BWT_Settings_overlay.hoverMode_Tooltip>
-    <BWT_Settings_overlay.hoverScope>Hover Effect Scope</BWT_Settings_overlay.hoverScope>
+    <BWT_Settings_overlay.hoverScope>Hover effect scope</BWT_Settings_overlay.hoverScope>
     <BWT_Settings_overlay.hoverScope_Tooltip>Controls whether hover overlays are shown only on the hovered cell or across the whole column.</BWT_Settings_overlay.hoverScope_Tooltip>
     <BWT_Settings_colors.bestPawnOutline>Best-pawn cell indicator color</BWT_Settings_colors.bestPawnOutline>
     <BWT_Settings_colors.bestPawnOutline_Tooltip>Colors the outline or background around the highest-skilled eligible pawn&apos;s Work cell.</BWT_Settings_colors.bestPawnOutline_Tooltip>
@@ -557,19 +559,19 @@
     <BWT_Settings_autoassign.ruleBuilder2.matchedPanel_Tooltip>Show matched conditions when clicking a Work tab priority box while Rule Builder 2.0 is open.</BWT_Settings_autoassign.ruleBuilder2.matchedPanel_Tooltip>
     <BWT_Settings_advanced.alwaysShowConditionEditors>Always show condition editors</BWT_Settings_advanced.alwaysShowConditionEditors>
     <BWT_Settings_advanced.alwaysShowConditionEditors_Tooltip>Condition rows are always editable without an initial click.</BWT_Settings_advanced.alwaysShowConditionEditors_Tooltip>
-    <BWT_Settings_advanced.scrollWheelPriority>Scroll Wheel Priority</BWT_Settings_advanced.scrollWheelPriority>
+    <BWT_Settings_advanced.scrollWheelPriority>Scroll wheel priority</BWT_Settings_advanced.scrollWheelPriority>
     <BWT_Settings_advanced.scrollWheelPriority_Tooltip>Change priorities by hovering a work priority cell and scrolling. Applies to normal work cells, sub-work cells, and time-priority cells.</BWT_Settings_advanced.scrollWheelPriority_Tooltip>
-    <BWT_Settings_debug.features>Debug Features</BWT_Settings_debug.features>
+    <BWT_Settings_debug.features>Debug features</BWT_Settings_debug.features>
     <BWT_Settings_debug.features_Tooltip>Select which debug features to enable logging for.</BWT_Settings_debug.features_Tooltip>
-    <BWT_Settings_advanced.profiler>Enable Profiler</BWT_Settings_advanced.profiler>
+    <BWT_Settings_advanced.profiler>Enable profiler</BWT_Settings_advanced.profiler>
     <BWT_Settings_advanced.profiler_Tooltip>Enable in-game profiler (1 to report, Shift+1 to clear).</BWT_Settings_advanced.profiler_Tooltip>
-    <BWT_Settings_mp.syncColumnOrder>Sync Column Order</BWT_Settings_mp.syncColumnOrder>
+    <BWT_Settings_mp.syncColumnOrder>Sync column order</BWT_Settings_mp.syncColumnOrder>
     <BWT_Settings_mp.syncColumnOrder_Tooltip>Synchronize column order across multiplayer.</BWT_Settings_mp.syncColumnOrder_Tooltip>
-    <BWT_Settings_mp.syncWorkloads>Sync Workloads</BWT_Settings_mp.syncWorkloads>
+    <BWT_Settings_mp.syncWorkloads>Sync workloads</BWT_Settings_mp.syncWorkloads>
     <BWT_Settings_mp.syncWorkloads_Tooltip>Synchronize workload save/load.</BWT_Settings_mp.syncWorkloads_Tooltip>
-    <BWT_Settings_mp.syncRulesets>Sync Rulesets</BWT_Settings_mp.syncRulesets>
+    <BWT_Settings_mp.syncRulesets>Sync rulesets</BWT_Settings_mp.syncRulesets>
     <BWT_Settings_mp.syncRulesets_Tooltip>Synchronize ruleset applications.</BWT_Settings_mp.syncRulesets_Tooltip>
-    <BWT_Settings_mp.conflictMode>Conflict Mode</BWT_Settings_mp.conflictMode>
+    <BWT_Settings_mp.conflictMode>Conflict mode</BWT_Settings_mp.conflictMode>
     <BWT_Settings_mp.conflictMode_Tooltip>How to resolve multiplayer conflicts.</BWT_Settings_mp.conflictMode_Tooltip>
     <BWT_Settings_mp.showOtherPlayersHover>Show other players&apos; hovered cell</BWT_Settings_mp.showOtherPlayersHover>
     <BWT_Settings_mp.showOtherPlayersHover_Tooltip>Render hover indicators shared by other players.</BWT_Settings_mp.showOtherPlayersHover_Tooltip>
@@ -622,5 +624,5 @@
     <BWT_Settings_controls.fluffy.batch_Tooltip>Shift-scroll changes all capable pawn priorities. Shift-click changes a whole specific-job column. On root Work headers, BWT&apos;s optional grouping action uses Shift-left-click.</BWT_Settings_controls.fluffy.batch_Tooltip>
     <BWT_Settings_controls.fluffy.pawnRows>Adjust a pawn row</BWT_Settings_controls.fluffy.pawnRows>
     <BWT_Settings_controls.fluffy.pawnRows_Tooltip>Fluffy&apos;s Shift-click and Shift-wheel pawn-name gesture remains available when Fluffy owns the Work tab. BWT-owned layouts keep fixed aligned pawn-row heights.</BWT_Settings_controls.fluffy.pawnRows_Tooltip>
-  <BWT_Settings_UI_ContextualHint>Tip: Alt-click any part of the Work tab to jump straight to its setting.</BWT_Settings_UI_ContextualHint>
+  <BWT_Settings_UI_ContextualHint>{0} a Work tab control to open its settings (change)</BWT_Settings_UI_ContextualHint>
 </LanguageData>
