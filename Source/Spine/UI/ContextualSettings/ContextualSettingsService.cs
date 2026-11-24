@@ -15,7 +15,7 @@ namespace Spine.UI.ContextualSettings
         internal const string ApiId = "CoolNether123.Spine.ContextualSettings";
         internal const string HarmonyId = ApiId;
         internal static readonly SemanticVersion ApiVersion =
-            new SemanticVersion(1, 1, 0);
+            new SemanticVersion(1, 2, 0);
         private static readonly object Sync = new object();
         private static readonly FieldInfo DialogModField = AccessTools.Field(
             typeof(Dialog_ModSettings),
@@ -142,9 +142,8 @@ namespace Spine.UI.ContextualSettings
 
             if (evt == null ||
                 evt.type != EventType.MouseDown ||
-                evt.button != 0 ||
-                !evt.alt ||
-                !visibleRect.Contains(evt.mousePosition))
+                !visibleRect.Contains(evt.mousePosition) ||
+                !ContextualGesturePolicy.Matches(SpineUiPreferenceStore.Gesture, evt.button, evt.alt, evt.control, evt.shift))
             {
                 return false;
             }
@@ -153,8 +152,8 @@ namespace Spine.UI.ContextualSettings
                 evt.mousePosition);
             var pointerEvent = new ContextualPointerEvent(
                 ContextualPointerEventType.MouseDown,
-                evt.button,
-                evt.alt,
+                0,
+                true,
                 screenMouse.x,
                 screenMouse.y);
 

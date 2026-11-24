@@ -6,6 +6,14 @@ using Verse;
 
 namespace Spine.UI.ContextualSettings
 {
+    public static class ContextualSettingsInput
+    {
+        /// <summary>Returns true for a mouse-down matching the player's open-settings shortcut.</summary>
+        public static bool IsOpenSettingsClick(Event evt) =>
+            evt != null && evt.type == EventType.MouseDown &&
+            ContextualGesturePolicy.Matches(SpineUiPreferenceStore.Gesture, evt.button, evt.alt, evt.control, evt.shift);
+    }
+
     public enum ContextualSettingsTargetLevel
     {
         Root = 0,
