@@ -35,6 +35,7 @@ using Spine.Profiling;
 using Spine.RimWorld.Rendering;
 using System;
 using System.Collections.Generic;
+using Better_Work_Tab.ModSupport.Mods.Spine;
 using UnityEngine;
 using Verse;
 
@@ -431,9 +432,7 @@ namespace Better_Work_Tab.UI
             }
 
             Rect gearRect = WorkTabChromeGeometry.GetInfoIconRect(view.WindowRect);
-            if (evt.type == EventType.MouseDown &&
-                evt.button == 0 &&
-                evt.alt &&
+            if (SpineCompatibilityGateway.IsOpenSettingsClick(evt) &&
                 !_workloadPreviewController.IsUnsafePreviewInputBlocked &&
                 HeaderButtons.GetBottomButtonRects(view.WindowRect, gearRect)
                     .ContainsOptionalFooter(evt.mousePosition) &&

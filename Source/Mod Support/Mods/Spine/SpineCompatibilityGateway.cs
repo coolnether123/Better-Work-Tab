@@ -49,6 +49,36 @@ namespace Better_Work_Tab.ModSupport.Mods.Spine
             }
         }
 
+        // Spine 1.1 has the contextual lease but predates configurable gestures.
+        private static readonly Func<UnityEngine.Event, bool> MatchSettingsClick =
+            ResolveSettingsClick();
+
+        private static Func<UnityEngine.Event, bool> ResolveSettingsClick()
+        {
+            var method = typeof(SpineApi).Assembly
+                .GetType("Spine.UI.ContextualSettings.ContextualSettingsInput")
+                ?.GetMethod("IsOpenSettingsClick", new[] { typeof(UnityEngine.Event) });
+            return method == null
+                ? e => e.button == 0 && e.alt
+                : (Func<UnityEngine.Event, bool>)Delegate.CreateDelegate(
+                    typeof(Func<UnityEngine.Event, bool>), method);
+        }
+
+        internal static bool IsOpenSettingsClick(UnityEngine.Event evt)
+        {
+            return evt != null && evt.type == UnityEngine.EventType.MouseDown &&
+                   MatchSettingsClick(evt);
+        }
+
+        internal static bool IsSettingsPointerEvent(UnityEngine.Event evt)
+        {
+            if (evt.type == UnityEngine.EventType.MouseDown)
+                return IsOpenSettingsClick(evt);
+            if (evt.type != UnityEngine.EventType.MouseUp && evt.type != UnityEngine.EventType.MouseDrag)
+                return false;
+            return MatchSettingsClick(new UnityEngine.Event(evt) { type = UnityEngine.EventType.MouseDown });
+        }
+
         internal static void Initialize()
         {
             if (initialized)

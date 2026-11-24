@@ -9,6 +9,7 @@ using Better_Work_Tab.UI.Settings;
 using RimWorld;
 using System;
 using System.Collections.Generic;
+using Better_Work_Tab.ModSupport.Mods.Spine;
 using UnityEngine;
 using Verse;
 using Verse.Sound;
@@ -652,7 +653,7 @@ namespace Better_Work_Tab.UI.Workloads
                 return false;
             }
 
-            if (preview?.IsActive == true && evt.button == 0 && !evt.alt)
+            if (preview?.IsActive == true && evt.button == 0 && !SpineCompatibilityGateway.IsSettingsPointerEvent(evt))
             {
                 bool overPreviewAction = TryResolvePreviewAction(
                     rects,
@@ -715,7 +716,7 @@ namespace Better_Work_Tab.UI.Workloads
 
             if (_workloadFooterPopover != FooterPopoverKind.None &&
                 evt.button == 0 &&
-                !evt.alt)
+                !SpineCompatibilityGateway.IsSettingsPointerEvent(evt))
             {
                 bool overPopoverAction = TryResolveFooterPopoverAction(
                     evt.mousePosition,
@@ -754,7 +755,7 @@ namespace Better_Work_Tab.UI.Workloads
                 }
             }
 
-            if (evt.button == 0 && !evt.alt)
+            if (evt.button == 0 && !SpineCompatibilityGateway.IsSettingsPointerEvent(evt))
             {
                 bool overFooterControl = TryResolveFooterControl(
                     rects,
@@ -785,9 +786,7 @@ namespace Better_Work_Tab.UI.Workloads
             // Contextual settings gets first refusal for Alt-clicks. If its
             // binding is unavailable, still reserve the visible footer hit
             // region so the gesture cannot fall through to a normal action.
-            if (evt.type == EventType.MouseDown &&
-                evt.button == 0 &&
-                evt.alt &&
+            if (SpineCompatibilityGateway.IsOpenSettingsClick(evt) &&
                 rects.ContainsOptionalFooter(evt.mousePosition))
             {
                 evt.Use();

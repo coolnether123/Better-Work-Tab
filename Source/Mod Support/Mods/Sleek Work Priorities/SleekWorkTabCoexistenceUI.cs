@@ -4,6 +4,7 @@ using Better_Work_Tab.UI.Chrome;
 using Better_Work_Tab.UI.Settings;
 using Better_Work_Tab.UI.WorkGrid.Layout;
 using RimWorld;
+using Better_Work_Tab.ModSupport.Mods.Spine;
 using UnityEngine;
 using Verse;
 
@@ -88,9 +89,7 @@ namespace Better_Work_Tab.ModSupport.Mods.SleekWorkPriorities
                     "Open Better Work Tab settings without leaving Sleek's Work tab."));
 
             Event current = Event.current;
-            if (current.type == EventType.MouseDown &&
-                current.button == 0 &&
-                current.alt &&
+            if (SpineCompatibilityGateway.IsOpenSettingsClick(current) &&
                 settingsRect.Contains(current.mousePosition))
             {
                 BetterWorkTabSettingsWindowService.Open(toggleExisting: false);

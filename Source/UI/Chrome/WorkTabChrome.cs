@@ -21,6 +21,7 @@ using Better_Work_Tab.UI.WorkGrid.Projection;
 using RimWorld;
 using Spine.Profiling;
 using Spine.UI.WidgetExtensions;
+using Better_Work_Tab.ModSupport.Mods.Spine;
 using UnityEngine;
 using Verse;
 
@@ -383,7 +384,7 @@ namespace Better_Work_Tab.UI.Chrome
             ref bool requestedEnabled)
         {
             Event evt = Event.current;
-            if (evt.alt || evt.type == EventType.Used)
+            if (evt.type == EventType.Used || SpineCompatibilityGateway.IsSettingsPointerEvent(evt))
             {
                 return;
             }
