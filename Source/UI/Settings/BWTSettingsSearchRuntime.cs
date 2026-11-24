@@ -67,7 +67,7 @@ namespace Better_Work_Tab.UI.Settings
 
         internal static void Observe(SettingsListDrawer drawer, object settingsObject)
         {
-            if (drawer == null || settingsObject == null)
+            if (drawer == null || !(settingsObject is BetterWorkTabSettings))
             {
                 return;
             }
@@ -162,7 +162,7 @@ namespace Better_Work_Tab.UI.Settings
             out BWTSettingsAdvancedSearchNotice notice)
         {
             notice = null;
-            if (drawer == null || settingsObject == null || viewMode != SettingsViewMode.Simple ||
+            if (drawer == null || !(settingsObject is BetterWorkTabSettings) || viewMode != SettingsViewMode.Simple ||
                 !TryReadSearchQuery(drawer, out string query) ||
                 string.IsNullOrWhiteSpace(query))
             {

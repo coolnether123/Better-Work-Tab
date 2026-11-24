@@ -4,6 +4,13 @@ param(
     [switch]$LegacyMetadata
 )
 $ErrorActionPreference = 'Stop'
+$searchRuntime = Get-Content -Raw -LiteralPath (Join-Path $BwtRoot 'Source/UI/Settings/BWTSettingsSearchRuntime.cs')
+foreach ($method in 'Observe', 'TryGetAdvancedOnlyNotice') {
+    if ($searchRuntime -notmatch ("(?s)internal static (?:void|bool) " + $method +
+        '\([^)]*\)\s*\{\s*(?:notice = null;\s*)?if \(drawer == null \|\| !\(settingsObject is BetterWorkTabSettings\)')) {
+        throw "$method must return before reading a foreign settings page."
+    }
+}
 $filters = Get-Content -Raw -LiteralPath (Join-Path $BwtRoot 'Source/UI/Settings/BWTSettingsFilters.cs')
 $ids = Get-Content -Raw -LiteralPath (Join-Path $BwtRoot 'Source/UI/Settings/SettingIDs.cs')
 $metadata = if ($LegacyMetadata) { '' } else { 'public string[] NavigationParentIds;' }
