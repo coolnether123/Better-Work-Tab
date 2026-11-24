@@ -78,6 +78,7 @@
   </ItemGroup>
   <ItemGroup>
     <Compile Include="Compatibility\LegacyReadOnlyCollections.cs" />
+    <Compile Include="Mod Support\Mods\DragSelect\DragSelectPriorityInput.cs" />
     <Compile Include="API\IMaxPriorityProvider.cs" />
     <Compile Include="API\ExternalWorkTabApi.cs" />
     <Compile Include="API\PriorityApi.cs" />
@@ -586,7 +587,7 @@
     <!-- MultiplayerAPI transitively imports Unity-era game references. Keep
          the dependency resolved without using its compile or runtime assets. -->
     <PackageReference Include="Krafs.Rimworld.Ref" Condition="'$(Configuration)' != '1.7'"><Version>1.6.4850</Version><ExcludeAssets Condition="'$(RimWorldManagedDir)' != ''">compile</ExcludeAssets></PackageReference>
-    <PackageReference Include="Krafs.Rimworld.Ref" Condition="'$(Configuration)' == '1.7'" Version="1.6.4491-beta"
+    <PackageReference Include="Krafs.Rimworld.Ref" Condition="'$(Configuration)' == '1.7'" Version="1.6.4518"
                       ExcludeAssets="all" PrivateAssets="all" />
     <PackageReference Include="Krafs.Publicizer">
       <Version>2.3.0</Version>
