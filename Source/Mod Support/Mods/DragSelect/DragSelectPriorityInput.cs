@@ -12,7 +12,8 @@ namespace Better_Work_Tab.ModSupport.Mods.DragSelect
         private const string HarmonyOwner = "Telardo.DragSelect";
         private static readonly MethodInfo ReadGesture = FindGestureReader();
         private static readonly FieldInfo RightDragging =
-            ReadGesture?.DeclaringType?.GetField("_rightDragging", BindingFlags.Static | BindingFlags.NonPublic);
+            ReadGesture?.DeclaringType?.GetField("_rightDragging", BindingFlags.Static | BindingFlags.NonPublic) ??
+            ReadGesture?.DeclaringType?.GetField("rightDragging", BindingFlags.Static | BindingFlags.NonPublic);
 
         internal static bool IsAvailable => RightDragging?.FieldType == typeof(bool);
 
