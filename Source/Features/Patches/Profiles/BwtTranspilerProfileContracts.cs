@@ -9,16 +9,29 @@ namespace Better_Work_Tab.Features.Patches.Profiles
     internal sealed class BwtBuildIdentity
     {
 #if RWT_17
-        internal static readonly BwtBuildIdentity CurrentGameBuild = new BwtBuildIdentity(
+        private static readonly BwtBuildIdentity DefaultGameBuild = new BwtBuildIdentity(
             "Assembly-CSharp",
             "1.7.9781.31297",
             new Guid("c81d9e22-b334-4602-9be7-27f86395fbe2"));
+        private static readonly BwtBuildIdentity GameBuild5014 = new BwtBuildIdentity(
+            "Assembly-CSharp",
+            "1.7.9819.35854",
+            new Guid("c1b4bcf4-1ccc-4b94-b894-2abb586c6aa0"));
 #else
-        internal static readonly BwtBuildIdentity CurrentGameBuild = new BwtBuildIdentity(
+        private static readonly BwtBuildIdentity DefaultGameBuild = new BwtBuildIdentity(
             "Assembly-CSharp",
             "1.6.9676.17238",
             new Guid("13bee51f-e6fa-4214-a4a5-e1e7b84a41ee"));
 #endif
+
+        internal static BwtBuildIdentity ForGameTarget(MethodBase method)
+        {
+#if RWT_17
+            if (GameBuild5014.Equals(From(method)))
+                return GameBuild5014;
+#endif
+            return DefaultGameBuild;
+        }
 
         internal BwtBuildIdentity(string assemblyName, string assemblyVersion, Guid moduleVersionId)
         {

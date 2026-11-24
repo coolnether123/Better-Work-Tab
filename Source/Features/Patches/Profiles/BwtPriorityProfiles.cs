@@ -72,7 +72,7 @@ namespace Better_Work_Tab.Features.Patches.Profiles
             params BwtPriorityConstantEdit[] edits)
         {
             return new BwtPriorityConstantProfile(
-                id, BwtTargetIdentity.ForMethod(target, BwtBuildIdentity.CurrentGameBuild),
+                id, BwtTargetIdentity.ForMethod(target, BwtBuildIdentity.ForGameTarget(target)),
                 shape,
                 edits);
         }
