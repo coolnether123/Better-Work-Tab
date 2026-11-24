@@ -5,6 +5,7 @@ using Better_Work_Tab.Features.Application;
 using Better_Work_Tab.Foundation.GameState;
 using Better_Work_Tab.Features.TimePriority;
 using Better_Work_Tab.Features.WorkGiverReassignments;
+using Better_Work_Tab.ModSupport.Mods.Spine;
 using Better_Work_Tab.PawnOrganizer;
 using Better_Work_Tab.PawnOrganizer.API;
 using Better_Work_Tab.UI;
@@ -34,7 +35,10 @@ namespace Better_Work_Tab.UI.Settings
             bool ctrlOnly,
             out BWTSettingsFocusRequest request)
         {
-            request = BuildContextSettingsRequest(inRect, layout, mousePosition, skillOnly, ctrlOnly);
+            // Repaint and mouse-down must resolve the same target when Ctrl+Shift is the shortcut.
+            bool allowTargetModifiers = !SpineCompatibilityGateway.SettingsGestureUsesControlAndShift;
+            request = BuildContextSettingsRequest(
+                inRect, layout, mousePosition, skillOnly && allowTargetModifiers, ctrlOnly && allowTargetModifiers);
             return request != null;
         }
 

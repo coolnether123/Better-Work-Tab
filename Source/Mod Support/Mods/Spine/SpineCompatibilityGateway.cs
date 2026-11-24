@@ -84,13 +84,15 @@ namespace Better_Work_Tab.ModSupport.Mods.Spine
             };
         }
 
+        internal static bool SettingsGestureUsesControlAndShift => IsOpenSettingsClick(SettingsLabelInputs.CtrlShift);
+
         internal static string SettingsGestureLabelKey
         {
             get
             {
                 if (IsOpenSettingsClick(SettingsLabelInputs.Middle))
                     return "BWT_Gesture_MiddleClick";
-                if (IsOpenSettingsClick(SettingsLabelInputs.CtrlShift))
+                if (SettingsGestureUsesControlAndShift)
                     return "BWT_Gesture_CtrlShiftClick";
                 return "BWT_Gesture_AltClick";
             }
