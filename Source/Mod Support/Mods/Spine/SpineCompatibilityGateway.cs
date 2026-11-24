@@ -1,4 +1,5 @@
 using System;
+using System.Reflection;
 using Spine.Api;
 using Spine.UI.SettingsFramework;
 using Verse;
@@ -70,31 +71,29 @@ namespace Better_Work_Tab.ModSupport.Mods.Spine
                    MatchSettingsClick(evt);
         }
 
-        // Read the active binding through Spine's public matcher. This also works
-        // with the Alt-only fallback, without opening Spine's preference store.
-        private static class SettingsLabelInputs
-        {
-            internal static readonly UnityEngine.Event Middle = new UnityEngine.Event
-                { type = UnityEngine.EventType.MouseDown, button = 2 };
-            internal static readonly UnityEngine.Event CtrlShift = new UnityEngine.Event
-            {
-                type = UnityEngine.EventType.MouseDown,
-                button = 0,
-                modifiers = UnityEngine.EventModifiers.Control | UnityEngine.EventModifiers.Shift
-            };
-        }
+        // Unity can report Ignore for a synthetic MouseDown inside a GUI window.
+        // Read the active preference for labels and target choice, and keep the
+        // public matcher as the authority for real input. Spine 1.1 has no preference.
+        private static readonly PropertyInfo SettingsGesture = typeof(SpineApi).Assembly
+            .GetType("Spine.UI.SettingsFramework.SpineUiPreferenceStore")
+            ?.GetProperty("Gesture", BindingFlags.Static | BindingFlags.NonPublic);
 
-        internal static bool SettingsGestureUsesControlAndShift => IsOpenSettingsClick(SettingsLabelInputs.CtrlShift);
+        private static string ActiveSettingsGesture =>
+            SettingsGesture?.GetValue(null)?.ToString();
+
+        internal static bool SettingsGestureUsesControlAndShift =>
+            ActiveSettingsGesture == "CtrlShiftClick";
 
         internal static string SettingsGestureLabelKey
         {
             get
             {
-                if (IsOpenSettingsClick(SettingsLabelInputs.Middle))
-                    return "BWT_Gesture_MiddleClick";
-                if (SettingsGestureUsesControlAndShift)
-                    return "BWT_Gesture_CtrlShiftClick";
-                return "BWT_Gesture_AltClick";
+                switch (ActiveSettingsGesture)
+                {
+                    case "MiddleClick": return "BWT_Gesture_MiddleClick";
+                    case "CtrlShiftClick": return "BWT_Gesture_CtrlShiftClick";
+                    default: return "BWT_Gesture_AltClick";
+                }
             }
         }
 
