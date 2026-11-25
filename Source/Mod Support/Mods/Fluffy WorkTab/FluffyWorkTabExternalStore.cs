@@ -25,23 +25,15 @@ namespace Better_Work_Tab.ModSupport.Mods.FluffyWorkTab
                     return ExternalWorkTabPriorityAuthority.NoOpinion;
                 }
 
-                // Fluffy's expand-beside bridge may own data while BWT renders, but it must yield
-                // completely when the player explicitly selects Sleek as the Work-tab owner.
+                // Sleek owns the priority store in both of its Work tab modes.
                 if (FluffyWorkTabGateway.SleekWorkPrioritiesOwnsWorkTab ||
                     FluffyWorkTabGateway.BetterWorkTabHostsSleek)
                 {
                     return ExternalWorkTabPriorityAuthority.NoOpinion;
                 }
 
-                if (FluffyWorkTabGateway.FluffyOwnsWorkTab)
-                {
-                    return ExternalWorkTabPriorityAuthority.ExternalStore;
-                }
-
-                BetterWorkTabSettings.SubWorkDrilldownStyle style =
-                    BetterWorkTabMod.Settings?.subWorkDrilldownStyle ??
-                    DefaultSettings.subWorkDrilldownStyle;
-                return style == BetterWorkTabSettings.SubWorkDrilldownStyle.ExpandBeside
+                return FluffyWorkTabGateway.FluffyOwnsWorkTab ||
+                       FluffyWorkTabGateway.PriorityDataAuthorityRequestsFluffy
                     ? ExternalWorkTabPriorityAuthority.ExternalStore
                     : ExternalWorkTabPriorityAuthority.BetterWorkTab;
             }
