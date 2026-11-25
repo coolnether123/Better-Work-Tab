@@ -52,7 +52,6 @@ You can toggle features in settings.
 - Do Once - Noncommittal Work is compatible. BWT suppresses its duplicate borrowed menu patches and uses BWT's specific-job-aware version
 - Useful Marks markers appear on pawn icons when available
 - Grouped Pawns List is overridden inside this Work tab
-- CompactWorkTab overlaps this UI and should not be used together
 - Fluffy Work Tab and forks can coexist, with one Work tab active at a time
 
 <b>Credits and licensing</b>
@@ -105,7 +104,4 @@ Join the Discord: <color=#99CCFF>https://discord.gg/QYBBaRkKWs</color>
       <downloadUrl>https://github.com/pardeike/HarmonyRimWorld/releases/latest</downloadUrl>
     </li>
   </modDependencies>
-  <incompatibleWith>
-    <li>Mlie.CompactWorkTab</li>
-  </incompatibleWith>
 </ModMetaData>

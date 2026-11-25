@@ -5,6 +5,7 @@ using Better_Work_Tab.ModSupport;
 using Better_Work_Tab.ModSupport.Mods.FluffyWorkTab;
 using Better_Work_Tab.ModSupport.Mods.SleekWorkPriorities;
 using Better_Work_Tab.ModSupport.Mods.Clockwork;
+using Better_Work_Tab.ModSupport.Mods.CompactWorkTab;
 using Better_Work_Tab.ModSupport.Mods.Spine;
 using Better_Work_Tab.PawnOrganizer;
 using HarmonyLib;
@@ -107,6 +108,7 @@ namespace Better_Work_Tab
                 {
                     DebugLog("Raised-priority feature installed: " + raisedPriorityReport.State);
                 }
+                LongEventHandler.ExecuteWhenFinished(() => CompactWorkTabCompatibility.Install(harmony));
                 ClockworkCompatibility.Initialize(harmony);
                 SleekWorkTabGateway.Initialize();
                 FluffyWorkTabGateway.ApplyDesiredOwner();

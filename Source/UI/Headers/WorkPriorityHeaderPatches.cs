@@ -11,6 +11,7 @@ using Better_Work_Tab.UI.Headers.Vanilla;
 using Better_Work_Tab.UI.Headers.Angled;
 using Better_Work_Tab.Features.RaisedPriorityMaximum;
 using Better_Work_Tab.Features.WorkGiverReassignments;
+using Better_Work_Tab.ModSupport.Mods.CompactWorkTab;
 using Better_Work_Tab.ModSupport.Mods.FluffyWorkTab;
 using Better_Work_Tab.ModSupport.Mods.SleekWorkPriorities;
 using Better_Work_Tab.UI.Settings;
@@ -51,6 +52,12 @@ namespace Better_Work_Tab.UI.Headers
                 return false;
 
             if (BetterWorkTabMod.Settings == null) return false;
+
+            // Compact retains the shared vanilla header and input hooks outside
+            // the BWT window, including when its orientation is horizontal.
+            if (CompactWorkTabCompatibility.Installed)
+                return CompactWorkTabCompatibility.InWorkWindow;
+
             var windowStack = Find.WindowStack;
             if (windowStack == null) return false;
             
