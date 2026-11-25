@@ -34,18 +34,18 @@ namespace Better_Work_Tab.UI.Settings
                 BuildVersionFilter("version.1.1", "BWT v1.1", IsV11Setting),
                 BuildVersionFilter("version.1.0.5", "BWT v1.0.5", IsV105Setting),
                 BuildVersionFilter("version.1.0", "BWT v1.0", IsV10Setting),
-                BuildSystemFilter("system.subwork", "BWT_Settings_Filter_SpecificJobs".Translate(), FeaturesSubWorkJobs),
-                BuildSystemFilter("system.headers", "BWT_Settings_Filter_Headers".Translate(), HeadersHeader),
-                BuildSystemFilter("system.dividers", "BWT_Settings_Filter_Dividers".Translate(), FeaturesDividers),
-                BuildSystemFilter("system.dragdrop", "BWT_Settings_Filter_DragDrop".Translate(), FeaturesDragdrop),
-                BuildSystemFilter("system.priorities", "BWT_Settings_Filter_Priorities".Translate(), PriorityHeader),
-                BuildSystemFilter("system.timePriority", "BWT_Settings_Filter_HourlyPriorities".Translate(), UiTimePrioritySchedules),
-                BuildSystemFilter("system.fluffyStyle", "BWT_Settings_Filter_FluffyStyle".Translate(), CompatFluffyWorkTabHeader),
-                BuildSystemFilter("system.workloads", "BWT_Settings_Filter_Workloads".Translate(), FeaturesWorkloads),
-                BuildSystemFilter("system.rules", "BWT_Settings_Filter_RuleBuilder".Translate(), FeaturesAutoassign),
-                BuildSystemFilter("system.highlights", "BWT_Settings_Filter_Highlights".Translate(), FeaturesHighlights),
-                BuildSystemFilter("system.ui", "BWT_Settings_Filter_Display".Translate(), FeaturesUiElements),
-                BuildSystemFilter("system.clicks", "BWT_Settings_Filter_Controls".Translate(), FeaturesClicks),
+                BuildSystemFilter("system.subwork", FeaturesSubWorkJobs),
+                BuildSystemFilter("system.headers", HeadersHeader),
+                BuildSystemFilter("system.dividers", FeaturesDividers),
+                BuildSystemFilter("system.dragdrop", FeaturesDragdrop),
+                BuildSystemFilter("system.priorities", PriorityHeader),
+                BuildSystemFilter("system.timePriority", UiTimePrioritySchedules),
+                BuildSystemFilter("system.fluffyStyle", CompatFluffyWorkTabHeader),
+                BuildSystemFilter("system.workloads", FeaturesWorkloads),
+                BuildSystemFilter("system.rules", FeaturesAutoassign),
+                BuildSystemFilter("system.highlights", FeaturesHighlights),
+                BuildSystemFilter("system.ui", FeaturesUiElements),
+                BuildSystemFilter("system.clicks", FeaturesClicks),
                 new SettingsFilterDefinition
                 {
                     Id = "worktab.style",
@@ -159,8 +159,9 @@ namespace Better_Work_Tab.UI.Settings
             }
         }
 
-        private static SettingsFilterDefinition BuildSystemFilter(string id, string label, string rootId)
+        private static SettingsFilterDefinition BuildSystemFilter(string id, string rootId)
         {
+            string label = ("BWT_Settings_" + rootId).Translate();
             return new SettingsFilterDefinition
             {
                 Id = id,

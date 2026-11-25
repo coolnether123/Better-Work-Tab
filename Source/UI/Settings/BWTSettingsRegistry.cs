@@ -705,7 +705,7 @@ namespace Better_Work_Tab.UI.Settings
                 .Ordered(1)
                 .AdvancedOnly();
 
-            schema.Root.Define(FeaturesUiElements, SettingType.Header, "Work tab", tooltip: "General Work tab size, spacing, controls, and display options.").Ordered(-42).Accented(new Color(0.8f, 0.8f, 0.6f));
+            schema.Root.Define(FeaturesUiElements, SettingType.Header, "Work tab display", tooltip: "General Work tab size, spacing, controls, and display options.").Ordered(-42).Accented(new Color(0.8f, 0.8f, 0.6f));
 
             schema.Root.Define(FeaturesClicks, SettingType.Header, "Mouse & shortcuts", tooltip: "Mouse and shortcut behavior for the Work tab.").Ordered(-41).Accented(new Color(0.7f, 0.75f, 0.9f));
 

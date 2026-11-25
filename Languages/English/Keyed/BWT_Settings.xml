@@ -419,7 +419,7 @@
     <BWT_Settings_subWorkJobs.autoExpandColumns_Tooltip>Use empty table width for specific-job columns so long labels fit without changing the pawn-name column.</BWT_Settings_subWorkJobs.autoExpandColumns_Tooltip>
     <BWT_Settings_subWorkJobs.evenlyExpandColumns>Use equal expanded widths</BWT_Settings_subWorkJobs.evenlyExpandColumns>
     <BWT_Settings_subWorkJobs.evenlyExpandColumns_Tooltip>Give expanded specific-job columns equal widths. Turning this off widens only columns whose labels need more room.</BWT_Settings_subWorkJobs.evenlyExpandColumns_Tooltip>
-    <BWT_Settings_features.uiElements>Work tab</BWT_Settings_features.uiElements>
+    <BWT_Settings_features.uiElements>Work tab display</BWT_Settings_features.uiElements>
     <BWT_Settings_features.uiElements_Tooltip>General Work tab size, spacing, controls, and display options.</BWT_Settings_features.uiElements_Tooltip>
     <BWT_Settings_features.clicks>Mouse &amp; shortcuts</BWT_Settings_features.clicks>
     <BWT_Settings_features.clicks_Tooltip>Mouse and shortcut behavior for the Work tab.</BWT_Settings_features.clicks_Tooltip>
