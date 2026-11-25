@@ -60,6 +60,8 @@ namespace Better_Work_Tab.Features.Workloads
 
         public GameComponent_BWTWorldSettings(Game game) : base()
         {
+            if (BetterWorkTabMod.RuntimeDisabled) return;
+
             WorkloadPresentationSettingsAdapter.EnsureRegistered();
             WorkloadWorldStates.Attach(game, this);
             Root = WorkTabGameRoots.Attach(
@@ -290,10 +292,26 @@ namespace Better_Work_Tab.Features.Workloads
         public override void FinalizeInit()
         {
             base.FinalizeInit();
-            Root.Lifecycle.FinalizeInit();
+            Root?.Lifecycle.FinalizeInit();
         }
 
         public override void ExposeData()
+        {
+            if (Root != null)
+            {
+                ExposeCompatibleData();
+                return;
+            }
+
+            // Preserve the component verbatim while its required runtime is unavailable.
+            if (Scribe.mode == LoadSaveMode.LoadingVars)
+                _readOnlyWorldXml = ReadOnlyScribeXml.Capture(Scribe.loader?.curXmlParent);
+            else if (Scribe.mode == LoadSaveMode.Saving && _readOnlyWorldXml != null)
+                ReadOnlyScribeXml.WriteContents(_readOnlyWorldXml);
+        }
+
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
+        private void ExposeCompatibleData()
         {
             if (Scribe.mode == LoadSaveMode.LoadingVars)
             {
@@ -437,6 +455,8 @@ namespace Better_Work_Tab.Features.Workloads
 
         public override void GameComponentUpdate()
         {
+            if (Root == null) return;
+
             Root.Maintenance.BeforeGameComponentUpdate();
 
             base.GameComponentUpdate();
@@ -453,7 +473,7 @@ namespace Better_Work_Tab.Features.Workloads
         public override void GameComponentOnGUI()
         {
             base.GameComponentOnGUI();
-            Root.Maintenance.OnGUI();
+            Root?.Maintenance.OnGUI();
         }
 
         private void EnsureCurrentWorklist()

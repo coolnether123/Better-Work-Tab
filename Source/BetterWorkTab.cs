@@ -35,6 +35,7 @@ namespace Better_Work_Tab
         /// Defaults (e.g., enabled features, column order, default ruleset) are set during mod initialization.
         /// </summary>
         public static BetterWorkTabSettings Settings;
+        internal static bool RuntimeDisabled { get; private set; }
 
         public static void DebugLog(string message, DebugFeature feature = DebugFeature.General)
         {
@@ -64,6 +65,7 @@ namespace Better_Work_Tab
         {
             if (!SpineCompatibilityGateway.TryValidateForStartup(out string detail))
             {
+                RuntimeDisabled = true;
                 LongEventHandler.ExecuteWhenFinished(() =>
                 {
                     MainButtonDef work = DefDatabase<MainButtonDef>.GetNamedSilentFail("Work");

@@ -113,8 +113,9 @@ namespace Spine.Api
     public static class SpineApi
     {
         public sealed class RuntimeStub { public SpineApiDescriptor Descriptor; }
+        private sealed class SettingsStub : IModSettingsFacade { }
         public static RuntimeStub Runtime = new RuntimeStub();
-        public static IModSettingsFacade Settings;
+        public static IModSettingsFacade Settings = new SettingsStub();
     }
 }
 namespace Better_Work_Tab.UI.WorkGrid.Contracts { public enum WorkGridRendererMode { Auto, Optimized } }

@@ -83,7 +83,10 @@ namespace Better_Work_Tab.UI.Settings
             "move row", "move column", "rearrange jobs"
         };
 
-        private static SettingsSchema<BetterWorkTabSettings> _schema;
+        // Verse discovers types even when startup rejects an older Spine assembly.
+        private static object _schema;
+        private static SettingsSchema<BetterWorkTabSettings> RegisteredSchema =>
+            (SettingsSchema<BetterWorkTabSettings>)_schema;
         private static SettingsHierarchy _hierarchy;
         private static bool _initialized;
 
@@ -112,7 +115,7 @@ namespace Better_Work_Tab.UI.Settings
             get
             {
                 EnsureInitialized();
-                return _schema.Definitions;
+                return RegisteredSchema.Definitions;
             }
         }
 
@@ -121,7 +124,7 @@ namespace Better_Work_Tab.UI.Settings
             get
             {
                 EnsureInitialized();
-                return _schema;
+                return RegisteredSchema;
             }
         }
 
@@ -140,11 +143,11 @@ namespace Better_Work_Tab.UI.Settings
             FluffyWorkTabGateway.RegisterSettings();
             ChronosPointerSupport.RegisterSettings();
             RegisterAllSettings();
-            _hierarchy = new SettingsHierarchy(_schema.Definitions);
+            _hierarchy = new SettingsHierarchy(RegisteredSchema.Definitions);
             _initialized = true;
             try
             {
-                BWTSettingsAdaptiveSearchAliases.Initialize(_schema.Definitions);
+                BWTSettingsAdaptiveSearchAliases.Initialize(RegisteredSchema.Definitions);
                 SettingsConsistencyValidator.ValidateAtStartup();
             }
             catch
@@ -432,18 +435,18 @@ namespace Better_Work_Tab.UI.Settings
         /// </summary>
         private static void RegisterAllSettings()
         {
-            _schema = new SettingsSchema<BetterWorkTabSettings>();
-            SettingsSchema<BetterWorkTabSettings> schema = _schema;
+            var schema = new SettingsSchema<BetterWorkTabSettings>();
+            _schema = schema;
 
-            RegisterHiddenPreference(_schema.Root, "compat.settingsViewMode", settings => settings.settingsViewMode, SettingType.Enum, DefaultSettings.settingsViewMode);
-            RegisterHiddenPreference(_schema.Root, "compat.persistColumnWidths", settings => settings.persistColumnWidths, SettingType.Bool, DefaultSettings.persistColumnWidths);
-            RegisterHiddenPreference(_schema.Root, "compat.Color_IncapableBecauseOfCapacities", settings => settings.Color_IncapableBecauseOfCapacities, SettingType.Color, DefaultSettings.Color_IncapableBecauseOfCapacities);
-            RegisterHiddenPreference(_schema.Root, "compat.Color_HeaderText", settings => settings.Color_HeaderText, SettingType.Color, DefaultSettings.Color_HeaderText);
-            RegisterHiddenPreference(_schema.Root, "compat.Color_DividerText", settings => settings.Color_DividerText, SettingType.Color, DefaultSettings.Color_DividerText);
-            RegisterHiddenPreference(_schema.Root, "compat.Color_Borders", settings => settings.Color_Borders, SettingType.Color, DefaultSettings.Color_Borders);
-            RegisterHiddenPreference(_schema.Root, "compat.enableExtendedPriorities", settings => settings.enableExtendedPriorities, SettingType.Bool, DefaultSettings.enableExtendedPriorities);
-            RegisterHiddenPreference(_schema.Root, "compat.delegateToExternalPriorityMods", settings => settings.delegateToExternalPriorityMods, SettingType.Bool, DefaultSettings.delegateToExternalPriorityMods);
-            RegisterHiddenPreference(_schema.Root, "compat.selectedPriorityProviderId", settings => settings.selectedPriorityProviderId, SettingType.Custom, DefaultSettings.selectedPriorityProviderId);
+            RegisterHiddenPreference(schema.Root, "compat.settingsViewMode", settings => settings.settingsViewMode, SettingType.Enum, DefaultSettings.settingsViewMode);
+            RegisterHiddenPreference(schema.Root, "compat.persistColumnWidths", settings => settings.persistColumnWidths, SettingType.Bool, DefaultSettings.persistColumnWidths);
+            RegisterHiddenPreference(schema.Root, "compat.Color_IncapableBecauseOfCapacities", settings => settings.Color_IncapableBecauseOfCapacities, SettingType.Color, DefaultSettings.Color_IncapableBecauseOfCapacities);
+            RegisterHiddenPreference(schema.Root, "compat.Color_HeaderText", settings => settings.Color_HeaderText, SettingType.Color, DefaultSettings.Color_HeaderText);
+            RegisterHiddenPreference(schema.Root, "compat.Color_DividerText", settings => settings.Color_DividerText, SettingType.Color, DefaultSettings.Color_DividerText);
+            RegisterHiddenPreference(schema.Root, "compat.Color_Borders", settings => settings.Color_Borders, SettingType.Color, DefaultSettings.Color_Borders);
+            RegisterHiddenPreference(schema.Root, "compat.enableExtendedPriorities", settings => settings.enableExtendedPriorities, SettingType.Bool, DefaultSettings.enableExtendedPriorities);
+            RegisterHiddenPreference(schema.Root, "compat.delegateToExternalPriorityMods", settings => settings.delegateToExternalPriorityMods, SettingType.Bool, DefaultSettings.delegateToExternalPriorityMods);
+            RegisterHiddenPreference(schema.Root, "compat.selectedPriorityProviderId", settings => settings.selectedPriorityProviderId, SettingType.Custom, DefaultSettings.selectedPriorityProviderId);
 
             schema.Root.Toggle(FeaturesOverlay, settings => settings.enableSkillOverlayFeature, "Skill display", tooltip: "Show skill levels and best-pawn indicators in the Work tab. The options below control when each indicator appears.")
                 .DefaultTo(DefaultSettings.enableSkillOverlayFeature)
@@ -709,7 +712,7 @@ namespace Better_Work_Tab.UI.Settings
 
             schema.Root.Define(FeaturesClicks, SettingType.Header, "Mouse & shortcuts", tooltip: "Mouse and shortcut behavior for the Work tab.").Ordered(-41).Accented(new Color(0.7f, 0.75f, 0.9f));
 
-            RegisterModCompatibilitySettings(_schema.Root);
+            RegisterModCompatibilitySettings(schema.Root);
 
             schema.Root.Under(FeaturesUiElements)
                 .Define(PriorityHeader, SettingType.Header, "Priority range", tooltip: "Controls which mod owns the manual priority range.")

@@ -21,12 +21,15 @@ namespace Better_Work_Tab.ModSupport
             };
             // The drawer resolves the reason before measuring or drawing its action.
             // Keep translation in that presentation step, after settings deserialization.
+            // Keep the closure loadable while an incompatible Spine assembly is present.
+            object actionSettings = suppression;
             suppression.Reason = _ =>
             {
                 if (!string.IsNullOrEmpty(workshopUrl))
                 {
-                    suppression.ExternalActionLabel = "BWT_Settings_OptionalMod_OpenWorkshop".Translate();
-                    suppression.ExternalActionTooltip = "BWT_Settings_OptionalMod_WorkshopTooltip".Translate(modName);
+                    var action = (SettingSuppression)actionSettings;
+                    action.ExternalActionLabel = "BWT_Settings_OptionalMod_OpenWorkshop".Translate();
+                    action.ExternalActionTooltip = "BWT_Settings_OptionalMod_WorkshopTooltip".Translate(modName);
                 }
 
                 return "BWT_Settings_OptionalMod_Required".Translate(modName);
