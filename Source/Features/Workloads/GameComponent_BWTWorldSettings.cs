@@ -25,6 +25,11 @@ using Verse;
 
 namespace Better_Work_Tab.Features.Workloads
 {
+    internal static class WorkTabWorldSaveIdentity
+    {
+        internal static string ComponentClassName => typeof(GameComponent_BWTWorldSettings).FullName;
+    }
+
     public class GameComponent_BWTWorldSettings : GameComponent, IWorkloadWorldState
     {
         public List<Worklist> SavedWorklists = new List<Worklist>();

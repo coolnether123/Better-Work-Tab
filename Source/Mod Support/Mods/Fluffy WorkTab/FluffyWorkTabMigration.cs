@@ -10,6 +10,7 @@ using Better_Work_Tab.Features;
 using Better_Work_Tab.Features.RaisedPriorityMaximum;
 using Better_Work_Tab.Features.TimePriority;
 using Better_Work_Tab.Features.WorkGiverReassignments;
+using Better_Work_Tab.Features.Workloads;
 using Better_Work_Tab.Foundation.GameState;
 using Better_Work_Tab.ModSupport;
 using Better_Work_Tab.UI.WorkGiverReassignments;
@@ -81,10 +82,13 @@ namespace Better_Work_Tab.ModSupport.Mods.FluffyWorkTab
             SavedFluffyState savedState = needsSavedState
                 ? ReadSavedFluffyState(saveName)
                 : new SavedFluffyState(default, null);
-            int importedEntryCount = 0;
-            if (migration.ExternalPriorityVersion < MigrationVersion)
+            bool choseFluffy = FluffyWorkTabGateway.PriorityDataAuthorityRequestsFluffy;
+            if (migration.ExternalPriorityVersion < MigrationVersion &&
+                (choseFluffy || savedState.CanMigrateWithoutSourceChoice))
             {
-                List<ExternalPawnWorkGiverPriorityRecord> records = ReadLiveFluffyPriorities();
+                List<ExternalPawnWorkGiverPriorityRecord> records = choseFluffy
+                    ? ReadLiveFluffyPriorities()
+                    : savedState.PriorityRecords;
                 if (records.Count == 0)
                 {
                     records = savedState.PriorityRecords;
@@ -94,7 +98,7 @@ namespace Better_Work_Tab.ModSupport.Mods.FluffyWorkTab
                 {
                     root.State.Reassignments?.EnsureData();
                     if (ExternalWorkTabPriorityImportService.TryImport(
-                            root, records, out importedEntryCount))
+                            root, records, out int importedEntryCount))
                     {
                         migration.ExternalPriorityVersion = MigrationVersion;
                         if (importedEntryCount > 0)
@@ -288,7 +292,12 @@ namespace Better_Work_Tab.ModSupport.Mods.FluffyWorkTab
                     }
                 }
 
-                return new SavedFluffyState(evidence, records);
+                bool hasBwtState = document.SelectSingleNode(
+                        "//components/li[@Class='" + WorkTabWorldSaveIdentity.ComponentClassName + "']") != null ||
+                    document.SelectNodes("//meta/modIds/li").Cast<XmlNode>().Any(node =>
+                        string.Equals(node.InnerText.Trim(), "coolnether123.betterworktab", StringComparison.OrdinalIgnoreCase));
+                return new SavedFluffyState(evidence, records,
+                    canMigrateWithoutSourceChoice: records.Count > 0 && !hasBwtState);
             }
             catch (Exception ex)
             {
@@ -301,14 +310,17 @@ namespace Better_Work_Tab.ModSupport.Mods.FluffyWorkTab
         {
             internal SavedFluffyState(
                 FluffyWorkTabSaveEvidence evidence,
-                List<ExternalPawnWorkGiverPriorityRecord> priorityRecords)
+                List<ExternalPawnWorkGiverPriorityRecord> priorityRecords,
+                bool canMigrateWithoutSourceChoice = false)
             {
                 Evidence = evidence;
                 PriorityRecords = priorityRecords ?? new List<ExternalPawnWorkGiverPriorityRecord>();
+                CanMigrateWithoutSourceChoice = canMigrateWithoutSourceChoice;
             }
 
             internal FluffyWorkTabSaveEvidence Evidence { get; }
             internal List<ExternalPawnWorkGiverPriorityRecord> PriorityRecords { get; }
+            internal bool CanMigrateWithoutSourceChoice { get; }
         }
 
         private static int[] ReadPriorityArray(object workPriority)

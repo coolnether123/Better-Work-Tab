@@ -128,6 +128,7 @@ namespace Better_Work_Tab.ModSupport.Mods.FluffyWorkTab
                     SettingIDs.FluffyStyleScheduleAssigner,
                     SettingIDs.CompatFluffyWorkTabOwnership,
                     SettingIDs.CompatFluffyWorkTabOwner,
+                    SettingIDs.CompatFluffyWorkTabPriorityAuthority,
                     SettingIDs.CompatExternalWorkTabColumns,
                     SettingIDs.SubWorkDrilldownStyle,
                     SettingIDs.UiTimePrioritySchedules,
