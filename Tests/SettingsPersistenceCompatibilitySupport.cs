@@ -333,6 +333,8 @@ public static class SettingsPersistenceCompatibilityContract
             Require(new BetterWorkTabSettings().ReadOnly(xml), "Unknown attribute admitted");
         });
         Case("Spine accepts complete capability set", () => Gateway(SpineCompatibilityPolicy.RequiredCapabilities, true));
+        Case("Spine rejects older version even if capabilities are advertised", () =>
+            Gateway(SpineCompatibilityPolicy.RequiredCapabilities, false, new SemanticVersion(1, 0, 1)));
         foreach (SpineCapability capability in Enum.GetValues(typeof(SpineCapability)))
         {
             if (capability == SpineCapability.None || (SpineCompatibilityPolicy.RequiredCapabilities & capability) == 0) continue;
@@ -341,12 +343,12 @@ public static class SettingsPersistenceCompatibilityContract
         Console.WriteLine("Settings persistence compatibility: " + passed + " passed, " + failed + " failed; public 1.0.5 keys=" + HistoricalKeys.Length);
         if (failed != 0) throw new Exception("Settings persistence compatibility regressions: " + failed);
     }
-    private static void Gateway(SpineCapability capabilities, bool compatible)
+    private static void Gateway(SpineCapability capabilities, bool compatible, SemanticVersion? version = null)
     {
         typeof(SpineCompatibilityGateway).GetField("initialized", BindingFlags.Static | BindingFlags.NonPublic).SetValue(null, false);
-        SpineApi.Runtime.Descriptor = new SpineApiDescriptor("Spine", new SemanticVersion(1, 1, 0), capabilities);
+        SpineApi.Runtime.Descriptor = new SpineApiDescriptor("Spine", version ?? new SemanticVersion(1, 1, 0), capabilities);
         bool admitted = true;
-        try { var settings = SpineCompatibilityGateway.Settings; }
+        try { SpineCompatibilityGateway.ValidateForStartup(); var settings = SpineCompatibilityGateway.Settings; }
         catch (NotSupportedException) { admitted = false; }
         Require(admitted == compatible, "External gateway admission mismatch for " + capabilities);
     }

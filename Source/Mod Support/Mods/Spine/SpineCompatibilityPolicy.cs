@@ -102,6 +102,16 @@ namespace Better_Work_Tab.ModSupport.Mods.Spine
                     "Using BWT's embedded Spine runtime.");
             }
 
+            if (descriptor.Version < requirement.MinimumVersion)
+            {
+                return new SpineCompatibilityDecision(
+                    SpineProviderKind.Standalone,
+                    false,
+                    SpineCapability.None,
+                    requirement.ConsumerId + " requires SpineLib " + requirement.MinimumVersion +
+                    " or newer. Loaded Spine API version " + descriptor.Version + ".");
+            }
+
             SpineCapability missing = requirement.RequiredCapabilities &
                 ~descriptor.Capabilities;
             SpinePublicSurface missingSurface = RequiredPublicSurface & ~publicSurface;

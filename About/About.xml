@@ -45,6 +45,7 @@ You can toggle features in settings.
 - Optional Fluffy-style layout with right-expanding specific jobs. It uses installed Fluffy icons for top controls. Without Fluffy, you can enable BWT's text substitutes, which are off by default
 
 <b>Compatibility</b>
+- Requires SpineLib 1.1.0 or later when standalone SpineLib is active. BWT includes its own Spine runtime for use without SpineLib.
 - Compatible with most work-type mods
 - [FSF] Complex Jobs column ordering is supported
 - Vanilla Skills Expanded passion types are supported in rule conditions when the mod is active

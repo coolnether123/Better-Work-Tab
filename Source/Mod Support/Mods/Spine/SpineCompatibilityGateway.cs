@@ -106,7 +106,18 @@ namespace Better_Work_Tab.ModSupport.Mods.Spine
             return MatchSettingsClick(new UnityEngine.Event(evt) { type = UnityEngine.EventType.MouseDown });
         }
 
-        internal static void Initialize()
+        internal static void ValidateForStartup()
+        {
+            EnsureInitialized();
+            // An incompatible external payload can fail inside Verse's settings reader.
+            // Check before Verse can substitute a fresh, writable settings object.
+            if (decision.Provider == SpineProviderKind.Standalone && !decision.IsCompatible)
+            {
+                throw new NotSupportedException(decision.Detail);
+            }
+        }
+
+        private static void Initialize()
         {
             if (initialized)
             {
@@ -131,7 +142,13 @@ namespace Better_Work_Tab.ModSupport.Mods.Spine
                 standaloneAssemblyBound,
                 descriptor,
                 requirement);
+        }
 
+        internal static void ReportStartup()
+        {
+            EnsureInitialized();
+            var apiAssembly = typeof(SpineApi).Assembly;
+            SpineApiDescriptor descriptor = SpineApi.Runtime.Descriptor;
             string message = "[Better Work Tab][Spine] " + decision.Detail +
                 " Provider=" + decision.Provider +
                 ", API assembly=" + apiAssembly.GetName().Name +

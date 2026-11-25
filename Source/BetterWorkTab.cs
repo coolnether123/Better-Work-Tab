@@ -59,6 +59,8 @@ namespace Better_Work_Tab
         /// <param name="content">The mod's content pack, providing access to assets like textures and defs.</param>
         public BetterWorkTabMod(ModContentPack content) : base(content)
         {
+            SpineCompatibilityGateway.ValidateForStartup();
+
             BetterWorkTabSettings settings = null;
             bool migratedSettings = false;
             BWT20SettingsMigration.BeginStartupSettingsLoad();
@@ -81,7 +83,7 @@ namespace Better_Work_Tab
 
             Settings.NormalizePrioritySettings();
             Dialog_ColourPicker.ConfigureDebugLogger(message => DebugLog(message, DebugFeature.Layout));
-            SpineCompatibilityGateway.Initialize();
+            SpineCompatibilityGateway.ReportStartup();
             CompatibilityDiagnostics.ReportStartup(content);
 
             try
