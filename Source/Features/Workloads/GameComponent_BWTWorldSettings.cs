@@ -44,6 +44,7 @@ namespace Better_Work_Tab.Features.Workloads
         public Dictionary<string, string> CustomWorkTypeLabels = new Dictionary<string, string>(System.StringComparer.Ordinal);
         public Dictionary<string, string> CustomWorkGiverLabels = new Dictionary<string, string>(System.StringComparer.Ordinal);
         public int BWTWorldSchemaVersion = BWT20UpgradePolicy.CurrentWorldSchemaVersion;
+        private bool _hasLegacyWorkloadEvidence;
         public int ExternalWorkTabPriorityMigrationVersion;
         public int FluffyWorkTabCompatibilityPromptVersion;
         internal BWTWorldSchemaState WorldSchemaState => Root.WorldSchema.Classification;
@@ -344,6 +345,7 @@ namespace Better_Work_Tab.Features.Workloads
             }
 
             Scribe_Values.Look(ref BWTWorldSchemaVersion, "bwtWorldSchemaVersion", 0);
+            Scribe_Values.Look(ref _hasLegacyWorkloadEvidence, "hasLegacyWorkloadEvidence", false);
             if (Scribe.mode == LoadSaveMode.LoadingVars && _worldSchemaMarkerMalformed)
             {
                 // Scribe's numeric loader may fall back to zero for malformed XML. Preserve a
@@ -391,6 +393,14 @@ namespace Better_Work_Tab.Features.Workloads
 
             if (Scribe.mode == LoadSaveMode.PostLoadInit)
             {
+                // Capture the loaded lists before the lifecycle can synthesize a default list.
+                if (BWT20UpgradePolicy.ClassifyWorldSchema(BWTWorldSchemaVersion) ==
+                    BWTWorldSchemaState.KnownOld &&
+                    (CurrentWorklist != null || SavedWorklists?.Any(list => list != null) == true))
+                {
+                    _hasLegacyWorkloadEvidence = true;
+                }
+
                 Root.Lifecycle.CompletePostLoad(_loadedCurrentWorklistName);
             }
         }
@@ -606,6 +616,8 @@ namespace Better_Work_Tab.Features.Workloads
         }
 
         IReadOnlyList<Worklist> IWorkloadWorldState.SavedWorklists => SavedWorklists;
+        bool IWorkloadWorldState.HasLegacyWorkloadEvidence =>
+            !IsWorldSchemaReadOnly && _hasLegacyWorkloadEvidence;
         Worklist IWorkloadWorldState.CurrentWorklist => CurrentWorklist;
         WorkloadV2PersistenceEnvelope IWorkloadWorldState.EnsureV2Persistence() =>
             EnsureWorkloadV2Persistence();

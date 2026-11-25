@@ -14,6 +14,7 @@ namespace Better_Work_Tab
         internal bool useRuleBuilder2;
         internal bool enableTimePrioritySchedules;
         internal bool useLegacyWorkloads;
+        internal bool workloadBackendChoiceMade;
         internal bool enableColumnGrouping;
         internal bool enableScrollWheelPriority;
         internal UnityEngine.Color Color_FloatMenuHighlight;

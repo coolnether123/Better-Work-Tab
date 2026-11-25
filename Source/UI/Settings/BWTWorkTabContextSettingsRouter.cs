@@ -914,6 +914,7 @@ namespace Better_Work_Tab.UI.Settings
         [ThreadStatic]
         private static int _authorizedGlobalSettingsWriteDepth;
         private static Func<bool, bool, string> _presentationModeTransition;
+        private static Func<BetterWorkTabSettings, bool> _resolveLegacyMode;
 
         /// <summary>
         /// Registers the optional preview boundary used by the settings drawer.
@@ -1218,10 +1219,15 @@ namespace Better_Work_Tab.UI.Settings
         }
 
         internal static void RegisterPresentationModeTransition(
-            Func<bool, bool, string> transition)
+            Func<bool, bool, string> transition,
+            Func<BetterWorkTabSettings, bool> resolveLegacyMode)
         {
             _presentationModeTransition = transition;
+            _resolveLegacyMode = resolveLegacyMode;
         }
+
+        internal static bool ResolveLegacyMode(BetterWorkTabSettings settings) =>
+            _resolveLegacyMode?.Invoke(settings) ?? settings.useLegacyWorkloads;
 
         internal static bool TryTransitionMode(
             bool useLegacy,
@@ -1250,6 +1256,7 @@ namespace Better_Work_Tab.UI.Settings
                 else
                 {
                     settings.useLegacyWorkloads = useLegacy;
+                    settings.workloadBackendChoiceMade = true;
                     if (persist)
                     {
                         settings.Write();

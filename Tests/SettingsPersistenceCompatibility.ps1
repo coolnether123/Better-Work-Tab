@@ -54,7 +54,7 @@ $support = Get-Content -Raw -LiteralPath (Join-Path $PSScriptRoot 'SettingsPersi
 $selected = 'enableColumnGrouping','enableScrollWheelPriority','showExternalWorkTabColumns',
     'enableExtendedPriorities','delegateToExternalPriorityMods','selectedPriorityProviderId',
     'settingsSchemaVersion','enableSubWorkDrilldown','enableFluffyStyleFeatures','useRuleBuilder2',
-    'enableTimePrioritySchedules','useLegacyWorkloads','showGeneralTutorial','tutorialWelcomeCompleted',
+    'enableTimePrioritySchedules','useLegacyWorkloads','workloadBackendChoiceMade','showGeneralTutorial','tutorialWelcomeCompleted',
     'activeTutorialLessonId','tutorialLessonPhase','tutorialFlowVersion','v2UpgradePromptPending',
     'priorityMode','Color_FloatMenuHighlight','workGridRendererMode'
 $defaults = @()
@@ -85,6 +85,7 @@ $support = $support.Replace('HISTORICAL_KEYS', ('"' + ($historicalKeys -join '",
 $world = Read-Source 'Source/Features/Workloads/GameComponent_BWTWorldSettings.cs'
 $workloadMode = Read-Source 'Source/Features/Workloads/V2/Runtime/WorkloadModeService.cs'
 $modeSelector = [regex]::Match($workloadMode, '(?s)internal static WorkloadBackendMode CurrentMode =>.*?;').Value
+$modeSelector += [regex]::Match($workloadMode, '(?s)internal static WorkloadBackendMode Resolve\(.*?;').Value
 if (-not $modeSelector) { throw 'Missing workload backend selector.' }
 $support = $support.Replace('WORKLOAD_MODE_SELECTOR', $modeSelector)
 $worldSupport = Get-Content -Raw -LiteralPath (Join-Path $PSScriptRoot 'WorldPersistenceCompatibilitySupport.cs')

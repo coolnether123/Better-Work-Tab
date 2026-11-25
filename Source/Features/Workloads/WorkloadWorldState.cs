@@ -14,6 +14,7 @@ namespace Better_Work_Tab.Features.Workloads
     internal interface IWorkloadWorldState
     {
         IReadOnlyList<Worklist> SavedWorklists { get; }
+        bool HasLegacyWorkloadEvidence { get; }
         Worklist CurrentWorklist { get; }
         void SelectWorklist(Worklist worklist);
         void CreateWorklist(string label);

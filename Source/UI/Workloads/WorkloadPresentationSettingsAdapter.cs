@@ -29,7 +29,8 @@ namespace Better_Work_Tab.UI.Workloads
                 TryGetScalarKind,
                 () => BWTWorkloadSettingsOwnershipPolicy.NotifyGlobalSettingsChanged());
             BWTWorkloadSettingsOwnershipPolicy.RegisterPresentationModeTransition(
-                TryTransitionMode);
+                TryTransitionMode,
+                settings => WorkloadModeService.Resolve(settings) == WorkloadBackendMode.Legacy);
         }
 
         private static string TryTransitionMode(bool useLegacy, bool persist)

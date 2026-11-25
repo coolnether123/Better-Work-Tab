@@ -4,8 +4,12 @@ namespace Better_Work_Tab.Features.Workloads.V2.Runtime
 {
     internal static class WorkloadModeService
     {
-        internal static WorkloadBackendMode CurrentMode =>
-            BetterWorkTabMod.Settings?.useLegacyWorkloads == true
+        internal static WorkloadBackendMode CurrentMode => Resolve(BetterWorkTabMod.Settings);
+
+        internal static WorkloadBackendMode Resolve(BetterWorkTabSettings settings) =>
+            settings?.useLegacyWorkloads == true ||
+            (settings?.workloadBackendChoiceMade != true &&
+             WorkloadWorldStates.Current?.HasLegacyWorkloadEvidence == true)
                 ? WorkloadBackendMode.Legacy
                 : WorkloadBackendMode.Modern;
 
@@ -24,17 +28,21 @@ namespace Better_Work_Tab.Features.Workloads.V2.Runtime
                 return WorkloadOperationResult.Fail(
                     WorkloadDiagnosticCode.NoSettings);
 
-            if (CurrentMode == targetMode) return WorkloadOperationResult.Ok();
+            bool modeChanged = CurrentMode != targetMode;
+            if (!modeChanged && settings.workloadBackendChoiceMade)
+                return WorkloadOperationResult.Ok();
 
             IWorkloadWorldState component = WorkloadWorldStates.For(Current.Game);
             Workload2Backend backend = Workload2Backend.MultiplayerBackend;
-            if (backend?.WorldState == component && backend.IsPreviewSessionActive)
+            if (modeChanged && backend != null && backend.WorldState == component &&
+                backend.IsPreviewSessionActive)
             {
                 return WorkloadOperationResult.Fail(
                     WorkloadDiagnosticCode.BlockedModeTransition);
             }
 
             settings.useLegacyWorkloads = targetMode == WorkloadBackendMode.Legacy;
+            settings.workloadBackendChoiceMade = true;
             if (persistSettings)
             {
                 settings.Write();

@@ -193,6 +193,7 @@ namespace Better_Work_Tab.UI.Settings
             bool workloadModeChanged = false;
             bool settingsWriteSucceeded = false;
             bool previousLegacyMode = false;
+            bool previousWorkloadBackendChoice = false;
             try
             {
                 File.WriteAllBytes(path, Convert.FromBase64String(encodedData));
@@ -224,6 +225,7 @@ namespace Better_Work_Tab.UI.Settings
                 }
 
                 previousLegacyMode = destination.useLegacyWorkloads;
+                previousWorkloadBackendChoice = destination.workloadBackendChoiceMade;
                 var previousPreferenceValues = new Dictionary<string, object>();
                 foreach (SettingDefinition definition in BWTSettingsRegistry.Definitions)
                 {
@@ -245,10 +247,11 @@ namespace Better_Work_Tab.UI.Settings
                     previousPreferenceValues.Add(definition.FieldName, field.GetValue(destination));
                 }
 
-                if (data.Settings.useLegacyWorkloads != destination.useLegacyWorkloads)
+                bool importedLegacyMode = BWTWorkloadSettingsOwnershipPolicy.ResolveLegacyMode(data.Settings);
+                if (importedLegacyMode != BWTWorkloadSettingsOwnershipPolicy.ResolveLegacyMode(destination))
                 {
                     if (!BWTWorkloadSettingsOwnershipPolicy.TryTransitionMode(
-                            data.Settings.useLegacyWorkloads,
+                            importedLegacyMode,
                             persist: false,
                             out string transitionReason))
                     {
@@ -318,6 +321,7 @@ namespace Better_Work_Tab.UI.Settings
                 if (workloadModeChanged && !settingsWriteSucceeded)
                 {
                     destination.useLegacyWorkloads = previousLegacyMode;
+                    destination.workloadBackendChoiceMade = previousWorkloadBackendChoice;
                 }
 
                 report = "The settings export could not be imported: " + ex.Message;

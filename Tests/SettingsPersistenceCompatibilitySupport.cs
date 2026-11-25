@@ -147,6 +147,11 @@ namespace Better_Work_Tab
 namespace Better_Work_Tab.Features.Workloads.V2.Runtime
 {
     internal enum WorkloadBackendMode { Legacy, Modern }
+    internal sealed class WorkloadWorldStates
+    {
+        internal static WorkloadWorldStates Current => null;
+        internal bool HasLegacyWorkloadEvidence => false;
+    }
     internal static class WorkloadModeService { WORKLOAD_MODE_SELECTOR }
 }
 namespace Better_Work_Tab.UI.Settings
