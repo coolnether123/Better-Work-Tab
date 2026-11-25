@@ -254,6 +254,12 @@ namespace Better_Work_Tab.Features.RaisedPriorityMaximum
 
             workSettings.SetPriority(workType, clampedPriority);
             PriorityRangePolicy.InvalidateCache();
+            if (!TryGetRawStoredPriority(workSettings, workType, out int storedPriority) ||
+                storedPriority != clampedPriority)
+            {
+                return PriorityMutationOutcome.Rejected;
+            }
+
             if (IsBwtMutationAuthorityCurrent(authorityRevision))
             {
                 ExternalPriorityMirror.NotifyWorkTypeChanged(pawn, workType);
@@ -300,7 +306,7 @@ namespace Better_Work_Tab.Features.RaisedPriorityMaximum
                 return false;
             }
 
-            int clamped = PriorityAuthorityBroker.ClampPriorityForRequest(priority);
+            int clamped = PriorityAuthorityBroker.ClampStoredPriorityForRuntime(priority);
             if (clamped != 0 && pawn != null && pawn.WorkTypeIsDisabled(workType))
             {
                 return false;

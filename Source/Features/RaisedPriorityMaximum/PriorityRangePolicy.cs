@@ -15,17 +15,21 @@ namespace Better_Work_Tab.Features.RaisedPriorityMaximum
 
         internal static int GetEffectiveMaxPriority()
         {
-            return PriorityProviderSelector.GetSnapshot().MaxPriority;
+            return BwtRaisedPriorityFeatureInstaller.IsFeatureActive
+                ? PriorityProviderSelector.GetSnapshot().MaxPriority
+                : PriorityConstants.VanillaMax;
         }
 
         internal static int GetRequestableMaxPriority()
         {
-            return PriorityProviderSelector.GetSnapshot().MaxPriority;
+            return GetEffectiveMaxPriority();
         }
 
         internal static int GetDefaultEnabledPriority()
         {
-            return PriorityProviderSelector.GetSnapshot().DefaultEnabledPriority;
+            return BwtRaisedPriorityFeatureInstaller.IsFeatureActive
+                ? PriorityProviderSelector.GetSnapshot().DefaultEnabledPriority
+                : PriorityConstants.VanillaDefaultEnabled;
         }
 
         internal static int GetBetterWorkTabConfiguredMaxPriority()
@@ -61,7 +65,9 @@ namespace Better_Work_Tab.Features.RaisedPriorityMaximum
             return Clamp(
                 priority,
                 PriorityConstants.Disabled,
-                PriorityProviderSelector.GetRuntimePriorityMaximum(priority));
+                BwtRaisedPriorityFeatureInstaller.IsFeatureActive
+                    ? PriorityProviderSelector.GetRuntimePriorityMaximum(priority)
+                    : PriorityConstants.VanillaMax);
         }
 
         internal static int ClampStoredPriorityForRuntime(int priority)
@@ -69,13 +75,15 @@ namespace Better_Work_Tab.Features.RaisedPriorityMaximum
             return Clamp(
                 priority,
                 PriorityConstants.Disabled,
-                PriorityProviderSelector.GetRuntimePriorityMaximum(priority));
+                BwtRaisedPriorityFeatureInstaller.IsFeatureActive
+                    ? PriorityProviderSelector.GetRuntimePriorityMaximum(priority)
+                    : PriorityConstants.ExtendedHardMax);
         }
 
         internal static int GetDefaultManualPriorityForDisabledWork()
         {
             BetterWorkTabSettings settings = BetterWorkTabMod.Settings;
-            int effectiveMaxPriority = PriorityProviderSelector.GetSnapshot().MaxPriority;
+            int effectiveMaxPriority = GetEffectiveMaxPriority();
             if (settings != null &&
                 settings.autoDisabledPriorityMode == BetterWorkTabSettings.AutoDisabledPriorityMode.FixedPriority)
             {
@@ -89,9 +97,7 @@ namespace Better_Work_Tab.Features.RaisedPriorityMaximum
 
         internal static int GetPriorityAfterClick(int currentPriority, int delta)
         {
-            PriorityProviderSnapshot currentSnapshot =
-                PriorityProviderSelector.GetSnapshotForPriority(currentPriority);
-            int currentMax = currentSnapshot.MaxPriority;
+            int currentMax = GetEditableMaximum(currentPriority);
             int normalized = Clamp(currentPriority, PriorityConstants.Disabled, currentMax);
 
             if (normalized == PriorityConstants.Disabled)
@@ -122,9 +128,7 @@ namespace Better_Work_Tab.Features.RaisedPriorityMaximum
 
         internal static int GetNextManualPriority(int currentPriority, int direction)
         {
-            PriorityProviderSnapshot snapshot =
-                PriorityProviderSelector.GetSnapshotForPriority(currentPriority);
-            int maxPriority = snapshot.MaxPriority;
+            int maxPriority = GetEditableMaximum(currentPriority);
             int normalized = Clamp(currentPriority, PriorityConstants.Disabled, maxPriority);
 
             if (direction > 0)
@@ -153,6 +157,13 @@ namespace Better_Work_Tab.Features.RaisedPriorityMaximum
             }
 
             return normalized;
+        }
+
+        private static int GetEditableMaximum(int currentPriority)
+        {
+            return BwtRaisedPriorityFeatureInstaller.IsFeatureActive
+                ? PriorityProviderSelector.GetSnapshotForPriority(currentPriority).MaxPriority
+                : PriorityConstants.VanillaMax;
         }
 
         internal static bool AutoProviderSelectionEnabled()
