@@ -160,6 +160,11 @@ namespace Better_Work_Tab.Features.Workloads
             public bool IsLocalProfileLoaded =>
                 BWTLocalProfileStore.IsLoadedForCurrentSession;
 
+            public void ResetTemporaryWorkTabOwner()
+            {
+                FluffyWorkTabCoexistence.ResetTutorialOwnerForGame();
+            }
+
             public void LoadOrCreateLocalProfile()
             {
                 BWTLocalProfileStore.LoadOrCreateForCurrentSession();

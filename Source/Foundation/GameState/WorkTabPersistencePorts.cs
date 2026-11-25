@@ -55,6 +55,7 @@ namespace Better_Work_Tab.Foundation.GameState
     {
         bool MultiplayerActive { get; }
         bool IsLocalProfileLoaded { get; }
+        void ResetTemporaryWorkTabOwner();
         void LoadOrCreateLocalProfile();
         void LoadLocalUiStateIntoRuntime();
         void EnsurePersistenceBoundary();

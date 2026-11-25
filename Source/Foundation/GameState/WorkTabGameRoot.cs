@@ -241,6 +241,7 @@ namespace Better_Work_Tab.Foundation.GameState
 
         internal void FinalizeInit()
         {
+            _port.ResetTemporaryWorkTabOwner();
             TimePriorityScheduleEditor.ResetForGameTransition();
 
             if (_port.MultiplayerActive)
@@ -419,6 +420,7 @@ namespace Better_Work_Tab.Foundation.GameState
         public void RefreshPersistenceDiagnostics() { }
         public void EnsureCurrentWorklist() { }
         public void MigrateLegacyReassignmentData() { }
+        public void ResetTemporaryWorkTabOwner() { }
         public void MigrateFluffyPriorityData() { }
         public void ReconcilePostLoad(string currentWorklistName) { }
     }

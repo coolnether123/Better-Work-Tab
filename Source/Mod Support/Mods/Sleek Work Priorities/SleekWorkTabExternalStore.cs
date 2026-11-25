@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using Better_Work_Tab.API;
 using Better_Work_Tab.ModSupport;
 using Better_Work_Tab.Features.TimePriority;
+using Better_Work_Tab.ModSupport.Mods.FluffyWorkTab;
 using RimWorld;
 using Verse;
 
@@ -22,8 +23,11 @@ namespace Better_Work_Tab.ModSupport.Mods.SleekWorkPriorities
         public bool IsMirroringSuspended => false;
         public bool MirrorsTimePrioritySchedules => false;
 
+        private bool HasConfiguredAuthority => IsAvailable &&
+            FluffyWorkTabCoexistence.ConfiguredOwner == WorkTabOwnerPreference.SleekWorkPriorities;
+
         public ExternalWorkTabPriorityAuthority PriorityAuthority =>
-            IsAvailable && SleekWorkTabGateway.SleekOwnsWorkTab
+            HasConfiguredAuthority
                 ? ExternalWorkTabPriorityAuthority.ExternalStore
                 : ExternalWorkTabPriorityAuthority.NoOpinion;
 
@@ -79,7 +83,7 @@ namespace Better_Work_Tab.ModSupport.Mods.SleekWorkPriorities
             out int priority)
         {
             priority = 0;
-            if (!SleekWorkTabGateway.SleekOwnsWorkTab)
+            if (!HasConfiguredAuthority)
             {
                 return false;
             }
@@ -95,7 +99,7 @@ namespace Better_Work_Tab.ModSupport.Mods.SleekWorkPriorities
             out int priority)
         {
             priority = 0;
-            if (!SleekWorkTabGateway.SleekOwnsWorkTab || pawn?.workSettings == null || workGiver == null)
+            if (!HasConfiguredAuthority || pawn?.workSettings == null || workGiver == null)
             {
                 return false;
             }

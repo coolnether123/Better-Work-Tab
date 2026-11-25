@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using Better_Work_Tab.API;
 using Better_Work_Tab.Features.RaisedPriorityMaximum;
+using Better_Work_Tab.ModSupport.Mods.SleekWorkPriorities;
 using RimWorld;
 using Verse;
 
@@ -25,14 +26,17 @@ namespace Better_Work_Tab.ModSupport.Mods.FluffyWorkTab
                     return ExternalWorkTabPriorityAuthority.NoOpinion;
                 }
 
-                // Sleek owns the priority store in both of its Work tab modes.
-                if (FluffyWorkTabGateway.SleekWorkPrioritiesOwnsWorkTab ||
-                    FluffyWorkTabGateway.BetterWorkTabHostsSleek)
+                WorkTabOwnerPreference? owner = FluffyWorkTabCoexistence.ConfiguredOwner;
+                // A temporary tutorial preview must not move data between stores.
+                if (SleekWorkTabGateway.IsPresent &&
+                    (owner == WorkTabOwnerPreference.SleekWorkPriorities ||
+                     owner == WorkTabOwnerPreference.BetterWorkTabWithSleekWorkPriorities))
                 {
                     return ExternalWorkTabPriorityAuthority.NoOpinion;
                 }
 
-                return FluffyWorkTabGateway.FluffyOwnsWorkTab ||
+                return (owner == WorkTabOwnerPreference.FluffyWorkTab &&
+                        FluffyWorkTabCoexistence.TryGetFluffyWorkTabWindowType(out _)) ||
                        FluffyWorkTabGateway.PriorityDataAuthorityRequestsFluffy
                     ? ExternalWorkTabPriorityAuthority.ExternalStore
                     : ExternalWorkTabPriorityAuthority.BetterWorkTab;

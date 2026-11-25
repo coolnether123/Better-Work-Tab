@@ -33,9 +33,11 @@ namespace Better_Work_Tab.ModSupport.Mods.FluffyWorkTab
 
         private static bool _tutorialOwnsWorkTab;
 
+        internal static WorkTabOwnerPreference? ConfiguredOwner => BetterWorkTabMod.Settings?.preferredWorkTabOwner;
+
         private static WorkTabOwnerPreference? EffectiveOwner => _tutorialOwnsWorkTab
             ? WorkTabOwnerPreference.FluffyWorkTab
-            : BetterWorkTabMod.Settings?.preferredWorkTabOwner;
+            : ConfiguredOwner;
 
         internal static bool IsSimulated => Simulated;
 
@@ -112,12 +114,12 @@ namespace Better_Work_Tab.ModSupport.Mods.FluffyWorkTab
             FluffyWorkTabColumnVisibility.Apply();
         }
 
-        internal static void ApplyDesiredOwner(bool reopenIfOpen = false)
+        internal static void ApplyDesiredOwner(bool reopenIfOpen = false, bool reconcileCompatibility = true)
         {
             MainButtonDef work = BwtMainButtonDefOf.Work;
             if (work == null)
             {
-                if (Current.ProgramState == ProgramState.Playing)
+                if (reconcileCompatibility && Current.ProgramState == ProgramState.Playing)
                 {
                     SleekWorkTabGateway.ReconcileCompatibility();
                 }
@@ -179,7 +181,7 @@ namespace Better_Work_Tab.ModSupport.Mods.FluffyWorkTab
             }
 
             ApplyColumnVisibility();
-            if (Current.ProgramState == ProgramState.Playing)
+            if (reconcileCompatibility && Current.ProgramState == ProgramState.Playing)
             {
                 SleekWorkTabGateway.ReconcileCompatibility();
             }
@@ -193,8 +195,15 @@ namespace Better_Work_Tab.ModSupport.Mods.FluffyWorkTab
             }
 
             _tutorialOwnsWorkTab = active;
-            PriorityAuthorityBroker.NotifyPotentialAuthorityChanged();
-            ApplyDesiredOwner(reopenIfOpen: true);
+            ApplyDesiredOwner(reopenIfOpen: true, reconcileCompatibility: false);
+        }
+
+        internal static void ResetTutorialOwnerForGame()
+        {
+            if (!_tutorialOwnsWorkTab) return;
+
+            _tutorialOwnsWorkTab = false;
+            ApplyDesiredOwner(reconcileCompatibility: false);
         }
 
         internal static void SwitchToBetterWorkTab()
