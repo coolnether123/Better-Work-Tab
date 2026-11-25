@@ -317,7 +317,34 @@ namespace Better_Work_Tab.Features.RaisedPriorityMaximum
                         featureGateState: CurrentFeatureGateStateAfterRejectedReconfiguration());
                 }
 
-                // Validate the whole plan before this coordinator changes Harmony state.
+                Harmony raisedPriorityHarmony = new Harmony(_raisedPriorityOwnerId);
+                if (runPatchAll && !alreadyInstalled)
+                {
+                    patchAllInvoked = true;
+                    if (!TryPatchUncategorized(harmony, diagnostics))
+                    {
+                        return RollBackFailedInstallation(
+                            raisedPriorityHarmony,
+                            null,
+                            null,
+                            patchAllInvoked,
+                            diagnostics);
+                    }
+
+                    if (!TryInspectDedicatedOwner(out alreadyInstalled, diagnostics) || alreadyInstalled)
+                    {
+                        diagnostics.Add(
+                            "The dedicated raised-priority owner changed during uncategorized PatchAll.");
+                        return RollBackFailedInstallation(
+                            raisedPriorityHarmony,
+                            null,
+                            null,
+                            patchAllInvoked,
+                            diagnostics);
+                    }
+                }
+
+                // Validate the fully composed IL before installing the optional transpilers.
                 List<BwtRaisedPriorityPatchAttempt> preflight = Preflight();
                 if (preflight.Count != _definitions.Count || preflight.Any(value => !value.Succeeded))
                 {
@@ -326,7 +353,7 @@ namespace Better_Work_Tab.Features.RaisedPriorityMaximum
                         BwtRaisedPriorityInstallState.PreflightRejected,
                         preflight,
                         null,
-                        false,
+                        patchAllInvoked,
                         false,
                         false,
                         diagnostics,
@@ -345,33 +372,6 @@ namespace Better_Work_Tab.Features.RaisedPriorityMaximum
                         true,
                         diagnostics,
                         _definitions.Count);
-                }
-
-                Harmony raisedPriorityHarmony = new Harmony(_raisedPriorityOwnerId);
-                if (runPatchAll)
-                {
-                    patchAllInvoked = true;
-                    if (!TryPatchUncategorized(harmony, diagnostics))
-                    {
-                        return RollBackFailedInstallation(
-                            raisedPriorityHarmony,
-                            preflight,
-                            null,
-                            patchAllInvoked,
-                            diagnostics);
-                    }
-
-                    if (!TryInspectDedicatedOwner(out alreadyInstalled, diagnostics) || alreadyInstalled)
-                    {
-                        diagnostics.Add(
-                            "The dedicated raised-priority owner changed during uncategorized PatchAll.");
-                        return RollBackFailedInstallation(
-                            raisedPriorityHarmony,
-                            preflight,
-                            null,
-                            patchAllInvoked,
-                            diagnostics);
-                    }
                 }
 
                 try
