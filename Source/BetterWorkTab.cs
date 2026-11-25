@@ -109,6 +109,7 @@ namespace Better_Work_Tab
                     DebugLog("Raised-priority feature installed: " + raisedPriorityReport.State);
                 }
                 LongEventHandler.ExecuteWhenFinished(() => CompactWorkTabCompatibility.Install(harmony));
+                LongEventHandler.ExecuteWhenFinished(PriorityProviderRegistry.NotifyAvailabilityChanged);
                 ClockworkCompatibility.Initialize(harmony);
                 SleekWorkTabGateway.Initialize();
                 FluffyWorkTabGateway.ApplyDesiredOwner();

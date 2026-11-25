@@ -83,16 +83,25 @@ namespace Better_Work_Tab.Features.RaisedPriorityMaximum
         internal static int GetDefaultManualPriorityForDisabledWork()
         {
             BetterWorkTabSettings settings = BetterWorkTabMod.Settings;
-            int effectiveMaxPriority = GetEffectiveMaxPriority();
+            PriorityProviderSnapshot snapshot = BwtRaisedPriorityFeatureInstaller.IsFeatureActive
+                ? PriorityProviderSelector.GetSnapshot()
+                : null;
+            int maxPriority = snapshot?.MaxPriority ?? PriorityConstants.VanillaMax;
             if (settings != null &&
                 settings.autoDisabledPriorityMode == BetterWorkTabSettings.AutoDisabledPriorityMode.FixedPriority)
             {
-                return Clamp(settings.autoDisabledPriorityFixedValue, 1, effectiveMaxPriority);
+                return Clamp(settings.autoDisabledPriorityFixedValue, 1, maxPriority);
+            }
+
+            if (snapshot == null ||
+                (snapshot.AuthorityKind == PriorityAuthorityKind.External && !snapshot.IsFallback))
+            {
+                return maxPriority;
             }
 
             int priorityFloor = Math.Max(PriorityConstants.VanillaMax, GetHighestLivePriority());
             int priority = RoundUpToPriorityBand(priorityFloor);
-            return Clamp(priority, PriorityConstants.VanillaMax, effectiveMaxPriority);
+            return Clamp(priority, PriorityConstants.VanillaMax, maxPriority);
         }
 
         internal static int GetPriorityAfterClick(int currentPriority, int delta)
