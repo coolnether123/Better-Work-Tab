@@ -297,7 +297,7 @@
 <BWT_Tutorial_RuleBuilder2_Label>Try Rule Builder 2.0</BWT_Tutorial_RuleBuilder2_Label>
 <BWT_Tutorial_RuleBuilder2_Title>Rule Builder 2.0</BWT_Tutorial_RuleBuilder2_Title>
 <BWT_Tutorial_RuleBuilder2_Preview>Rule Builder 2.0 guides you through choosing a target, conditions, and an action. Check the matching colonists before you apply it.</BWT_Tutorial_RuleBuilder2_Preview>
-<BWT_Tutorial_RuleBuilder2_Action>Choose a target, add conditions, set an action, then check the map.</BWT_Tutorial_RuleBuilder2_Action>
+<BWT_Tutorial_RuleBuilder2_Action>Choose a target, add conditions, set an action, then run a Map check.</BWT_Tutorial_RuleBuilder2_Action>
 <BWT_Tutorial_RuleBuilder2_Outcome>Your rule is ready. Map check does not change priorities. Apply does.</BWT_Tutorial_RuleBuilder2_Outcome>
 
 <BWT_Tutorial_FluffyCoexistence_Label>Test full Fluffy coexistence</BWT_Tutorial_FluffyCoexistence_Label>

@@ -326,7 +326,7 @@ namespace Better_Work_Tab.UI.RuleBuilder
             SoundDefOf.Tick_Low.PlayOneShotOnCamera();
         }
 
-        internal static void OpenRuleBuilder2Tutorial()
+        internal static void OpenRuleBuilder2Tutorial(System.Action onMapCheck, System.Action onClose)
         {
             BetterWorkTabSettings settings = BetterWorkTabMod.Settings;
             if (settings != null)
@@ -339,7 +339,11 @@ namespace Better_Work_Tab.UI.RuleBuilder
             // even for a player who dismissed it long ago. Opening the builder
             // below would otherwise teach nothing to anyone who already knows.
             Features.Tutorial.BWTConcepts.Replay(Features.Tutorial.BWTConceptDefOf.BWT_WorkRules);
-            Find.WindowStack.Add(new Window_RuleBuilder2());
+            Find.WindowStack.Add(new Window_RuleBuilder2
+            {
+                MapCheckCompleted = onMapCheck,
+                TutorialClosed = onClose
+            });
             SoundDefOf.Tick_Low.PlayOneShotOnCamera();
         }
 

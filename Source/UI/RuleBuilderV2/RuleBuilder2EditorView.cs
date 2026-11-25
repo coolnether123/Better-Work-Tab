@@ -169,6 +169,7 @@ namespace Better_Work_Tab.UI.RuleBuilderV2
             {
                 MapCheckExpanded = true;
                 flow.RunPreview();
+                window.NotifyMapCheckResults(card);
                 SoundDefOf.Tick_Low.PlayOneShotOnCamera();
             }
             TooltipHandler.TipRegion(button, T("BWT_RuleBuilder2_RunPreview_Tooltip"));
@@ -178,8 +179,8 @@ namespace Better_Work_Tab.UI.RuleBuilderV2
                 if (Widgets.ButtonInvisible(new Rect(rect.x, rect.y, Mathf.Max(0f, button.x - rect.x), rect.height)))
                 {
                     MapCheckExpanded = true;
-                    flow.ShowPreview = true;
-                    flow.RefreshPreview();
+                    flow.RunPreview();
+                    window.NotifyMapCheckResults(card);
                     SoundDefOf.Tick_Low.PlayOneShotOnCamera();
                 }
 

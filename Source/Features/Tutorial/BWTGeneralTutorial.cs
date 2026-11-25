@@ -1094,7 +1094,15 @@ namespace Better_Work_Tab.Features.Tutorial
             if (definition?.Route == BWTTutorialLessonRoute.RuleBuilder2)
             {
                 BeginRoutedLesson(settings, lessonId);
-                RuleBuilderGateway.OpenRuleBuilder2Tutorial();
+                RuleBuilderGateway.OpenRuleBuilder2Tutorial(
+                    NotifyRuleBuilderTutorialCompleted,
+                    () =>
+                    {
+                        if (IsActiveLesson(RuleBuilder2Lesson, out _) && !IsShowingCompletionOutcome(RuleBuilder2Lesson))
+                        {
+                            ReturnToSelection();
+                        }
+                    });
                 return;
             }
 
@@ -1184,7 +1192,7 @@ namespace Better_Work_Tab.Features.Tutorial
             }
         }
 
-        internal static void NotifyRuleBuilderTutorialCompleted()
+        private static void NotifyRuleBuilderTutorialCompleted()
         {
             if (IsActiveLesson(RuleBuilder2Lesson, out _))
             {

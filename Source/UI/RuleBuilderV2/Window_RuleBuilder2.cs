@@ -48,6 +48,8 @@ namespace Better_Work_Tab.UI.RuleBuilderV2
 
         internal RuleBuilder2Surface ActiveSurface => activeSurface;
         internal RuleBuilder2EditorView EditorView => editorView;
+        internal System.Action MapCheckCompleted { get; set; }
+        internal System.Action TutorialClosed { get; set; }
 
         public Window_RuleBuilder2()
         {
@@ -238,6 +240,19 @@ namespace Better_Work_Tab.UI.RuleBuilderV2
             }
 
             base.PostClose();
+            TutorialClosed?.Invoke();
+        }
+
+        internal void NotifyMapCheckResults(RuleBuilder2Card card)
+        {
+            if (MapCheckCompleted != null &&
+                card?.Action != null &&
+                card.Target?.HasTarget == true &&
+                (card.Target.AllWorkTypes || card.Target.ResolveWorkType() != null) &&
+                (string.IsNullOrEmpty(card.Target.WorkGiverDefName) || card.Target.ResolveWorkGiver() != null))
+            {
+                MapCheckCompleted?.Invoke();
+            }
         }
 
         public override void DoWindowContents(Rect inRect)

@@ -8,6 +8,16 @@ namespace BetterWorkTab.WorkloadsV2.Deterministic
     {
         public static void Run()
         {
+            string root = TestSupport.FindRepositoryRoot(
+                System.IO.Path.Combine("Source", "Features", "Tutorial", "BWTGeneralTutorial.cs"),
+                "tutorial lesson contracts");
+            string builder = System.IO.File.ReadAllText(System.IO.Path.Combine(
+                root, "Source", "UI", "RuleBuilderV2", "Window_RuleBuilder2.cs"));
+            TestAssert.True(builder.Contains("MapCheckCompleted?.Invoke()"),
+                "the tutorial builder must report Map check results independently of Apply or match count");
+            TestAssert.True(builder.Contains("TutorialClosed?.Invoke()"),
+                "closing the tutorial builder must let the lesson return to selection");
+
             var pawnAnchor = new BWTTutorialAnchor(
                 TutorialHubAnchor.PawnName,
                 new Rect(20f, 30f, 120f, 36f));
