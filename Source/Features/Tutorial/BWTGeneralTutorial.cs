@@ -225,7 +225,7 @@ namespace Better_Work_Tab.Features.Tutorial
                     NoWelcomeFocusRects,
                     evt,
                     StartRecommendedCourse,
-                    null,
+                    StartOtherCourse,
                     null,
                     DismissWelcome);
             }
@@ -596,7 +596,7 @@ namespace Better_Work_Tab.Features.Tutorial
                     NoWelcomeFocusRects,
                     NoWelcomeShortcutHints,
                     StartRecommendedCourse,
-                    null,
+                    StartOtherCourse,
                     null,
                     DismissWelcome);
                 return;
@@ -1786,21 +1786,37 @@ namespace Better_Work_Tab.Features.Tutorial
 
         private static TutorialOverlayContent BuildWelcomeContent()
         {
-            BWTTutorialCourse course = ResolveWelcomeCourse();
+            BWTTutorialCourse recommended = ResolveWelcomeCourse();
             return new TutorialOverlayContent(
                 T("BWT_Tutorial_Welcome_Title"),
                 T("BWT_Tutorial_Welcome_Body"),
-                primaryButton: T(course == BWTTutorialCourse.WhatsNew20
-                    ? "BWT_Tutorial_Welcome_WhatsNew"
-                    : "BWT_Tutorial_Welcome_Full"),
+                primaryButton: WelcomeCourseLabel(recommended, recommended),
                 dismissButton: T("BWT_Tutorial_NotNow"),
-                secondaryButton: null);
+                secondaryButton: WelcomeCourseLabel(OtherCourse(recommended), recommended));
+        }
+
+        internal static string WelcomeCourseLabel(BWTTutorialCourse course, BWTTutorialCourse recommended)
+        {
+            string label = T(course == BWTTutorialCourse.WhatsNew20
+                ? "BWT_Tutorial_Welcome_WhatsNew"
+                : "BWT_Tutorial_Welcome_Full");
+            return course == recommended
+                ? "BWT_Tutorial_Course_Recommended".Translate(label).ToString()
+                : label;
         }
 
         private static void StartRecommendedCourse()
         {
             StartCourse(ResolveWelcomeCourse());
         }
+
+        private static void StartOtherCourse()
+        {
+            StartCourse(OtherCourse(ResolveWelcomeCourse()));
+        }
+
+        private static BWTTutorialCourse OtherCourse(BWTTutorialCourse course) =>
+            course == BWTTutorialCourse.WhatsNew20 ? BWTTutorialCourse.Full : BWTTutorialCourse.WhatsNew20;
 
         private static BWTTutorialCourse ResolveWelcomeCourse()
         {

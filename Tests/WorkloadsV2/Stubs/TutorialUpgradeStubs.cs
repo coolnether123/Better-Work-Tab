@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using UnityEngine;
 
 namespace Better_Work_Tab
 {
@@ -50,6 +51,9 @@ namespace Better_Work_Tab.Features.Tutorial
     internal static class BWTGeneralTutorial
     {
         internal const int CurrentFlowVersion = 5;
+
+        internal static string WelcomeCourseLabel(BWTTutorialCourse course, BWTTutorialCourse recommended) =>
+            course.ToString();
     }
 }
 
@@ -80,7 +84,23 @@ namespace Better_Work_Tab.UI.Settings
 
 namespace Verse
 {
-    internal class Window { }
+    internal class Window
+    {
+        public virtual Vector2 InitialSize => default;
+        public virtual void DoWindowContents(Rect inRect) { }
+        public virtual void OnAcceptKeyPressed() { }
+        public virtual void OnCancelKeyPressed() { }
+        protected float Margin => 18f;
+        protected bool forcePause;
+        protected bool absorbInputAroundWindow;
+
+        protected void Close() => Find.WindowStack.Windows.Remove(this);
+    }
+
+    internal static class UI
+    {
+        internal static int screenWidth => 1280;
+    }
 
     internal sealed class StubWindowStack
     {
@@ -96,20 +116,6 @@ namespace Verse
     internal static class Current
     {
         internal static object Game { get; } = new object();
-    }
-
-    internal class Dialog_MessageBox : Window
-    {
-        internal Dialog_MessageBox(
-            TaggedString text, TaggedString buttonA, Action actionA, TaggedString buttonB, Action actionB,
-            TaggedString title, Action acceptAction = null, Action cancelAction = null)
-        {
-            Accept = actionA;
-            Keep = actionB;
-        }
-
-        internal Action Accept { get; }
-        internal Action Keep { get; }
     }
 
 }

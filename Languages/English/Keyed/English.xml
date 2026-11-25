@@ -180,8 +180,9 @@
 <!-- Unified Work-tab tutorial -->
 <BWT_Tutorial_Welcome_Title>Better Work Tab feature tour</BWT_Tutorial_Welcome_Title>
 <BWT_Tutorial_Welcome_Body>This tour covers what Better Work Tab adds to RimWorld's Work tab. Pause any time and return when you are ready.</BWT_Tutorial_Welcome_Body>
-<BWT_Tutorial_Welcome_WhatsNew>Explore 2.0 additions</BWT_Tutorial_Welcome_WhatsNew>
-<BWT_Tutorial_Welcome_Full>Explore all BWT features</BWT_Tutorial_Welcome_Full>
+<BWT_Tutorial_Welcome_WhatsNew>What's New in 2.0</BWT_Tutorial_Welcome_WhatsNew>
+<BWT_Tutorial_Welcome_Full>Full tour</BWT_Tutorial_Welcome_Full>
+<BWT_Tutorial_Course_Recommended>{0} (recommended)</BWT_Tutorial_Course_Recommended>
 <BWT_Tutorial_NotNow>Not now</BWT_Tutorial_NotNow>
 <BWT_Upgrade20_PromptTitle>Better Work Tab 2.0</BWT_Upgrade20_PromptTitle>
 <BWT_Upgrade20_PromptBody>Better Work Tab is now 2.0. Nothing has changed yet. The 2.0 tour turns on specific jobs, Rule Builder 2.0 and hourly schedules, then shows you each one. You can turn any of them off in Mod Settings.</BWT_Upgrade20_PromptBody>

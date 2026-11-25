@@ -5,7 +5,8 @@ namespace Verse
 {
     public enum GameFont
     {
-        Small
+        Small,
+        Medium
     }
 
     public static class Text
@@ -13,12 +14,17 @@ namespace Verse
         public static TextAnchor Anchor { get; set; }
         public static GameFont Font { get; set; }
         public static bool WordWrap { get; set; }
+        public static float CalcHeight(string text, float width) => 60f;
     }
 
     public static class Widgets
     {
         public static Color MouseoverOptionColor => Color.white;
         public static Color NormalOptionColor => Color.white;
+        internal static string RadioButtonClick { get; set; }
+
+        public static bool RadioButtonLabeled(Rect rect, string label, bool chosen) => label == RadioButtonClick;
+        public static bool ButtonText(Rect rect, string label) => false;
 
         public static void DrawShadowAround(Rect rect) { }
         public static void DrawWindowBackgroundTutor(Rect rect) { }

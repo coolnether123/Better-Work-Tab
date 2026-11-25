@@ -5,6 +5,7 @@ using Better_Work_Tab.Features.Migration;
 using Better_Work_Tab.Features.Tutorial;
 using Better_Work_Tab.Foundation.GameState;
 using Better_Work_Tab.UI.Settings;
+using UnityEngine;
 using Verse;
 
 namespace BetterWorkTab.WorkloadsV2.Deterministic
@@ -15,20 +16,37 @@ namespace BetterWorkTab.WorkloadsV2.Deterministic
         {
             foreach (PriorityMode mode in Enum.GetValues(typeof(PriorityMode)))
             {
-                CheckAcceptance(mode);
+                CheckAcceptance(mode, BWTTutorialCourse.WhatsNew20);
+                CheckAcceptance(mode, BWTTutorialCourse.Full);
             }
 
             CheckKeep();
         }
 
-        private static void CheckAcceptance(PriorityMode mode)
+        private static void CheckAcceptance(PriorityMode mode, BWTTutorialCourse course)
         {
             BetterWorkTabSettings settings = LoadPublic105(mode);
-            Dialog_MessageBox dialog = OpenPrompt(settings);
+            Window dialog = OpenPrompt(settings);
+            if (course == BWTTutorialCourse.Full)
+            {
+                Widgets.RadioButtonClick = nameof(BWTTutorialCourse.Full);
+                try
+                {
+                    dialog.DoWindowContents(new Rect(0f, 0f, 524f, 214f));
+                }
+                finally
+                {
+                    Widgets.RadioButtonClick = null;
+                }
+            }
+
             CheckGates(settings, false, "before accepting");
-            dialog.Accept();
+            TestAssert.Equal(BWTTutorialCourse.None, settings.selectedTutorialCourse, "selecting a choice does not start it");
+            dialog.OnAcceptKeyPressed();
 
             CheckGates(settings, true, "after accepting");
+            TestAssert.Equal(true, settings.tutorialWelcomeCompleted, "acceptance opens the tour without a second welcome");
+            TestAssert.Equal(course, settings.selectedTutorialCourse, "the upgrade starts the chosen course, defaulting to What's New");
             TestAssert.Equal(mode, settings.priorityMode, "accepting keeps the priority mode");
             TestAssert.Equal("fixture.provider", settings.externalPriorityProvider, "accepting keeps the provider selection");
             TestAssert.Equal(true, settings.useLegacyWorkloads, "accepting keeps the legacy workload format");
@@ -44,8 +62,8 @@ namespace BetterWorkTab.WorkloadsV2.Deterministic
             settings.selectedTutorialCourse = BWTTutorialCourse.Full;
             settings.activeTutorialLessonId = "priority.skill";
             settings.tutorialLessonPhase = 2;
-            Dialog_MessageBox dialog = OpenPrompt(settings);
-            dialog.Keep();
+            Window dialog = OpenPrompt(settings);
+            dialog.OnCancelKeyPressed();
 
             CheckGates(settings, false, "after Keep");
             TestAssert.Equal(PriorityMode.Vanilla, settings.priorityMode, "Keep leaves the priority mode alone");
@@ -87,13 +105,13 @@ namespace BetterWorkTab.WorkloadsV2.Deterministic
             return settings;
         }
 
-        private static Dialog_MessageBox OpenPrompt(BetterWorkTabSettings settings)
+        private static Window OpenPrompt(BetterWorkTabSettings settings)
         {
             BWTWorkloadSettingsOwnershipPolicy.Publications = 0;
             WorkTabGameRoots.Root.WorldSchema = new WorldSchema();
             Find.WindowStack.Windows.Clear();
             BWT20UpgradePrompt.ShowIfNeeded(settings);
-            return (Dialog_MessageBox)Find.WindowStack.Windows[0];
+            return Find.WindowStack.Windows[0];
         }
 
         private static void CheckGates(BetterWorkTabSettings settings, bool expected, string context)
