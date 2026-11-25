@@ -104,6 +104,7 @@ namespace Better_Work_Tab.Features.Tutorial
         private static bool ownsCurrentPointer;
         private const float WorkTabVerticalChrome = 6f;
         private const int CompletionOutcomePhase = 1000;
+        private const int FluffyChangedOutcomePhase = 1001;
 
         // The appearance lesson's colour branch. Phases 2 and 3 belong to the
         // title dialog, so the colour picker gets its own step rather than
@@ -178,6 +179,7 @@ namespace Better_Work_Tab.Features.Tutorial
                        !WorkTabEffectiveStateRuntime.IsPreviewActive &&
                        TutorialVisibilityPolicy.AllowsWorkTabTutorial(
                            Find.WindowStack?.IsOpen<Dialog_ModSettings>() == true) &&
+                       Find.WindowStack?.IsOpen<Window_BWTFluffyTutorial>() != true &&
                        FluffyWorkTabPromptPolicy.AllowsTutorial(
                            FluffyWorkTabMigrationPrompt.BlocksTutorialPresentation ||
                            BWT20UpgradePrompt.BlocksTutorialPresentation) &&
@@ -1006,7 +1008,7 @@ namespace Better_Work_Tab.Features.Tutorial
             int phase)
         {
             BWTTutorialAnchor localAnchor = ResolveLessonDisplayAnchor(localAnchors, lessonId, phase);
-            bool showingCompletion = phase == CompletionOutcomePhase;
+            bool showingCompletion = IsCompletionPhase(phase);
             bool skillNumbersAreBeingExplained =
                 lessonId == PrioritySkillLesson && phase != 0;
 
@@ -1104,23 +1106,9 @@ namespace Better_Work_Tab.Features.Tutorial
             if (definition?.Route == BWTTutorialLessonRoute.FluffyCoexistence)
             {
                 BeginRoutedLesson(settings, lessonId);
-                // The coexistence walkthrough owns the screen while it is
-                // open. Otherwise the category selector can overlap its
-                // switch/return controls because this routed lesson does not
-                // use activeTutorialLessonId.
-                settings.showGeneralTutorial = false;
-                settings.Write();
                 Find.WindowStack.Add(new Window_BWTFluffyTutorial(
-                    () =>
-                    {
-                        settings.showGeneralTutorial = true;
-                        CompleteLesson(lessonId);
-                    },
-                    () =>
-                    {
-                        settings.showGeneralTutorial = true;
-                        ReturnToSelection();
-                    }));
+                    preserved => CompleteLesson(lessonId, preserved ? CompletionOutcomePhase : FluffyChangedOutcomePhase),
+                    ReturnToSelection));
                 return;
             }
 
@@ -1464,6 +1452,11 @@ namespace Better_Work_Tab.Features.Tutorial
 
         private static string GetLessonBody(string lessonId, int phase)
         {
+            if (phase == FluffyChangedOutcomePhase)
+            {
+                return T("BWT_Tutorial_FluffyCoexistence_OutcomeChanged");
+            }
+
             if (phase == CompletionOutcomePhase)
             {
                 if (lessonId == HeaderSubWorkLesson)
@@ -1685,7 +1678,7 @@ namespace Better_Work_Tab.Features.Tutorial
                 root.height + WorkTabVerticalChrome * 2f);
         }
 
-        private static void CompleteLesson(string lessonId)
+        private static void CompleteLesson(string lessonId, int outcomePhase = CompletionOutcomePhase)
         {
             BetterWorkTabSettings settings = BetterWorkTabMod.Settings;
             if (settings == null ||
@@ -1698,24 +1691,27 @@ namespace Better_Work_Tab.Features.Tutorial
             TutorialProgressTransitions.Complete(settings.completedTutorialLessonIds, lessonId);
             settings.skippedTutorialLessonIds.Remove(lessonId);
             settings.activeTutorialLessonId = lessonId;
-            settings.tutorialLessonPhase = CompletionOutcomePhase;
+            settings.tutorialLessonPhase = outcomePhase;
             settings.Write();
             BWTTutorialGestureDemo.Reset();
             PlayTutorialSound("Tick_High");
         }
 
+        private static bool IsCompletionPhase(int phase) =>
+            phase == CompletionOutcomePhase || phase == FluffyChangedOutcomePhase;
+
         private static bool IsShowingCompletionOutcome(string lessonId)
         {
             BetterWorkTabSettings settings = BetterWorkTabMod.Settings;
             return settings != null &&
-                   settings.tutorialLessonPhase == CompletionOutcomePhase &&
+                   IsCompletionPhase(settings.tutorialLessonPhase) &&
                    string.Equals(settings.activeTutorialLessonId, lessonId, StringComparison.Ordinal);
         }
 
         private static void AcknowledgeLessonOutcome()
         {
             BetterWorkTabSettings settings = BetterWorkTabMod.Settings;
-            if (settings == null || settings.tutorialLessonPhase != CompletionOutcomePhase)
+            if (settings == null || !IsCompletionPhase(settings.tutorialLessonPhase))
             {
                 return;
             }

@@ -103,17 +103,14 @@ namespace Better_Work_Tab.ModSupport.Mods.SleekWorkPriorities
         }
 
         internal static bool SleekOwnsWorkTab =>
-            IsPresent &&
-            BetterWorkTabMod.Settings?.preferredWorkTabOwner == WorkTabOwnerPreference.SleekWorkPriorities;
+            FluffyWorkTabCoexistence.SleekOwnsWorkTab;
 
         /// <summary>
         /// The mixed mode keeps BWT's window, row layout, dividers, and input pipeline active,
         /// while allowing Sleek's own cell/header/order patches to execute inside that host.
         /// </summary>
         internal static bool BetterWorkTabHostsSleek =>
-            IsPresent &&
-            BetterWorkTabMod.Settings?.preferredWorkTabOwner ==
-                WorkTabOwnerPreference.BetterWorkTabWithSleekWorkPriorities;
+            FluffyWorkTabCoexistence.BetterWorkTabHostsSleek;
 
         internal static bool SleekCodeRuns => SleekOwnsWorkTab || BetterWorkTabHostsSleek;
 

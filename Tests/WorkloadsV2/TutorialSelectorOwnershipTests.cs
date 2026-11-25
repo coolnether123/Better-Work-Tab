@@ -30,6 +30,12 @@ namespace BetterWorkTab.WorkloadsV2.Deterministic
                 catalog.Contains("!SleekWorkTabGateway.BetterWorkTabHostsSleek"),
                 "tutorial controls must follow live settings and authority");
 
+            string fluffyLesson = System.IO.File.ReadAllText(System.IO.Path.Combine(
+                root, "Source", "Features", "Tutorial", "Window_BWTFluffyTutorial.cs"));
+            TestAssert.True(fluffyLesson.Contains("RestoreOriginalOwner();") &&
+                fluffyLesson.Contains("onCompleted?.Invoke(stateWasPreserved)"),
+                "the Fluffy lesson must restore the original owner and pass on the measured result");
+
             var pawnAnchor = new BWTTutorialAnchor(
                 TutorialHubAnchor.PawnName,
                 new Rect(20f, 30f, 120f, 36f));

@@ -298,6 +298,7 @@
 <BWT_Tutorial_FluffyCoexistence_ActionPreserved>You returned to Better Work Tab. It kept the specific-job layout and column order used before you switched to Fluffy.</BWT_Tutorial_FluffyCoexistence_ActionPreserved>
 <BWT_Tutorial_FluffyCoexistence_ActionChanged>You returned to Better Work Tab, but its specific-job layout or column order changed. Review the lesson details before continuing.</BWT_Tutorial_FluffyCoexistence_ActionChanged>
 <BWT_Tutorial_FluffyCoexistence_Outcome>Switched back. Better Work Tab kept your columns and jobs.</BWT_Tutorial_FluffyCoexistence_Outcome>
+<BWT_Tutorial_FluffyCoexistence_OutcomeChanged>Switched back. The specific-job layout or column order changed.</BWT_Tutorial_FluffyCoexistence_OutcomeChanged>
 <BWT_Tutorial_FluffySwitch>Switch to Fluffy's interface</BWT_Tutorial_FluffySwitch>
 <BWT_Tutorial_BWTReturn>Return to Better Work Tab</BWT_Tutorial_BWTReturn>
 <BWT_Tutorial_FinishLesson>Finish lesson</BWT_Tutorial_FinishLesson>

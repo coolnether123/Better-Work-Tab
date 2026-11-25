@@ -31,6 +31,12 @@ namespace Better_Work_Tab.ModSupport.Mods.FluffyWorkTab
         private static bool? _detected;
         private static string _detectedPackageId;
 
+        private static bool _tutorialOwnsWorkTab;
+
+        private static WorkTabOwnerPreference? EffectiveOwner => _tutorialOwnsWorkTab
+            ? WorkTabOwnerPreference.FluffyWorkTab
+            : BetterWorkTabMod.Settings?.preferredWorkTabOwner;
+
         internal static bool IsSimulated => Simulated;
 
         internal static bool IsFluffyWorkTabPresent
@@ -53,23 +59,23 @@ namespace Better_Work_Tab.ModSupport.Mods.FluffyWorkTab
 
         internal static bool BetterWorkTabOwnsWorkTab =>
             (!IsFluffyWorkTabPresent ||
-             BetterWorkTabMod.Settings?.preferredWorkTabOwner != WorkTabOwnerPreference.FluffyWorkTab ||
+             EffectiveOwner != WorkTabOwnerPreference.FluffyWorkTab ||
              !TryGetFluffyWorkTabWindowType(out _)) &&
             (!SleekWorkTabGateway.IsPresent ||
-             BetterWorkTabMod.Settings?.preferredWorkTabOwner != WorkTabOwnerPreference.SleekWorkPriorities);
+             EffectiveOwner != WorkTabOwnerPreference.SleekWorkPriorities);
 
         internal static bool FluffyOwnsWorkTab =>
             IsFluffyWorkTabPresent &&
-            BetterWorkTabMod.Settings?.preferredWorkTabOwner == WorkTabOwnerPreference.FluffyWorkTab &&
+            EffectiveOwner == WorkTabOwnerPreference.FluffyWorkTab &&
             TryGetFluffyWorkTabWindowType(out _);
 
         internal static bool SleekOwnsWorkTab =>
             SleekWorkTabGateway.IsPresent &&
-            BetterWorkTabMod.Settings?.preferredWorkTabOwner == WorkTabOwnerPreference.SleekWorkPriorities;
+            EffectiveOwner == WorkTabOwnerPreference.SleekWorkPriorities;
 
         internal static bool BetterWorkTabHostsSleek =>
             SleekWorkTabGateway.IsPresent &&
-            BetterWorkTabMod.Settings?.preferredWorkTabOwner == WorkTabOwnerPreference.BetterWorkTabWithSleekWorkPriorities;
+            EffectiveOwner == WorkTabOwnerPreference.BetterWorkTabWithSleekWorkPriorities;
 
         internal static bool ExternalWorkTabOwnsWorkTab => FluffyOwnsWorkTab || SleekOwnsWorkTab;
 
@@ -177,6 +183,18 @@ namespace Better_Work_Tab.ModSupport.Mods.FluffyWorkTab
             {
                 SleekWorkTabGateway.ReconcileCompatibility();
             }
+        }
+
+        internal static void SetTutorialFluffyOwner(bool active)
+        {
+            if (_tutorialOwnsWorkTab == active)
+            {
+                return;
+            }
+
+            _tutorialOwnsWorkTab = active;
+            PriorityAuthorityBroker.NotifyPotentialAuthorityChanged();
+            ApplyDesiredOwner(reopenIfOpen: true);
         }
 
         internal static void SwitchToBetterWorkTab()

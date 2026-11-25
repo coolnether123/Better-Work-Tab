@@ -13,13 +13,14 @@ namespace Better_Work_Tab.Features.Tutorial
     /// </summary>
     internal sealed class Window_BWTFluffyTutorial : Window
     {
-        private readonly Action onCompleted;
+        private readonly Action<bool> onCompleted;
         private readonly Action onDismissed;
         private readonly BetterWorkTabSettings.SubWorkDrilldownStyle initialPresentation;
         private readonly string initialColumnOrder;
         private readonly TutorialTextViewport bodyViewport = new TutorialTextViewport();
         private int phase;
         private bool completed;
+        private bool stateWasPreserved;
 
         private const float WindowWidth = 590f;
         private const float BodyTop = 46f;
@@ -59,7 +60,7 @@ namespace Better_Work_Tab.Features.Tutorial
             return BodyTop + tallestBody + BodyToButtonGap + ButtonBlockHeight + (Margin * 2f);
         }
 
-        internal Window_BWTFluffyTutorial(Action onCompleted, Action onDismissed = null)
+        internal Window_BWTFluffyTutorial(Action<bool> onCompleted, Action onDismissed = null)
         {
             this.onCompleted = onCompleted;
             this.onDismissed = onDismissed;
@@ -74,6 +75,7 @@ namespace Better_Work_Tab.Features.Tutorial
 
         public override void PostClose()
         {
+            RestoreOriginalOwner();
             base.PostClose();
             if (!completed)
             {
@@ -91,7 +93,7 @@ namespace Better_Work_Tab.Features.Tutorial
                 ? "BWT_Tutorial_FluffyCoexistence_ActionSwitch".Translate()
                 : phase == 1
                     ? "BWT_Tutorial_FluffyCoexistence_ActionReturn".Translate()
-                    : StateWasPreserved()
+                    : stateWasPreserved
                         ? "BWT_Tutorial_FluffyCoexistence_ActionPreserved".Translate()
                         : "BWT_Tutorial_FluffyCoexistence_ActionChanged".Translate();
 
@@ -133,22 +135,28 @@ namespace Better_Work_Tab.Features.Tutorial
                        StringComparison.Ordinal);
         }
 
+        private static void RestoreOriginalOwner()
+        {
+            FluffyWorkTabCoexistence.SetTutorialFluffyOwner(false);
+        }
+
         internal void Advance()
         {
             if (phase == 0)
             {
-                FluffyWorkTabGateway.SwitchToExternalWorkTab();
+                FluffyWorkTabCoexistence.SetTutorialFluffyOwner(true);
                 phase = 1;
             }
             else if (phase == 1)
             {
-                FluffyWorkTabGateway.SwitchToBetterWorkTab();
+                RestoreOriginalOwner();
+                stateWasPreserved = StateWasPreserved();
                 phase = 2;
             }
             else
             {
                 completed = true;
-                onCompleted?.Invoke();
+                onCompleted?.Invoke(stateWasPreserved);
                 Close();
             }
         }

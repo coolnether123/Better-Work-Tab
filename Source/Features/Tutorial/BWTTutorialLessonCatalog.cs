@@ -177,7 +177,7 @@ namespace Better_Work_Tab.Features.Tutorial
                     "2.0",
                     Split("Compatibility|Specific jobs"),
                     Both,
-                    () => FluffyWorkTabGateway.IsPresent,
+                    () => FluffyWorkTabCoexistence.TryGetFluffyWorkTabWindowType(out _),
                     TutorialHubAnchor.WorkHeader,
                     "FluffyCoexistence",
                     BWTTutorialLessonRoute.FluffyCoexistence)
