@@ -4,6 +4,9 @@ using Better_Work_Tab.Features.Application;
 using Better_Work_Tab.Features.RaisedPriorityMaximum;
 using Better_Work_Tab.Diagnostics;
 using Better_Work_Tab.Features.TimePriority;
+using Better_Work_Tab.Features.Tutorial;
+using Better_Work_Tab.ModSupport.Mods.DragSelect;
+using Better_Work_Tab.ModSupport.Mods.FluffyWorkTab;
 using Better_Work_Tab.ModSupport.Mods.SleekWorkPriorities;
 using Better_Work_Tab.PawnOrganizer;
 using Better_Work_Tab.PawnOrganizer.API;
@@ -40,8 +43,15 @@ namespace Better_Work_Tab.UI.WorkGrid.Interaction
 
         internal bool TryHandlePriorityCellInput(in WorkTabView view, Event evt)
         {
-            if (!view.HasMatchingLayoutRevision || evt == null ||
-                (evt.type != EventType.MouseDown && evt.type != EventType.ScrollWheel))
+            if (!view.HasMatchingLayoutRevision || evt == null)
+            {
+                return false;
+            }
+
+            bool ordinaryInput = evt.type == EventType.MouseDown || evt.type == EventType.ScrollWheel;
+            bool dragSelectAvailable = DragSelectPriorityInput.IsAvailable && !WorkTabEffectiveStateRuntime.IsPreviewActive;
+            if (!ordinaryInput && (!dragSelectAvailable ||
+                (evt.type != EventType.MouseUp && evt.type != EventType.MouseDrag && evt.type != EventType.Repaint)))
             {
                 return false;
             }
@@ -127,6 +137,8 @@ namespace Better_Work_Tab.UI.WorkGrid.Interaction
                     out WorkTypeDef parentWorkType,
                     out _))
             {
+                if (!ordinaryInput) return false;
+
                 if (!WorkPriorityCommandGateway.CanHandleSpecificJobInput(
                         row.Pawn,
                         parentWorkType,
@@ -160,9 +172,18 @@ namespace Better_Work_Tab.UI.WorkGrid.Interaction
                 return false;
             }
 
+            bool hostedDragSelect = dragSelectAvailable &&
+                !(column.Column.Worker is PawnColumnWorker_WorkPriority) &&
+                FluffyWorkTabGateway.IsFluffyColumn(column.Column);
+            if ((!ordinaryInput && !hostedDragSelect) ||
+                (hostedDragSelect && BWTWorkTabTutorial.OwnsCurrentPointer))
+            {
+                return false;
+            }
+
             if (!WorkPriorityCommandGateway.CanHandleParentPriorityInput(row.Pawn, workType))
             {
-                evt.Use();
+                if (evt.type != EventType.Repaint) evt.Use();
                 return true;
             }
 
@@ -177,7 +198,16 @@ namespace Better_Work_Tab.UI.WorkGrid.Interaction
                 rootCellRect,
                 row.Pawn,
                 workType,
-                _application());
+                _application(),
+                hostedDragSelect);
+            if (!parentHandled && hostedDragSelect && evt.type != EventType.Repaint &&
+                evt.type != EventType.ScrollWheel && (evt.button == 0 || evt.button == 1))
+            {
+                // DragSelect can wait for release before reporting a click. Keep
+                // that press away from the hosted worker's independent button.
+                evt.Use();
+                return true;
+            }
             return parentHandled;
         }
 

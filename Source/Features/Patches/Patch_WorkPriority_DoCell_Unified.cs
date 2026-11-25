@@ -1042,11 +1042,13 @@ namespace Better_Work_Tab.Patches
             Rect rootCellRect,
             Pawn pawn,
             WorkTypeDef workType,
-            WorkTabApplication application)
+            WorkTabApplication application,
+            bool hostedDragSelect)
         {
             if (!WorkPriorityCommandGateway.CanHandleParentPriorityInput(pawn, workType))
             {
-                Event.current?.Use();
+                if (Event.current?.type != EventType.Repaint)
+                    Event.current?.Use();
                 return true;
             }
 
@@ -1058,13 +1060,14 @@ namespace Better_Work_Tab.Patches
                     workType,
                     trustHit: true,
                     application: application) ||
-                ((!DragSelectPriorityInput.IsAvailable || WorkTabEffectiveStateRuntime.IsPreviewActive) &&
+                ((hostedDragSelect || !DragSelectPriorityInput.IsAvailable || WorkTabEffectiveStateRuntime.IsPreviewActive) &&
                  TryHandleWorkPriorityInput(
                     rootCellRect,
                     pawn,
                     workType,
                     trustHit: true,
-                    application: application));
+                    application: application,
+                    useDragSelect: hostedDragSelect));
         }
 
         private static bool TryHandleWorkPriorityScroll(

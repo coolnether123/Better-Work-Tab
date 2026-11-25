@@ -85,8 +85,10 @@ namespace Better_Work_Tab.UI.WorkGrid.Interaction
 
             if (evt.type == EventType.Repaint)
             {
-                // Repaint is registration-only. Gameplay handlers must not see
-                // the same event that establishes the contextual binding.
+                // The hosted DragSelect bridge reads held device state on repaint.
+                // Other gameplay handlers stay on the input path below.
+                if (!handledContextSettings)
+                    _priorityInputHandler.TryHandlePriorityCellInput(in view, evt);
                 return;
             }
 
