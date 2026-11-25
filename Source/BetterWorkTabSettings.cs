@@ -5,6 +5,7 @@ using Better_Work_Tab.Features.Rules.RuleBuilder2;
 using Better_Work_Tab.Features.WorkGiverReassignments;
 using Better_Work_Tab.Features.Tutorial;
 using Better_Work_Tab.Features.Migration;
+using Better_Work_Tab.Foundation.GameState;
 using RimWorld;
 using System;
 using System.Collections.Generic;
@@ -314,6 +315,9 @@ namespace Better_Work_Tab
 
         [NonSerialized]
         private string _settingsPersistenceDiagnostic = string.Empty;
+
+        [NonSerialized]
+        private XmlElement _readOnlySettingsXml;
 
         public int settingsSchemaVersion = BWT20UpgradePolicy.CurrentSettingsSchemaVersion;
         public bool v2UpgradePromptPending;
@@ -903,6 +907,12 @@ namespace Better_Work_Tab
         {
             if (Scribe.mode == LoadSaveMode.Saving)
             {
+                if (_readOnlySettingsXml != null)
+                {
+                    ReadOnlyScribeXml.WriteContents(_readOnlySettingsXml);
+                    return;
+                }
+
                 if (_settingsPersistenceReadOnly)
                 {
                     throw new InvalidOperationException(
@@ -925,6 +935,7 @@ namespace Better_Work_Tab
             {
                 _settingsPersistenceReadOnly = false;
                 _settingsPersistenceDiagnostic = string.Empty;
+                _readOnlySettingsXml = null;
             }
 
             HashSet<string> persistedKeys = BWT20SettingsMigration.CapturePersistedKeys();
@@ -945,6 +956,7 @@ namespace Better_Work_Tab
             if (unsafeSettingsEnvelope)
             {
                 _settingsPersistenceReadOnly = true;
+                _readOnlySettingsXml = ReadOnlyScribeXml.Capture(settingsXml);
                 _settingsPersistenceDiagnostic = settingsSchemaVersion > CurrentSettingsSchemaVersion
                     ? "The Better Work Tab settings document uses a newer schema and cannot be safely rewritten."
                     : settingsSchemaVersion < 0

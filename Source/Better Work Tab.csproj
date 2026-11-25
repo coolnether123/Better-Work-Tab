@@ -98,6 +98,7 @@
     <Compile Include="Foundation\Canonicalization\DeterministicCanonical.cs" />
     <Compile Include="Foundation\GameState\WorkTabGameRoot.cs" />
     <Compile Include="Foundation\GameState\WorkTabPersistencePorts.cs" />
+    <Compile Include="Foundation\GameState\ReadOnlyScribeXml.cs" />
     <Compile Include="Foundation\Transactions\WorkTabMutationLease.cs" />
     <Compile Include="BetterWorkTab.cs" />
     <Compile Include="BetterWorkTabLocalState.cs" />

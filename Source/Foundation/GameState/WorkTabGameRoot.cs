@@ -186,11 +186,11 @@ namespace Better_Work_Tab.Foundation.GameState
                     break;
                 case BWTWorldSchemaState.Newer:
                     _diagnostic =
-                        "The Better Work Tab world schema is newer than this build; world saves are blocked to prevent downgrade.";
+                        "The Better Work Tab world schema is newer than this build. Its original data will be preserved when saving.";
                     break;
                 case BWTWorldSchemaState.Unknown:
                     _diagnostic =
-                        "The Better Work Tab world schema is unknown; world saves are blocked until it is understood.";
+                        "The Better Work Tab world schema is unknown. Its original data will be preserved when saving.";
                     break;
             }
 

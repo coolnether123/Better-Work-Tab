@@ -45,6 +45,7 @@ namespace Better_Work_Tab.Features.Workloads
         internal string WorldSchemaDiagnostic => Root.WorldSchema.Diagnostic;
         internal bool IsWorldSchemaReadOnly => Root.WorldSchema.IsReadOnly;
         private bool _worldSchemaMarkerMalformed;
+        [NonSerialized] private XmlElement _readOnlyWorldXml;
         [NonSerialized] private string _loadedCurrentWorklistName;
         private const int WorkloadDiagnosticsAuditFrameInterval = 3600;
         private int _nextWorkloadDiagnosticsAuditFrame;
@@ -295,19 +296,19 @@ namespace Better_Work_Tab.Features.Workloads
                 BWTWorldSchemaVersion = 0;
                 _worldSchemaMarkerMalformed = HasMalformedWorldSchemaMarker(
                     Scribe.loader?.curXmlParent);
+                _readOnlyWorldXml = null;
                 WorkloadsV2 = WorkloadV2PersistenceEnvelope.CreateMissing();
             }
 
             if (Scribe.mode == LoadSaveMode.Saving)
             {
-                Root.Lifecycle.PrepareForSave();
-                if (IsWorldSchemaReadOnly)
+                if (_readOnlyWorldXml != null)
                 {
-                    throw new System.InvalidOperationException(
-                        string.IsNullOrEmpty(WorldSchemaDiagnostic)
-                            ? "The Better Work Tab world schema is read-only for diagnostics."
-                            : WorldSchemaDiagnostic);
+                    ReadOnlyScribeXml.WriteContents(_readOnlyWorldXml);
+                    return;
                 }
+
+                Root.Lifecycle.PrepareForSave();
             }
 
             base.ExposeData();
@@ -345,6 +346,11 @@ namespace Better_Work_Tab.Features.Workloads
                 // an old save and then rewritten through the normal path.
                 BWTWorldSchemaVersion = int.MinValue;
             }
+            if (Scribe.mode == LoadSaveMode.LoadingVars && IsWorldSchemaReadOnly)
+            {
+                _readOnlyWorldXml = ReadOnlyScribeXml.Capture(Scribe.loader?.curXmlParent);
+            }
+
             FluffyWorkTabGateway.ExposePriorityMigrationVersion(ref ExternalWorkTabPriorityMigrationVersion);
             FluffyWorkTabGateway.ExposeCompatibilityPromptVersion(ref FluffyWorkTabCompatibilityPromptVersion);
             Scribe_Collections.Look(ref CustomWorkTypeLabels, "customWorkTypeLabels", LookMode.Value, LookMode.Value);
