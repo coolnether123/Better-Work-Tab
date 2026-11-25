@@ -90,7 +90,32 @@ namespace Better_Work_Tab.Features.Tutorial
                     column.SubWorkGiver));
             }
 
+            anchors.RemoveAll(anchor => !BWTTutorialLessonCatalog.HasLessons(anchor.Kind));
             return anchors;
+        }
+
+        internal static BWTTutorialAnchor FindPawnNameAnchor(Rect inRect, IWorkTabLayoutController layout, Pawn pawn)
+        {
+            WorkTabLayoutColumn? column = FindNameColumn(layout);
+            if (!column.HasValue)
+            {
+                return default;
+            }
+
+            foreach (WorkTabLayoutRow row in layout.Rows)
+            {
+                if (row.Pawn != pawn)
+                {
+                    continue;
+                }
+
+                Rect rect = WorkGridInteractionGeometry.GetAnimatedBodyScreenRect(
+                    column.Value, layout.GetScreenRect(row)).ContractedBy(2f);
+                rect.xMax += 6f;
+                return inRect.Overlaps(rect) ? new BWTTutorialAnchor(TutorialHubAnchor.PawnName, rect, pawn) : default;
+            }
+
+            return default;
         }
 
         /// <summary>

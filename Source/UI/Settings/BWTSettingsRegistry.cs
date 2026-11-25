@@ -37,6 +37,9 @@ namespace Better_Work_Tab.UI.Settings
     /// </summary>
     public static class BWTSettingsRegistry
     {
+        internal static bool IsPriorityRangeSliderVisible(BetterWorkTabSettings settings) =>
+            settings == null || settings.priorityMode == PriorityMode.BetterWorkTab ||
+            settings.priorityMode == PriorityMode.Auto;
         private static readonly string[] SpecificJobSearchKeywords =
         {
             "individual jobs", "detailed jobs", "sub-jobs", "work givers",
@@ -754,12 +757,7 @@ namespace Better_Work_Tab.UI.Settings
                 .DefaultTo(DefaultSettings.maxPriority)
                 .SearchableBy(PriorityRangeSearchKeywords)
                 .Ordered(2)
-                .ShownWhen(s =>
-            {
-                var settings = (BetterWorkTabSettings)s;
-                return settings.priorityMode == PriorityMode.BetterWorkTab ||
-                       settings.priorityMode == PriorityMode.Auto;
-            })
+                .ShownWhen(s => IsPriorityRangeSliderVisible((BetterWorkTabSettings)s))
                 .ValueRange(BetterWorkTabSettings.MAX_PRIORITY_MINIMUM, BetterWorkTabSettings.MAX_PRIORITY_HARD_LIMIT)
         ;
 

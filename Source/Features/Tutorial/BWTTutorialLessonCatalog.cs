@@ -1,6 +1,8 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using Better_Work_Tab.Features.TimePriority;
+using Better_Work_Tab.ModSupport.Mods.SleekWorkPriorities;
 using Better_Work_Tab.ModSupport.Mods.FluffyWorkTab;
 using Better_Work_Tab.UI.Settings;
 using Spine.UI.Tutorial;
@@ -126,15 +128,17 @@ namespace Better_Work_Tab.Features.Tutorial
                 // one whose instruction can never be satisfied.
                 Lesson(PrioritySkill, "1.0.5", "Priorities", BWTTutorialCourseMembership.Full,
                     "PrioritySkill", TutorialHubAnchor.PriorityCell,
-                    isAvailable: () => Enabled(s => s.enableSkillOverlayFeature, DefaultSettings.enableSkillOverlayFeature),
+                    isAvailable: () => Enabled(s => s.enableSkillOverlayFeature, DefaultSettings.enableSkillOverlayFeature) &&
+                                       !SleekWorkTabGateway.BetterWorkTabHostsSleek,
                     settingIds: new[] { SettingIDs.FeaturesOverlay }),
                 Lesson(PrioritySchedule, "2.0", "Priorities|Schedules", Both,
                     "PrioritySchedule", TutorialHubAnchor.PriorityCell,
-                    isAvailable: () => Enabled(s => s.enableTimePrioritySchedules, DefaultSettings.enableTimePrioritySchedules),
+                    isAvailable: () => TimePriorityScheduleEditor.CanUseBetterWorkTabScheduleUi,
                     settingIds: new[] { SettingIDs.UiTimePrioritySchedules }),
                 Lesson(PriorityRange, "2.0", "Priorities|Configuration", Both,
                     "PriorityRange", TutorialHubAnchor.PriorityCell,
-                    route: BWTTutorialLessonRoute.PrioritySettings),
+                    route: BWTTutorialLessonRoute.PrioritySettings,
+                    isAvailable: () => BWTSettingsRegistry.IsPriorityRangeSliderVisible(BetterWorkTabMod.Settings)),
                 Lesson(PawnMenu, "1.0.5", "Pawn rows", BWTTutorialCourseMembership.Full,
                     "PawnMenu", TutorialHubAnchor.PawnName,
                     isAvailable: () => Enabled(s => s.enableContextMenuOnRightClick, DefaultSettings.enableContextMenuOnRightClick),
@@ -152,7 +156,8 @@ namespace Better_Work_Tab.Features.Tutorial
                     settingIds: new[] { SettingIDs.LayoutContextMenu }),
                 Lesson(HeaderReorder, "2.0", "Work order|Layout", Both,
                     "HeaderReorder", TutorialHubAnchor.WorkHeader,
-                    isAvailable: () => Enabled(s => s.enableDragDropReordering, DefaultSettings.enableDragDropReordering),
+                    isAvailable: () => Enabled(s => s.enableDragDropReordering && s.columnDraggingEnabled,
+                                               DefaultSettings.enableDragDropReordering && DefaultSettings.columnDraggingEnabled),
                     settingIds: new[] { SettingIDs.FeaturesDragdrop }),
                 Lesson(HeaderGroup, "1.0.5", "Work order|Layout", BWTTutorialCourseMembership.Full,
                     "HeaderGroup", TutorialHubAnchor.WorkHeader,
@@ -191,6 +196,12 @@ namespace Better_Work_Tab.Features.Tutorial
                 ? BWTTutorialCourse.Full
                 : course;
             return Lessons.Where(lesson => lesson.BelongsTo(effective));
+        }
+
+        internal static bool HasLessons(TutorialHubAnchor anchor)
+        {
+            BWTTutorialCourse course = BetterWorkTabMod.Settings?.selectedTutorialCourse ?? BWTTutorialCourse.Full;
+            return ForCourse(course).Any(lesson => lesson.Anchor == anchor);
         }
 
         private static BWTTutorialLessonDefinition Lesson(

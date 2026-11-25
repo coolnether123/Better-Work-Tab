@@ -196,7 +196,7 @@
 <BWT_FluffyMigration_SettingsContext>Fluffy Work Tab compatibility</BWT_FluffyMigration_SettingsContext>
 <BWT_FluffyMigration_SettingsContextTooltip>Settings for Fluffy-style controls, saved hourly priorities, visible compatibility columns, and choosing which mod owns the Work tab.</BWT_FluffyMigration_SettingsContextTooltip>
 <BWT_Tutorial_Selector_Title>Explore Better Work Tab</BWT_Tutorial_Selector_Title>
-<BWT_Tutorial_Selector_DefaultBody>Click a highlighted name, header, or priority to explore it.</BWT_Tutorial_Selector_DefaultBody>
+<BWT_Tutorial_Selector_DefaultBody>Click a highlighted spot to pick a lesson.</BWT_Tutorial_Selector_DefaultBody>
 <BWT_Tutorial_Selector_AllDoneBody>You have explored every enabled feature. Turn on another feature to see its lesson.</BWT_Tutorial_Selector_AllDoneBody>
 <BWT_Tutorial_AlreadyUsing>Your colony already uses this feature. Open the lesson if you want a refresher.</BWT_Tutorial_AlreadyUsing>
 <BWT_Tutorial_Discover_Button>{0} switched off</BWT_Tutorial_Discover_Button>
@@ -230,9 +230,12 @@
 <BWT_Tutorial_HeaderHub_Title>Better Work Tab header tools</BWT_Tutorial_HeaderHub_Title>
 <BWT_Tutorial_HeaderReorder_Label>Reorder work columns</BWT_Tutorial_HeaderReorder_Label>
 <BWT_Tutorial_HeaderReorder_Preview>Drag a Work header to reorder execution. When priorities match, work runs from left to right.</BWT_Tutorial_HeaderReorder_Preview>
+<BWT_Tutorial_HeaderReorder_PreviewFluffy>Move a Work column to a different spot in the table.</BWT_Tutorial_HeaderReorder_PreviewFluffy>
 <BWT_Tutorial_HeaderReorder_Action>Drag the highlighted header to rearrange your Work columns.</BWT_Tutorial_HeaderReorder_Action>
+<BWT_Tutorial_HeaderReorder_ActionCtrl>Hold Ctrl and drag the highlighted header to rearrange your Work columns.</BWT_Tutorial_HeaderReorder_ActionCtrl>
 <BWT_Tutorial_HeaderReorder_ActionDragging>Now move it where you want the column and let go.</BWT_Tutorial_HeaderReorder_ActionDragging>
 <BWT_Tutorial_HeaderReorder_Outcome>Column moved. On priority ties, the left column runs first.</BWT_Tutorial_HeaderReorder_Outcome>
+<BWT_Tutorial_HeaderReorder_OutcomeFluffy>Column moved. Fluffy Work Tab still controls the work order.</BWT_Tutorial_HeaderReorder_OutcomeFluffy>
 <BWT_Tutorial_HeaderGroup_Label>Group work columns</BWT_Tutorial_HeaderGroup_Label>
 <BWT_Tutorial_HeaderGroup_Preview>Shift-click headers to select a group, then drag one selected header to move the group together.</BWT_Tutorial_HeaderGroup_Preview>
 <BWT_Tutorial_HeaderGroup_Action>Shift-click the highlighted header to select columns you can move together.</BWT_Tutorial_HeaderGroup_Action>
@@ -270,6 +273,7 @@
 <BWT_Tutorial_PrioritySchedule_Preview>Ctrl-click a priority cell to set hourly priorities for that Work type.</BWT_Tutorial_PrioritySchedule_Preview>
 <BWT_Tutorial_PrioritySchedule_ActionOpen>Ctrl-click the highlighted priority to set different priorities by hour.</BWT_Tutorial_PrioritySchedule_ActionOpen>
 <BWT_Tutorial_PrioritySchedule_ActionEdit>Change any hour cell: click, right-click, or scroll.</BWT_Tutorial_PrioritySchedule_ActionEdit>
+<BWT_Tutorial_PrioritySchedule_ActionEditNoScroll>Click or right-click any hour cell to change its priority.</BWT_Tutorial_PrioritySchedule_ActionEditNoScroll>
 <BWT_Tutorial_PrioritySchedule_ActionClose>Ctrl-click an hour cell to close the schedule.</BWT_Tutorial_PrioritySchedule_ActionClose>
 <BWT_Tutorial_PrioritySchedule_Outcome>Schedule saved. Ctrl-click the cell to edit all 24 hours.</BWT_Tutorial_PrioritySchedule_Outcome>
 <BWT_Tutorial_PriorityRange_Label>Set priority range</BWT_Tutorial_PriorityRange_Label>

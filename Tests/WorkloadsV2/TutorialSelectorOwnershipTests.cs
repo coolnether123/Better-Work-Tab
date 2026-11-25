@@ -23,6 +23,13 @@ namespace BetterWorkTab.WorkloadsV2.Deterministic
             TestAssert.True(strip.Contains("Text.CalcHeight(instruction, layout.InstructionRect.width)"),
                 "the instruction must use wrapped line height for overflow");
 
+            string catalog = System.IO.File.ReadAllText(System.IO.Path.Combine(
+                root, "Source", "Features", "Tutorial", "BWTTutorialLessonCatalog.cs"));
+            TestAssert.True(catalog.Contains("s.columnDraggingEnabled") &&
+                catalog.Contains("TimePriorityScheduleEditor.CanUseBetterWorkTabScheduleUi") &&
+                catalog.Contains("!SleekWorkTabGateway.BetterWorkTabHostsSleek"),
+                "tutorial controls must follow live settings and authority");
+
             var pawnAnchor = new BWTTutorialAnchor(
                 TutorialHubAnchor.PawnName,
                 new Rect(20f, 30f, 120f, 36f));

@@ -160,6 +160,7 @@ namespace Better_Work_Tab.UI.WorkGrid.Interaction
             }
 
             Find.WindowStack.Add(new FloatMenu(options));
+            BWTGeneralTutorial.NotifyPawnAppearanceMenuOpened(pawn);
         }
 
         private void AddWorkloadPreviewMembershipOption(

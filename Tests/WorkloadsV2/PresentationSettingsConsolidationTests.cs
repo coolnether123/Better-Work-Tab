@@ -367,7 +367,7 @@ namespace BetterWorkTab.WorkloadsV2.Deterministic
                 }
             }
 
-            TestAssert.Equal(94, callCount,
+            TestAssert.Equal(95, callCount,
                 "all remaining presentation facade calls must use the fallback-free cache; preview renderer values are captured on its neutral port");
             TestAssert.Equal(53, usage.Count, "facade calls must resolve exactly 53 active registry setting IDs");
             return usage;

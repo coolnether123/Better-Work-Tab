@@ -4,6 +4,7 @@ using System.Text;
 using System.Collections.Generic;
 using System.Linq;
 using Better_Work_Tab.Features.Migration;
+using Better_Work_Tab.Features.RaisedPriorityMaximum;
 using Better_Work_Tab.Features.TimePriority;
 using Better_Work_Tab.Features.WorkGiverReassignments;
 using Better_Work_Tab.DragDrop;
@@ -463,7 +464,8 @@ namespace Better_Work_Tab.Features.Tutorial
                     // A miss here also dismisses the open list, and reports it as
                     // unhandled so the click still reaches the grid beneath.
                     return presentation == TutorialPresentation.Selector &&
-                           (BWTTutorialGeometry.TryResolveAnchorAt(inRect, layout, point, out BWTTutorialAnchor selected)
+                           (BWTTutorialGeometry.TryResolveAnchorAt(inRect, layout, point, out BWTTutorialAnchor selected) &&
+                            BWTTutorialLessonCatalog.HasLessons(selected.Kind)
                                ? Selector.TrySelectAnchorAt(new[] { selected }, point)
                                : Selector.TrySelectAnchorAt(anchors, point));
 
@@ -611,7 +613,7 @@ namespace Better_Work_Tab.Features.Tutorial
             {
                 InitializeLessonObservation(settings.activeTutorialLessonId, anchors, layout);
             }
-            RefreshLessonAnchor(anchors);
+            RefreshLessonAnchor(inRect, layout, anchors);
             if (!IsShowingCompletionOutcome(settings.activeTutorialLessonId))
             {
                 ObserveActionState(layout);
@@ -860,7 +862,7 @@ namespace Better_Work_Tab.Features.Tutorial
                 {
                     CompleteLesson(lesson);
                 }
-                else if ((lesson == PawnDividerLesson || lesson == PawnAppearanceLesson) &&
+                else if (lesson == PawnDividerLesson &&
                          settings.tutorialLessonPhase == 0)
                 {
                     AdvanceLessonPhase(1);
@@ -991,7 +993,9 @@ namespace Better_Work_Tab.Features.Tutorial
                 .Select(lesson => new BWTTutorialOptionDefinition(
                     lesson.Id,
                     T("BWT_Tutorial_" + lesson.LocalizationStem + "_Label"),
-                    T("BWT_Tutorial_" + lesson.LocalizationStem + "_Preview")))
+                    lesson.Id == HeaderReorderLesson && PriorityAuthorityBroker.FluffyWorkTabHasPriorityAuthority
+                        ? T("BWT_Tutorial_HeaderReorder_PreviewFluffy")
+                        : T("BWT_Tutorial_" + lesson.LocalizationStem + "_Preview")))
                 .ToArray();
         }
 
@@ -1064,7 +1068,12 @@ namespace Better_Work_Tab.Features.Tutorial
             }
 
             BWTTutorialLessonDefinition definition = BWTTutorialLessonCatalog.Find(lessonId);
-            if (definition?.Route == BWTTutorialLessonRoute.PrioritySettings)
+            if (definition == null || !definition.BelongsTo(settings.selectedTutorialCourse))
+            {
+                return;
+            }
+
+            if (definition.Route == BWTTutorialLessonRoute.PrioritySettings)
             {
                 BeginRoutedLesson(settings, lessonId);
                 BWTSettingsFocusRequest request = BWTWorkTabContextSettingsRouter.BuildPriorityRangeFocusRequest(
@@ -1162,6 +1171,20 @@ namespace Better_Work_Tab.Features.Tutorial
         /// player picked. Sending the colour picker down the title dialog's
         /// steps told them to type a name into a swatch grid.
         /// </summary>
+        internal static void NotifyPawnAppearanceMenuOpened(Pawn pawn)
+        {
+            if (IsActiveLesson(PawnAppearanceLesson, out int phase) && phase <= 1)
+            {
+                lessonAnchor = new BWTTutorialAnchor(TutorialHubAnchor.PawnName, lessonAnchor.Rect, pawn);
+                initialPawnTitle = PawnTitleUtility.GetCurrentTitle(pawn);
+                initialPawnHadColor = PawnColorDatabase.TryGetColor(pawn, out initialPawnColor);
+                if (phase == 0)
+                {
+                    AdvanceLessonPhase(1);
+                }
+            }
+        }
+
         internal static void NotifyPawnAppearanceMenuOptionChosen(bool editingTitle)
         {
             if (IsActiveLesson(PawnAppearanceLesson, out int phase) && phase == 1)
@@ -1300,7 +1323,8 @@ namespace Better_Work_Tab.Features.Tutorial
                 return;
             }
 
-            if (lesson == PawnAppearanceLesson && PawnAppearanceChanged())
+            if (lesson == PawnAppearanceLesson && settings.tutorialLessonPhase >= 2 &&
+                lessonAnchor.Pawn != null && PawnAppearanceChanged())
             {
                 CompleteLesson(lesson);
                 return;
@@ -1449,6 +1473,11 @@ namespace Better_Work_Tab.Features.Tutorial
                         SubWorkDrilldownInput.GestureLabel());
                 }
 
+                if (lessonId == HeaderReorderLesson && PriorityAuthorityBroker.FluffyWorkTabHasPriorityAuthority)
+                {
+                    return T("BWT_Tutorial_HeaderReorder_OutcomeFluffy");
+                }
+
                 BWTTutorialLessonDefinition completed = BWTTutorialLessonCatalog.Find(lessonId);
                 return completed == null
                     ? T("BWT_Tutorial_Outcome_Default")
@@ -1477,8 +1506,15 @@ namespace Better_Work_Tab.Features.Tutorial
                 return phase == 0
                     ? T("BWT_Tutorial_PrioritySchedule_ActionOpen")
                     : phase == 1
-                        ? T("BWT_Tutorial_PrioritySchedule_ActionEdit")
+                        ? T(BWTWorkTabEffectiveSettings.GetBool(SettingIDs.AdvancedScrollWheelPriority)
+                            ? "BWT_Tutorial_PrioritySchedule_ActionEdit"
+                            : "BWT_Tutorial_PrioritySchedule_ActionEditNoScroll")
                         : T("BWT_Tutorial_PrioritySchedule_ActionClose");
+            }
+
+            if (lessonId == HeaderReorderLesson && (BetterWorkTabMod.Settings?.requireCtrlForDrag ?? true))
+            {
+                return T("BWT_Tutorial_HeaderReorder_ActionCtrl");
             }
 
             if (lessonId == PawnDividerLesson && phase > 0)
@@ -1535,10 +1571,13 @@ namespace Better_Work_Tab.Features.Tutorial
             return default(BWTTutorialAnchor);
         }
 
-        private static void RefreshLessonAnchor(IList<BWTTutorialAnchor> anchors)
+        private static void RefreshLessonAnchor(Rect inRect, IWorkTabLayoutController layout, IList<BWTTutorialAnchor> anchors)
         {
-            TutorialHubAnchor kind = GetAnchorForLesson(BetterWorkTabMod.Settings.activeTutorialLessonId);
-            BWTTutorialAnchor fresh = FindLessonAnchor(anchors, kind);
+            string lessonId = BetterWorkTabMod.Settings.activeTutorialLessonId;
+            TutorialHubAnchor kind = GetAnchorForLesson(lessonId);
+            BWTTutorialAnchor fresh = lessonId == PawnAppearanceLesson && lessonAnchor.Pawn != null
+                ? BWTTutorialGeometry.FindPawnNameAnchor(inRect, layout, lessonAnchor.Pawn)
+                : FindLessonAnchor(anchors, kind);
 
             // A lesson's target can leave the screen entirely — entering a
             // sub-work drilldown removes every root Work header. Record that so
