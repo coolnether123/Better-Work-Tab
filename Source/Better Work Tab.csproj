@@ -295,6 +295,7 @@
     <Compile Include="Mod Support\ExternalWorkTabPriorityImportService.cs" />
     <Compile Include="Mod Support\ExternalWorkTabRegistry.cs" />
     <Compile Include="Mod Support\CompatibilityDiagnostics.cs" />
+    <Compile Include="Mod Support\Mods\CompactWorkTab\CompactWorkTabCompatibility.cs" />
     <Compile Include="Mod Support\ModSupportManager.cs" />
     <Compile Include="Mod Support\ModSupportModuleBase.cs" />
     <Compile Include="Mod Support\Mods\Chronos Pointer\ChronosPointerSupport.cs" />

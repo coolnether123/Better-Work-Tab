@@ -9,6 +9,7 @@ using Better_Work_Tab.Features.WorkGiverReassignments;
 using Better_Work_Tab.Features.Workloads;
 using Better_Work_Tab.Foundation.GameState;
 using Better_Work_Tab.DragDrop;
+using Better_Work_Tab.ModSupport.Mods.CompactWorkTab;
 using Better_Work_Tab.ModSupport.Mods.SleekWorkPriorities;
 using Better_Work_Tab.PawnOrganizer;
 using Better_Work_Tab.PawnOrganizer.API;
@@ -165,7 +166,8 @@ namespace Better_Work_Tab.UI
 
             // A new open resets only the row retry latch; valid bounded surfaces remain allocated.
             _optimizedWorkGridRenderer.ResetRetainedRowResourceFailureLatchForReopen();
-            base.PreOpen();
+            using (CompactWorkTabCompatibility.EnterWorkWindow())
+                base.PreOpen();
             _application = WorkTabGameRoots.For(Current.Game)?.Application;
             BWTWorkloadSettingsOwnershipPolicy.BindApplication(_application);
             var settings = BetterWorkTabMod.Settings;
@@ -228,6 +230,7 @@ namespace Better_Work_Tab.UI
                 return;
             }
 
+            using (CompactWorkTabCompatibility.EnterWorkWindow())
             using (SleekWorkTabHostedFrame.Enter(this, inRect, table))
             {
                 DoWindowContentsProfiledCore(inRect, table);
@@ -805,7 +808,14 @@ namespace Better_Work_Tab.UI
         /// <summary>
         /// Computes the work tab size from the layout published by this window.
         /// </summary>
-        public override Vector2 RequestedTabSize => _windowSizingController.RequestedTabSize;
+        public override Vector2 RequestedTabSize
+        {
+            get
+            {
+                using (CompactWorkTabCompatibility.EnterWorkWindow())
+                    return _windowSizingController.RequestedTabSize;
+            }
+        }
 
         public override void Notify_ResolutionChanged()
         {
@@ -817,7 +827,8 @@ namespace Better_Work_Tab.UI
             _windowSession.InvalidatePawnTableCache();
             _windowSizingController.InvalidateRequestedTabSizeCache();
             ReleaseRetainedResources();
-            base.Notify_ResolutionChanged();
+            using (CompactWorkTabCompatibility.EnterWorkWindow())
+                base.Notify_ResolutionChanged();
         }
 
         public override void PostOpen()
@@ -833,7 +844,8 @@ namespace Better_Work_Tab.UI
 
             try
             {
-                base.PostOpen();
+                using (CompactWorkTabCompatibility.EnterWorkWindow())
+                    base.PostOpen();
             }
             finally
             {

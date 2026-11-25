@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using Better_Work_Tab.ModSupport.Mods.CompactWorkTab;
 using Better_Work_Tab.ModSupport.Mods.FluffyWorkTab;
 using Verse;
 
@@ -7,14 +8,10 @@ namespace Better_Work_Tab.ModSupport
 {
     internal static class CompatibilityDiagnostics
     {
-        private static readonly KnownConflict[] HardConflicts =
-        {
-            new KnownConflict("Compact Work Tab", "mlie.compactworktab"),
-        };
-
         private static readonly string[] CooperativeWorkTabExtensions =
         {
             "spacemoth.mechtab",
+            CompactWorkTabCompatibility.PackageId,
         };
 
         private static bool reported;
@@ -27,26 +24,8 @@ namespace Better_Work_Tab.ModSupport
             }
 
             reported = true;
-            ReportHardConflicts();
             ReportPossibleWorkTabReplacements(betterWorkTab);
             ReportKnownMultiplayerLoadOrderRisk(betterWorkTab);
-        }
-
-        private static void ReportHardConflicts()
-        {
-            for (int i = 0; i < HardConflicts.Length; i++)
-            {
-                KnownConflict conflict = HardConflicts[i];
-                if (ModLister.GetActiveModWithIdentifier(conflict.PackageId, ignorePostfix: true) == null)
-                {
-                    continue;
-                }
-
-                Log.ErrorOnce(
-                    $"[Better Work Tab] Incompatible mod active: {conflict.DisplayName} ({conflict.PackageId}). " +
-                    "Both mods replace the Work tab UI; load order cannot make this reliable. Disable one of them before reporting BWT UI or multiplayer issues.",
-                    74239101 + i);
-            }
         }
 
         private static void ReportPossibleWorkTabReplacements(ModContentPack betterWorkTab)
@@ -56,7 +35,6 @@ namespace Better_Work_Tab.ModSupport
             {
                 ModContentPack mod = mods[i];
                 if (IsBetterWorkTab(mod, betterWorkTab) ||
-                    IsKnownHardConflict(mod) ||
                     IsKnownCooperativeExtension(mod) ||
                     FluffyWorkTabGateway.IsKnownPackageId(mod.PackageId))
                 {
@@ -107,19 +85,6 @@ namespace Better_Work_Tab.ModSupport
                 74239300);
         }
 
-        private static bool IsKnownHardConflict(ModContentPack mod)
-        {
-            for (int i = 0; i < HardConflicts.Length; i++)
-            {
-                if (EqualsIgnoreCase(mod.PackageId, HardConflicts[i].PackageId))
-                {
-                    return true;
-                }
-            }
-
-            return false;
-        }
-
         private static bool IsKnownCooperativeExtension(ModContentPack mod)
         {
             for (int i = 0; i < CooperativeWorkTabExtensions.Length; i++)
@@ -160,18 +125,6 @@ namespace Better_Work_Tab.ModSupport
         private static bool EqualsIgnoreCase(string left, string right)
         {
             return string.Equals(left, right, StringComparison.OrdinalIgnoreCase);
-        }
-
-        private readonly struct KnownConflict
-        {
-            public KnownConflict(string displayName, string packageId)
-            {
-                DisplayName = displayName;
-                PackageId = packageId;
-            }
-
-            public string DisplayName { get; }
-            public string PackageId { get; }
         }
     }
 }
