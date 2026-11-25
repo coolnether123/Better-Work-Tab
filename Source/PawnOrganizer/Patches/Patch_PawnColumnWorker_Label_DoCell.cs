@@ -33,8 +33,7 @@ namespace Better_Work_Tab.Patches
         // Postfix ensures overlays draw after vanilla rendering when Prefix returns true (e.g., no contrast mode)
         public static void Postfix(PawnColumnWorker_Label __instance, Rect rect, Pawn pawn, PawnTable table)
         {
-            if (!BwtRaisedPriorityFeatureInstaller.IsFeatureActive ||
-                !PriorityAuthorityBroker.ShouldRunBetterWorkTabPriorityFeatures)
+            if (!PriorityAuthorityBroker.ShouldRunBetterWorkTabPriorityFeatures)
                 return;
 
             if (SleekWorkTabGateway.SleekOwnsWorkTab)
@@ -62,8 +61,7 @@ namespace Better_Work_Tab.Patches
             Pawn pawn,
             PawnTable table)
         {
-            if (!BwtRaisedPriorityFeatureInstaller.IsFeatureActive ||
-                !PriorityAuthorityBroker.ShouldRunBetterWorkTabPriorityFeatures)
+            if (!PriorityAuthorityBroker.ShouldRunBetterWorkTabPriorityFeatures)
                 return true;
 
             if (SleekWorkTabGateway.SleekOwnsWorkTab)

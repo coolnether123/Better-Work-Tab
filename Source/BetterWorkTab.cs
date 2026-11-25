@@ -94,7 +94,7 @@ namespace Better_Work_Tab
                     BwtRaisedPriorityFeatureInstaller.InstallProduction(harmony);
                 if (!raisedPriorityReport.FeatureActive)
                 {
-                    Log.Error("[Better Work Tab] Raised-priority feature was disabled fail-closed: " +
+                    Log.Warning("[Better Work Tab] Raised priorities are disabled: " +
                         raisedPriorityReport.Format());
                 }
                 else if (raisedPriorityReport.FeatureGateState ==

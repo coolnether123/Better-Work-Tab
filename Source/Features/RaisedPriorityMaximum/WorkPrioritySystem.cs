@@ -83,7 +83,8 @@ namespace Better_Work_Tab.Features.RaisedPriorityMaximum
 
         internal static int GetMaxPriority()
         {
-            if (!PriorityAuthorityBroker.ShouldRunBetterWorkTabPriorityFeatures)
+            if (!BwtRaisedPriorityFeatureInstaller.IsFeatureActive ||
+                !PriorityAuthorityBroker.ShouldRunBetterWorkTabPriorityFeatures)
             {
                 return PriorityConstants.VanillaMax;
             }
@@ -98,7 +99,8 @@ namespace Better_Work_Tab.Features.RaisedPriorityMaximum
 
         internal static int ClampPriority(int priority)
         {
-            if (!PriorityAuthorityBroker.ShouldRunBetterWorkTabPriorityFeatures)
+            if (!BwtRaisedPriorityFeatureInstaller.IsFeatureActive ||
+                !PriorityAuthorityBroker.ShouldRunBetterWorkTabPriorityFeatures)
             {
                 return Mathf.Clamp(priority, DisabledPriority, PriorityConstants.VanillaMax);
             }
@@ -113,7 +115,8 @@ namespace Better_Work_Tab.Features.RaisedPriorityMaximum
 
         internal static int GetDefaultEnabledPriority()
         {
-            if (!PriorityAuthorityBroker.ShouldRunBetterWorkTabPriorityFeatures)
+            if (!BwtRaisedPriorityFeatureInstaller.IsFeatureActive ||
+                !PriorityAuthorityBroker.ShouldRunBetterWorkTabPriorityFeatures)
             {
                 return PriorityConstants.VanillaDefaultEnabled;
             }

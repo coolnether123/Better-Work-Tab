@@ -205,7 +205,6 @@ namespace Better_Work_Tab.UI.WorkGrid.Rendering
                 // covers contrast changes without making the render pass walk
                 // every pawn just to rediscover the same state.
                 hash = (hash * 397) ^ PawnColorDatabase.Version;
-                hash = (hash * 397) ^ (BwtRaisedPriorityFeatureInstaller.IsFeatureActive ? 1 : 0);
                 hash = (hash * 397) ^
                     (PriorityAuthorityBroker.ShouldRunBetterWorkTabPriorityFeatures ? 1 : 0);
                 hash = (hash * 397) ^ (SleekWorkTabGateway.SleekOwnsWorkTab ? 1 : 0);

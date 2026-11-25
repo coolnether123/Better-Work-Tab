@@ -978,7 +978,6 @@ namespace Better_Work_Tab.UI.WorkGrid.Snapshots
         private static bool CanPrepareLabelWorker(PawnColumnWorker_Label worker)
         {
             return worker != null &&
-                   BwtRaisedPriorityFeatureInstaller.IsFeatureActive &&
                    PriorityAuthorityBroker.ShouldRunBetterWorkTabPriorityFeatures &&
                    !SleekWorkTabGateway.SleekOwnsWorkTab &&
                    WorkGridVanillaCompatibilityPolicy.CanPrepareVanillaLabelCells(worker.def);

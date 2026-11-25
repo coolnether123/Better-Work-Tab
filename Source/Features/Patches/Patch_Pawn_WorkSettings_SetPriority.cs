@@ -63,7 +63,8 @@ namespace Better_Work_Tab.Features.Patches
                 PriorityRangePolicy.InvalidateCache();
             }
 
-            if (!PriorityAuthorityBroker.ShouldRunBetterWorkTabPriorityFeatures)
+            if (!BwtRaisedPriorityFeatureInstaller.IsFeatureActive ||
+                !PriorityAuthorityBroker.ShouldRunBetterWorkTabPriorityFeatures)
             {
                 return;
             }
