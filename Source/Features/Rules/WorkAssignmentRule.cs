@@ -170,11 +170,6 @@ namespace Better_Work_Tab.Features.Rules
                 Parameters.WorktypeString = resolved.defName;
             }
 
-            if (resolved != null && string.IsNullOrEmpty(CachedWorktypeString))
-            {
-                CachedWorktypeString = resolved.defName;
-            }
-
             return resolved;
         }
 
