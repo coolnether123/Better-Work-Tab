@@ -480,7 +480,8 @@ namespace Better_Work_Tab.Features.RaisedPriorityMaximum
 
                     results.Add(BwtRaisedPriorityPatchAttempt.FromResult(
                         definition,
-                        InvokeTranspiler(definition, current, generator)));
+                        BwtExactProfileExecutor.EvaluateForPreflight(
+                            () => InvokeTranspiler(definition, current, generator))));
                 }
                 catch (Exception exception)
                 {

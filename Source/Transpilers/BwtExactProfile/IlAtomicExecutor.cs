@@ -39,6 +39,23 @@ namespace Better_Work_Tab.Transpilers.BwtExactProfile
 
     internal static class BwtExactProfileExecutor
     {
+        [ThreadStatic]
+        private static bool suppressFailureReport;
+
+        internal static BwtPatchResult EvaluateForPreflight(Func<BwtPatchResult> evaluate)
+        {
+            bool previous = suppressFailureReport;
+            suppressFailureReport = true;
+            try
+            {
+                return evaluate();
+            }
+            finally
+            {
+                suppressFailureReport = previous;
+            }
+        }
+
         internal static BwtPatchResult Execute(
             IEnumerable<CodeInstruction> instructions, MethodBase originalMethod,
             IlTranspilerPlan plan)
@@ -506,7 +523,7 @@ namespace Better_Work_Tab.Transpilers.BwtExactProfile
         }
         internal static void ReportFailure(BwtPatchResult result)
         {
-            if (result == null || (result.Outcome != PatchOutcome.Rejected &&
+            if (suppressFailureReport || result == null || (result.Outcome != PatchOutcome.Rejected &&
                 result.Outcome != PatchOutcome.Failed) || !result.TryClaimFailureReport()) return;
             var error = result.Outcome == PatchOutcome.Failed || result.Diagnostics.Any(diagnostic =>
                 diagnostic.Severity == PatchDiagnosticSeverity.Error);
