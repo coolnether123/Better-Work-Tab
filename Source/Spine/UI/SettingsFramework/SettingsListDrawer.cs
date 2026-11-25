@@ -37,7 +37,6 @@ namespace Spine.UI.SettingsFramework
 
         private static Texture2D ResetIcon;
         private static Texture2D ClearIcon;
-        private static Texture2D NavigationDisclosure;
 
         private readonly SettingsHierarchy _hierarchy;
         private Vector2 _scrollPosition;
@@ -495,19 +494,24 @@ namespace Spine.UI.SettingsFramework
         private void DrawNavigationDisclosure(SettingsFilterDefinition category, Rect row)
         {
             var disclosure = new Rect(row.x, row.y, 24f, row.height);
-            var arrow = new Rect(disclosure.x + 6f, disclosure.center.y - 6f, 12f, 12f);
             string id = category?.Id ?? "";
-            Matrix4x4 oldMatrix = GUI.matrix;
-            try
+            bool expanded = _expandedSections.Contains(id);
+            float scale = Prefs.UIScale;
+            float pixel = 1f / scale;
+            float centerX = SettingsScrollGeometry.Snap(disclosure.center.x, scale);
+            float centerY = SettingsScrollGeometry.Snap(disclosure.center.y, scale);
+            int radius = Mathf.Max(1, Mathf.RoundToInt(3f * scale));
+            var color = new Color(0.72f, 0.72f, 0.72f);
+
+            // Draw the triangle in local pixels so the scroll pane keeps its clip transform.
+            for (int step = 0; step <= radius; step++)
             {
-                if (_expandedSections.Contains(id)) GUIUtility.RotateAroundPivot(90f, arrow.center);
-                if (NavigationDisclosure == null)
-                    NavigationDisclosure = ContentFinder<Texture2D>.Get("UI/Widgets/NextArrow");
-                GUI.DrawTexture(arrow, NavigationDisclosure);
-            }
-            finally
-            {
-                GUI.matrix = oldMatrix;
+                float halfSpan = (radius - step) * pixel;
+                float advance = (step - radius / 2) * pixel;
+                var stroke = expanded
+                    ? new Rect(centerX - halfSpan, centerY + advance, 2f * halfSpan + pixel, pixel)
+                    : new Rect(centerX + advance, centerY - halfSpan, pixel, 2f * halfSpan + pixel);
+                Widgets.DrawBoxSolid(stroke, color);
             }
 
             if (Widgets.ButtonInvisible(disclosure) && !_expandedSections.Remove(id))
