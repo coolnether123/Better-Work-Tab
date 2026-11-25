@@ -750,11 +750,20 @@ namespace Better_Work_Tab.UI.Settings
                 .Ordered(0)
         ;
 
+            schema.Root.Under(PriorityHeader)
+                .ReadOnly(
+                    AutoPriorityActiveRange,
+                    _ => "BWT_Settings_PriorityRangeFormat".Translate(PriorityAuthorityBroker.GetEffectiveMaxPriority()).ToString(),
+                    "Active priorities",
+                    tooltip: "Auto starts with RimWorld's 1–4 range and expands when another compatible mod or higher priorities require it.")
+                .Ordered(1)
+                .ShownWhen(s => ((BetterWorkTabSettings)s).priorityMode == PriorityMode.Auto);
+
             schema.Root.Under(PriorityHeader).Int(
                 UiMaxPriority,
                 settings => settings.maxPriorityInt,
-                "Maximum priority",
-                tooltip: "Highest manual priority available when Better Work Tab manages the priority range.",
+                "Priority expansion limit",
+                tooltip: "Caps the expanded priority range. Auto uses this limit when it needs to expand.",
                 onChanged: settingsObj =>
             {
                 if (settingsObj is BetterWorkTabSettings settings)
@@ -1708,7 +1717,7 @@ namespace Better_Work_Tab.UI.Settings
 
             schema.Root.Under(HeadersAngled)
                 .NumericInt("headers.horizontalOffset", settings => settings.angledHeaderHorizontalOffset, "Horizontal offset",
-                            tooltip: "Adjust the horizontal position of angled headers. 0 is centered; 10 is the default. At -90°, the offset is automatically set to 0 for alignment.", onChanged: s => HeaderDrawingCoordinator.NotifyAngledHeadersChanged())
+                            tooltip: "Adjust the horizontal position of angled headers. 0 is centered; 10 is the default. At -90Â°, the offset is automatically set to 0 for alignment.", onChanged: s => HeaderDrawingCoordinator.NotifyAngledHeadersChanged())
                 .DefaultTo(DefaultSettings.angledHeaderHorizontalOffset)
                 .SearchableBy(WorkHeaderSearchKeywords)
                 .Ordered(508)

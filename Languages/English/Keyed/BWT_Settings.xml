@@ -130,7 +130,7 @@
     <BWT_Sleek_SettingsShortcut>{0} for settings</BWT_Sleek_SettingsShortcut>
     <BWT_Sleek_SettingsHint_Tooltip>Open Better Work Tab settings without leaving Sleek's Work tab.</BWT_Sleek_SettingsHint_Tooltip>
     <BWT_Sleek_FooterShortcut>Right-click colonist names to organize them. {0} for Better Work Tab settings.</BWT_Sleek_FooterShortcut>
-    <BWT_Settings_UI_PinnedSettings>★ Pinned settings</BWT_Settings_UI_PinnedSettings>
+    <BWT_Settings_UI_PinnedSettings>â˜… Pinned settings</BWT_Settings_UI_PinnedSettings>
 
     <!-- Settings, dialogs, and Work tab -->
     <BWT_Settings_UI_ColorPreviewTooltip>Hover here, or adjust the picker to preview this color on the Work tab.</BWT_Settings_UI_ColorPreviewTooltip>
@@ -472,8 +472,11 @@
     <BWT_Settings_priority.header_Tooltip>Controls which mod owns the manual priority range.</BWT_Settings_priority.header_Tooltip>
     <BWT_Settings_priority.mode>Priority mode</BWT_Settings_priority.mode>
     <BWT_Settings_priority.mode_Tooltip>Auto keeps RimWorld&apos;s normal 1-4 range unless another compatible mod or existing higher priorities require more. Better Work Tab lets BWT manage the expanded range.</BWT_Settings_priority.mode_Tooltip>
-    <BWT_Settings_ui.maxPriority>Maximum priority</BWT_Settings_ui.maxPriority>
-    <BWT_Settings_ui.maxPriority_Tooltip>Highest manual priority available when Better Work Tab manages the priority range.</BWT_Settings_ui.maxPriority_Tooltip>
+    <BWT_Settings_priority.autoActiveRange>Active priorities</BWT_Settings_priority.autoActiveRange>
+    <BWT_Settings_priority.autoActiveRange_Tooltip>Auto starts with RimWorld&apos;s 1–4 range and expands when another compatible mod or higher priorities require it.</BWT_Settings_priority.autoActiveRange_Tooltip>
+    <BWT_Settings_PriorityRangeFormat>1–{0}</BWT_Settings_PriorityRangeFormat>
+    <BWT_Settings_ui.maxPriority>Priority expansion limit</BWT_Settings_ui.maxPriority>
+    <BWT_Settings_ui.maxPriority_Tooltip>Caps the expanded priority range. Auto uses this limit when it needs to expand.</BWT_Settings_ui.maxPriority_Tooltip>
     <BWT_Settings_ui.autoDisabledPriorityMode>Priority when re-enabling work</BWT_Settings_ui.autoDisabledPriorityMode>
     <BWT_Settings_ui.autoDisabledPriorityMode_Tooltip>Choose the priority assigned when you click disabled work back on in Auto priority mode.</BWT_Settings_ui.autoDisabledPriorityMode_Tooltip>
     <BWT_Settings_ui.timePrioritySchedules>Priorities by hour</BWT_Settings_ui.timePrioritySchedules>
@@ -649,7 +652,7 @@
     <BWT_Settings_headers.underlineColor>Work-header underline color</BWT_Settings_headers.underlineColor>
     <BWT_Settings_headers.underlineColor_Tooltip>Colors the line beneath angled Work names and the stem used by vanilla-style Work headers.</BWT_Settings_headers.underlineColor_Tooltip>
     <BWT_Settings_headers.horizontalOffset>Horizontal offset</BWT_Settings_headers.horizontalOffset>
-    <BWT_Settings_headers.horizontalOffset_Tooltip>Adjust the horizontal position of angled headers. 0 is centered, and 10 is the default. At -90°, the offset is automatically set to 0 for alignment.</BWT_Settings_headers.horizontalOffset_Tooltip>
+    <BWT_Settings_headers.horizontalOffset_Tooltip>Adjust the horizontal position of angled headers. 0 is centered, and 10 is the default. At -90Â°, the offset is automatically set to 0 for alignment.</BWT_Settings_headers.horizontalOffset_Tooltip>
     <BWT_Settings_compat.chronosPointer.header>Chronos Pointer integration (2 settings)</BWT_Settings_compat.chronosPointer.header>
     <BWT_Settings_compat.chronosPointer.header_Tooltip>Optional Work-tab time-bar integration for Chronos Pointer.</BWT_Settings_compat.chronosPointer.header_Tooltip>
     <BWT_Settings_ui.chronosPointerTimePriority>Chronos Pointer time bar</BWT_Settings_ui.chronosPointerTimePriority>
