@@ -26,7 +26,7 @@ namespace Better_Work_Tab.Features.Tutorial
                  settings.ShowUIMode_ShowSmallSkillNumbers == BetterWorkTabSettings.ShowUIMode.Shifted);
             if (smallerNumbersCanAppear)
             {
-                body += "\n\n" + "BWT_Tutorial_PrioritySkill_SecondaryVisible".Translate();
+                body += " " + "BWT_Tutorial_PrioritySkill_SecondaryVisible".Translate();
             }
 
             return body;

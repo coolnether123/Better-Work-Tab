@@ -208,22 +208,18 @@
 <BWT_Tutorial_SkipLesson>Skip lesson</BWT_Tutorial_SkipLesson>
 
 <BWT_Tutorial_PawnHub_Title>Better Work Tab pawn tools</BWT_Tutorial_PawnHub_Title>
-<BWT_Tutorial_PawnHub_Body>Use the pawn action menu to add dividers, change titles, and set row colors. Choose a lesson below.</BWT_Tutorial_PawnHub_Body>
 <BWT_Tutorial_PawnMenu_Label>Open pawn actions</BWT_Tutorial_PawnMenu_Label>
-<BWT_Tutorial_PawnMenu_Title>Open pawn actions</BWT_Tutorial_PawnMenu_Title>
 <BWT_Tutorial_PawnMenu_Preview>Right-click a pawn name to open its Better Work Tab actions.</BWT_Tutorial_PawnMenu_Preview>
-<BWT_Tutorial_PawnMenu_Action>Right-click the highlighted pawn name.</BWT_Tutorial_PawnMenu_Action>
+<BWT_Tutorial_PawnMenu_Action>Right-click the highlighted pawn name to open its quick actions.</BWT_Tutorial_PawnMenu_Action>
 <BWT_Tutorial_PawnMenu_Outcome>Menu open. These commands change the Work tab view only.</BWT_Tutorial_PawnMenu_Outcome>
 <BWT_Tutorial_PawnDivider_Label>Add a divider</BWT_Tutorial_PawnDivider_Label>
-<BWT_Tutorial_PawnDivider_Title>Organize pawns with dividers</BWT_Tutorial_PawnDivider_Title>
 <BWT_Tutorial_PawnDivider_Preview>Dividers label groups of colonists and let you collapse their rows.</BWT_Tutorial_PawnDivider_Preview>
-<BWT_Tutorial_PawnDivider_Action>Right-click the highlighted pawn.</BWT_Tutorial_PawnDivider_Action>
-<BWT_Tutorial_PawnDivider_ActionChoose>Select 'Insert divider above.'</BWT_Tutorial_PawnDivider_ActionChoose>
+<BWT_Tutorial_PawnDivider_Action>Right-click the highlighted pawn to start a new group with a divider.</BWT_Tutorial_PawnDivider_Action>
+<BWT_Tutorial_PawnDivider_ActionChoose>Select 'Insert divider above'.</BWT_Tutorial_PawnDivider_ActionChoose>
 <BWT_Tutorial_PawnDivider_Outcome>Divider added. You can now group and collapse these rows.</BWT_Tutorial_PawnDivider_Outcome>
 <BWT_Tutorial_PawnAppearance_Label>Customize pawn row</BWT_Tutorial_PawnAppearance_Label>
-<BWT_Tutorial_PawnAppearance_Title>Change title or color</BWT_Tutorial_PawnAppearance_Title>
 <BWT_Tutorial_PawnAppearance_Preview>The pawn menu can change the displayed title and row background color.</BWT_Tutorial_PawnAppearance_Preview>
-<BWT_Tutorial_PawnAppearance_Action>Right-click the highlighted pawn.</BWT_Tutorial_PawnAppearance_Action>
+<BWT_Tutorial_PawnAppearance_Action>Right-click the highlighted pawn to change its row color or title.</BWT_Tutorial_PawnAppearance_Action>
 <BWT_Tutorial_PawnAppearance_ActionChoose>Select 'Set background color...' or 'Change title...'.</BWT_Tutorial_PawnAppearance_ActionChoose>
 <BWT_Tutorial_PawnAppearance_ActionChooseColorOnly>Select 'Set background color...'.</BWT_Tutorial_PawnAppearance_ActionChooseColorOnly>
 <BWT_Tutorial_PawnAppearance_ActionColor>Pick a color for this row.</BWT_Tutorial_PawnAppearance_ActionColor>
@@ -232,21 +228,17 @@
 <BWT_Tutorial_PawnAppearance_Outcome>Row updated. Display only, the colonist is unchanged.</BWT_Tutorial_PawnAppearance_Outcome>
 
 <BWT_Tutorial_HeaderHub_Title>Better Work Tab header tools</BWT_Tutorial_HeaderHub_Title>
-<BWT_Tutorial_HeaderHub_Body>Use headers to reorder Work types, move selected groups, and open specific jobs.</BWT_Tutorial_HeaderHub_Body>
 <BWT_Tutorial_HeaderReorder_Label>Reorder work columns</BWT_Tutorial_HeaderReorder_Label>
-<BWT_Tutorial_HeaderReorder_Title>Reorder work columns</BWT_Tutorial_HeaderReorder_Title>
 <BWT_Tutorial_HeaderReorder_Preview>Drag a Work header to reorder execution. When priorities match, work runs from left to right.</BWT_Tutorial_HeaderReorder_Preview>
-<BWT_Tutorial_HeaderReorder_Action>Drag the highlighted Work header to a new position.</BWT_Tutorial_HeaderReorder_Action>
+<BWT_Tutorial_HeaderReorder_Action>Drag the highlighted header to rearrange your Work columns.</BWT_Tutorial_HeaderReorder_Action>
 <BWT_Tutorial_HeaderReorder_ActionDragging>Now move it where you want the column and let go.</BWT_Tutorial_HeaderReorder_ActionDragging>
 <BWT_Tutorial_HeaderReorder_Outcome>Column moved. On priority ties, the left column runs first.</BWT_Tutorial_HeaderReorder_Outcome>
 <BWT_Tutorial_HeaderGroup_Label>Group work columns</BWT_Tutorial_HeaderGroup_Label>
-<BWT_Tutorial_HeaderGroup_Title>Group work columns</BWT_Tutorial_HeaderGroup_Title>
 <BWT_Tutorial_HeaderGroup_Preview>Shift-click headers to select a group, then drag one selected header to move the group together.</BWT_Tutorial_HeaderGroup_Preview>
-<BWT_Tutorial_HeaderGroup_Action>Shift-click the highlighted Work header.</BWT_Tutorial_HeaderGroup_Action>
+<BWT_Tutorial_HeaderGroup_Action>Shift-click the highlighted header to select columns you can move together.</BWT_Tutorial_HeaderGroup_Action>
 <BWT_Tutorial_HeaderGroup_ActionDragging>Now move the selected headers where you want them and let go.</BWT_Tutorial_HeaderGroup_ActionDragging>
 <BWT_Tutorial_HeaderGroup_Outcome>Header selected. Drag any selected header to move the group.</BWT_Tutorial_HeaderGroup_Outcome>
 <BWT_Tutorial_HeaderSubWork_Label>Open specific jobs</BWT_Tutorial_HeaderSubWork_Label>
-<BWT_Tutorial_HeaderSubWork_Title>Open specific jobs</BWT_Tutorial_HeaderSubWork_Title>
 <BWT_Tutorial_HeaderSubWork_Preview>Open specific jobs to set priorities, overrides, order, and reassignment for each job.</BWT_Tutorial_HeaderSubWork_Preview>
 <BWT_Tutorial_HeaderSubWork_ActionShortcut>{0} the highlighted Work header to open its specific jobs.</BWT_Tutorial_HeaderSubWork_ActionShortcut>
 <BWT_Tutorial_HeaderSubWork_Outcome>Specific jobs open. Escape or {0} returns.</BWT_Tutorial_HeaderSubWork_Outcome>
@@ -268,36 +260,29 @@
 <BWT_Tutorial_Gesture_Complete>Finish the lesson</BWT_Tutorial_Gesture_Complete>
 
 <BWT_Tutorial_PriorityHub_Title>Better Work Tab priority tools</BWT_Tutorial_PriorityHub_Title>
-<BWT_Tutorial_PriorityHub_Body>Priority cells can show skill numbers, set hourly priorities, and use a wider priority range.</BWT_Tutorial_PriorityHub_Body>
-<BWT_Tutorial_PriorityHub_ShiftBody>Better Work Tab is showing the pawn's skill number while Shift is held. Choose 'View skill number' for guidance on this view.</BWT_Tutorial_PriorityHub_ShiftBody>
-<BWT_Tutorial_HeaderHub_SubWorkBody>Better Work Tab is showing this Work category's specific jobs. Repeat the shortcut or press Escape to return to the category view.</BWT_Tutorial_HeaderHub_SubWorkBody>
 <BWT_Tutorial_PrioritySkill_Label>View skill number</BWT_Tutorial_PrioritySkill_Label>
-<BWT_Tutorial_PrioritySkill_Title>View skill number</BWT_Tutorial_PrioritySkill_Title>
 <BWT_Tutorial_PrioritySkill_Preview>Hold Shift to display the pawn's skill number for that work.</BWT_Tutorial_PrioritySkill_Preview>
-<BWT_Tutorial_PrioritySkill_Action>Hold Shift.</BWT_Tutorial_PrioritySkill_Action>
-<BWT_Tutorial_PrioritySkill_Held>The Work grid is showing each pawn's relevant skill number instead of their priority while Shift is held. Higher skill numbers help you compare who is naturally better at that Work. Keep holding Shift while you look. Release it when you are ready to return to priorities.</BWT_Tutorial_PrioritySkill_Held>
+<BWT_Tutorial_PrioritySkill_Action>Hold Shift to see each pawn's skill for the job.</BWT_Tutorial_PrioritySkill_Action>
+<BWT_Tutorial_PrioritySkill_Held>Higher numbers mean more skill. Release Shift to see priorities again.</BWT_Tutorial_PrioritySkill_Held>
 <BWT_Tutorial_PrioritySkill_SecondaryVisible>Your current skill-number settings can also show a smaller secondary skill number in the cell corner.</BWT_Tutorial_PrioritySkill_SecondaryVisible>
 <BWT_Tutorial_PrioritySkill_Outcome>Shift shows skill numbers. Priorities were not changed.</BWT_Tutorial_PrioritySkill_Outcome>
 <BWT_Tutorial_PrioritySchedule_Label>Open time schedules</BWT_Tutorial_PrioritySchedule_Label>
-<BWT_Tutorial_PrioritySchedule_Title>Open time schedules</BWT_Tutorial_PrioritySchedule_Title>
 <BWT_Tutorial_PrioritySchedule_Preview>Ctrl-click a priority cell to set hourly priorities for that Work type.</BWT_Tutorial_PrioritySchedule_Preview>
-<BWT_Tutorial_PrioritySchedule_ActionOpen>Ctrl-click the highlighted priority cell to open its hourly schedule.</BWT_Tutorial_PrioritySchedule_ActionOpen>
+<BWT_Tutorial_PrioritySchedule_ActionOpen>Ctrl-click the highlighted priority to set different priorities by hour.</BWT_Tutorial_PrioritySchedule_ActionOpen>
 <BWT_Tutorial_PrioritySchedule_ActionEdit>Change any hour cell: click, right-click, or scroll.</BWT_Tutorial_PrioritySchedule_ActionEdit>
 <BWT_Tutorial_PrioritySchedule_ActionClose>Ctrl-click an hour cell to close the schedule.</BWT_Tutorial_PrioritySchedule_ActionClose>
 <BWT_Tutorial_PrioritySchedule_Outcome>Schedule saved. Ctrl-click the cell to edit all 24 hours.</BWT_Tutorial_PrioritySchedule_Outcome>
 <BWT_Tutorial_PriorityRange_Label>Set priority range</BWT_Tutorial_PriorityRange_Label>
-<BWT_Tutorial_PriorityRange_Title>Set priority range</BWT_Tutorial_PriorityRange_Title>
 <BWT_Tutorial_PriorityRange_Preview>Open the priority source or maximum setting. Better Work Tab defaults to 1-9, supports 99, and works with compatible priority mods.</BWT_Tutorial_PriorityRange_Preview>
 <BWT_Tutorial_PriorityRange_Filter>Priority range</BWT_Tutorial_PriorityRange_Filter>
 <BWT_Tutorial_PriorityRange_FilterTooltip>Priority source and maximum-priority settings for the Work tab.</BWT_Tutorial_PriorityRange_FilterTooltip>
-<BWT_Tutorial_PriorityRange_Action>Drag the slider to the highest priority number you want.</BWT_Tutorial_PriorityRange_Action>
+<BWT_Tutorial_PriorityRange_Action>Drag the slider to set how many priority levels your colony can use.</BWT_Tutorial_PriorityRange_Action>
 <BWT_Tutorial_PriorityRange_Outcome>Priority range set. A wider range gives finer control.</BWT_Tutorial_PriorityRange_Outcome>
 <BWT_Tutorial_Unknown_Action>Return to the tutorial map and select an available lesson.</BWT_Tutorial_Unknown_Action>
 
 <BWT_Tutorial_RuleBuilder2_Label>Try Rule Builder 2.0</BWT_Tutorial_RuleBuilder2_Label>
-<BWT_Tutorial_RuleBuilder2_Title>Rule Builder 2.0</BWT_Tutorial_RuleBuilder2_Title>
 <BWT_Tutorial_RuleBuilder2_Preview>Rule Builder 2.0 guides you through choosing a target, conditions, and an action. Check the matching colonists before you apply it.</BWT_Tutorial_RuleBuilder2_Preview>
-<BWT_Tutorial_RuleBuilder2_Action>Choose a target, add conditions, set an action, then run a Map check.</BWT_Tutorial_RuleBuilder2_Action>
+<BWT_Tutorial_RuleBuilder2_Action>Choose a target, add conditions, set an action, then run a Map check to see who matches.</BWT_Tutorial_RuleBuilder2_Action>
 <BWT_Tutorial_RuleBuilder2_Outcome>Your rule is ready. Map check does not change priorities. Apply does.</BWT_Tutorial_RuleBuilder2_Outcome>
 
 <BWT_Tutorial_FluffyCoexistence_Label>Test full Fluffy coexistence</BWT_Tutorial_FluffyCoexistence_Label>

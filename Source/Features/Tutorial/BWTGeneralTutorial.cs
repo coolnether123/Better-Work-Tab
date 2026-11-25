@@ -961,11 +961,6 @@ namespace Better_Work_Tab.Features.Tutorial
 
         private static IDictionary<TutorialHubAnchor, BWTTutorialHubDefinition> BuildHubDefinitions()
         {
-            // Repaint events do not reliably retain keyboard modifiers. Read
-            // the live key state as well so the Shift explanation remains
-            // visible for as long as the player holds the key.
-            bool shift = ShiftHelper.IsHeld;
-            bool subWork = SubWorkDrilldownState.HasAnyDrilldown;
             BWTTutorialCourse course = BetterWorkTabMod.Settings?.selectedTutorialCourse ?? BWTTutorialCourse.Full;
             BWTTutorialOptionDefinition[] pawnLessons = BuildOptions(course, TutorialHubAnchor.PawnName);
             BWTTutorialOptionDefinition[] headerLessons = BuildOptions(course, TutorialHubAnchor.WorkHeader);
@@ -973,24 +968,16 @@ namespace Better_Work_Tab.Features.Tutorial
             return new Dictionary<TutorialHubAnchor, BWTTutorialHubDefinition>
             {
                 [TutorialHubAnchor.None] = new BWTTutorialHubDefinition(
-                    TutorialHubAnchor.None,
                     T("BWT_Tutorial_Selector_Title"),
-                    T("BWT_Tutorial_Selector_DefaultBody"),
                     new BWTTutorialOptionDefinition[0]),
                 [TutorialHubAnchor.PawnName] = new BWTTutorialHubDefinition(
-                    TutorialHubAnchor.PawnName,
                     T("BWT_Tutorial_PawnHub_Title"),
-                    T("BWT_Tutorial_PawnHub_Body"),
                     pawnLessons),
                 [TutorialHubAnchor.WorkHeader] = new BWTTutorialHubDefinition(
-                    TutorialHubAnchor.WorkHeader,
                     T("BWT_Tutorial_HeaderHub_Title"),
-                    T(subWork ? "BWT_Tutorial_HeaderHub_SubWorkBody" : "BWT_Tutorial_HeaderHub_Body"),
                     headerLessons),
                 [TutorialHubAnchor.PriorityCell] = new BWTTutorialHubDefinition(
-                    TutorialHubAnchor.PriorityCell,
                     T("BWT_Tutorial_PriorityHub_Title"),
-                    T(shift ? "BWT_Tutorial_PriorityHub_ShiftBody" : "BWT_Tutorial_PriorityHub_Body"),
                     priorityLessons)
             };
         }
@@ -1004,7 +991,6 @@ namespace Better_Work_Tab.Features.Tutorial
                 .Select(lesson => new BWTTutorialOptionDefinition(
                     lesson.Id,
                     T("BWT_Tutorial_" + lesson.LocalizationStem + "_Label"),
-                    T("BWT_Tutorial_" + lesson.LocalizationStem + "_Title"),
                     T("BWT_Tutorial_" + lesson.LocalizationStem + "_Preview")))
                 .ToArray();
         }

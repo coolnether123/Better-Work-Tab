@@ -11,20 +11,14 @@ namespace Better_Work_Tab.Features.Tutorial
     internal sealed class BWTTutorialHubDefinition
     {
         internal BWTTutorialHubDefinition(
-            TutorialHubAnchor anchor,
             string title,
-            string body,
             IList<BWTTutorialOptionDefinition> options)
         {
-            Anchor = anchor;
             Title = title ?? string.Empty;
-            Body = body ?? string.Empty;
             Options = options ?? new BWTTutorialOptionDefinition[0];
         }
 
-        internal TutorialHubAnchor Anchor { get; }
         internal string Title { get; }
-        internal string Body { get; }
         internal IList<BWTTutorialOptionDefinition> Options { get; }
     }
 
@@ -33,18 +27,15 @@ namespace Better_Work_Tab.Features.Tutorial
         internal BWTTutorialOptionDefinition(
             string lessonId,
             string label,
-            string heading,
             string body)
         {
             LessonId = lessonId ?? string.Empty;
             Label = label ?? string.Empty;
-            Heading = heading ?? string.Empty;
             Body = body ?? string.Empty;
         }
 
         internal string LessonId { get; }
         internal string Label { get; }
-        internal string Heading { get; }
         internal string Body { get; }
     }
 

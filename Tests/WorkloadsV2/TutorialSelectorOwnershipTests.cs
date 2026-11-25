@@ -18,6 +18,11 @@ namespace BetterWorkTab.WorkloadsV2.Deterministic
             TestAssert.True(builder.Contains("TutorialClosed?.Invoke()"),
                 "closing the tutorial builder must let the lesson return to selection");
 
+            string strip = System.IO.File.ReadAllText(System.IO.Path.Combine(
+                root, "Source", "Features", "Tutorial", "BWTTutorialStrip.cs"));
+            TestAssert.True(strip.Contains("Text.CalcHeight(instruction, layout.InstructionRect.width)"),
+                "the instruction must use wrapped line height for overflow");
+
             var pawnAnchor = new BWTTutorialAnchor(
                 TutorialHubAnchor.PawnName,
                 new Rect(20f, 30f, 120f, 36f));

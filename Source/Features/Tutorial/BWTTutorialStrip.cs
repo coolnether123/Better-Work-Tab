@@ -83,7 +83,7 @@ namespace Better_Work_Tab.Features.Tutorial
     {
         // Small-font text needs about 22px of line box, so the band has to clear
         // that plus its padding or the instruction is clipped at both ends.
-        internal const float RowHeight = 34f;
+        internal const float RowHeight = 48f;
 
         // Angled header labels hang their stems slightly past the header lane.
         // Starting the band flush with the lane bottom clipped those stems right
@@ -274,8 +274,21 @@ namespace Better_Work_Tab.Features.Tutorial
             string instruction = complete
                 ? "✓  " + content.Instruction
                 : content.Instruction;
-            Widgets.Label(layout.InstructionRect, instruction.Truncate(layout.InstructionRect.width));
-            if (Text.CalcSize(instruction).x > layout.InstructionRect.width)
+            Text.WordWrap = true;
+            float instructionHeight = Text.CalcHeight(instruction, layout.InstructionRect.width);
+            if (instructionHeight > layout.InstructionRect.height)
+            {
+                GUI.BeginGroup(layout.InstructionRect);
+                Text.Anchor = TextAnchor.UpperLeft;
+                Widgets.Label(new Rect(0f, 0f, layout.InstructionRect.width, instructionHeight), instruction);
+                GUI.EndGroup();
+            }
+            else
+            {
+                Widgets.Label(layout.InstructionRect, instruction);
+            }
+            Text.WordWrap = false;
+            if (instructionHeight > layout.InstructionRect.height)
             {
                 TooltipHandler.TipRegion(layout.InstructionRect, instruction);
             }
