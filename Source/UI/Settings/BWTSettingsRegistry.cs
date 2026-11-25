@@ -177,6 +177,9 @@ namespace Better_Work_Tab.UI.Settings
             Action<object> existingOnChanged = def?.OnChanged;
             if (def != null)
             {
+                if (def.Type == SettingType.Enum && def.EnumType != null && def.EnumLabelProvider == null)
+                    def.EnumLabelProvider = value => ResolveEnumLabel(def.EnumType, value);
+
                 def.OnChanged = settingsObject =>
                 {
                     existingOnChanged?.Invoke(settingsObject);
@@ -405,9 +408,18 @@ namespace Better_Work_Tab.UI.Settings
 
         private static string GetSubWorkTransitionStyleLabel(BetterWorkTabSettings.SubWorkTransitionStyle style)
         {
-            string key = $"BWT_Enum_SubWorkTransitionStyle_{style}";
-            return key.CanTranslate() ? key.Translate() : style.ToString();
+            return ResolveEnumLabel(typeof(BetterWorkTabSettings.SubWorkTransitionStyle), style) ??
+                (style == BetterWorkTabSettings.SubWorkTransitionStyle.PixelWaveFlip ? "Pixel wave reveal" : "Classic glide");
         }
+
+        private static string ResolveEnumLabel(Type enumType, object value)
+        {
+            string key = $"BWT_Enum_{enumType.Name}_{value}";
+            return key.CanTranslate() ? key.Translate().ToString() : null;
+        }
+
+        private static string GetDebugFeatureLabel(DebugFeature feature) =>
+            ResolveEnumLabel(typeof(DebugFeature), feature) ?? "Debug feature";
 
         private static bool IsSubWorkTransitionModeNonDefault(object settingsObject)
         {
@@ -1328,8 +1340,7 @@ namespace Better_Work_Tab.UI.Settings
                 .Ordered(3);
 
             schema.Root.Under(OverlayHoverCellOverlay)
-                .Enum(OverlayHoverScope, settings => settings.hoverEffectScope, "Hover effect scope", tooltip: "Controls whether hover overlays are shown only on the hovered cell or across the whole column.",
-                    labelProvider: scope => ("BWT_Enum_HoverEffectScope_" + scope).Translate())
+                .Enum(OverlayHoverScope, settings => settings.hoverEffectScope, "Hover effect scope", tooltip: "Controls whether hover overlays are shown only on the hovered cell or across the whole column.")
                 .DefaultTo(DefaultSettings.hoverEffectScope)
                 .Ordered(4)
                 .AdvancedOnly();
@@ -1516,19 +1527,25 @@ namespace Better_Work_Tab.UI.Settings
 
             if (settings != null)
             {
-                // Dynamic list of debug features. Uses DropdownListAdder to let users pick specific sub-systems to log.
+                var debugOptions = Enum.GetValues(typeof(DebugFeature)).Cast<DebugFeature>()
+                    .Where(feature => !settings.debugFeatureToggles.TryGetValue(feature, out bool enabled) || !enabled)
+                    .Select(feature => new KeyValuePair<string, DebugFeature>(GetDebugFeatureLabel(feature), feature))
+                    .OrderBy(option => option.Key).ToList();
                 schema.Root.Under(AdvancedDebugLogging)
                     .DropdownListAdder("debug.features", "Debug features",
-                                       () => Enum.GetValues(typeof(DebugFeature)).Cast<DebugFeature>().Where(f => !settings.debugFeatureToggles.ContainsKey(f) || !settings.debugFeatureToggles[f]).Select(f => f.ToString()).OrderBy(l => l),
+                                       () => debugOptions.Select(option => option.Key),
                                        (option) =>
                                        {
-                                           if (Enum.TryParse<DebugFeature>(option, out var feature))
+                                           foreach (var choice in debugOptions)
                                            {
-                                               settings.debugFeatureToggles[feature] = true;
+                                               if (!string.Equals(choice.Key, option, StringComparison.Ordinal))
+                                                   continue;
+                                               settings.debugFeatureToggles[choice.Value] = true;
                                                settings.Write();
                                                _initialized = false;
                                                BetterWorkTabSettingsUI.NotifySettingsChanged();
                                                EnsureInitialized();
+                                               break;
                                            }
                                        },
                                        tooltip: "Select which debug features to enable logging for.")
@@ -1542,7 +1559,7 @@ namespace Better_Work_Tab.UI.Settings
                     var localFeature = feature;
                     schema.Root.Under("debug.features").Button(
                         "debug.feature." + feature.ToString(),
-                        "  - " + feature.ToString(),
+                        "  - " + GetDebugFeatureLabel(feature),
                         tooltip: "Click to disable logging for this feature.",
                         onChanged: (s) =>
                     {

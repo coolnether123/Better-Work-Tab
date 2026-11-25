@@ -13,6 +13,51 @@
     <BWT_Settings_UI_CurrentSelection>Currently selected</BWT_Settings_UI_CurrentSelection>
     <BWT_Settings_UI_PreviewingOption>Previewing option</BWT_Settings_UI_PreviewingOption>
 
+    <!-- Dropdown option labels -->
+    <BWT_Enum_SubWorkDrilldownModifier_Ctrl>Ctrl</BWT_Enum_SubWorkDrilldownModifier_Ctrl>
+    <BWT_Enum_SubWorkDrilldownModifier_Shift>Shift</BWT_Enum_SubWorkDrilldownModifier_Shift>
+    <BWT_Enum_SubWorkDrilldownButton_Left>Left mouse button</BWT_Enum_SubWorkDrilldownButton_Left>
+    <BWT_Enum_SubWorkDrilldownButton_Right>Right mouse button</BWT_Enum_SubWorkDrilldownButton_Right>
+    <BWT_Enum_SubWorkDrilldownStyle_NotChosen>Ask when opened</BWT_Enum_SubWorkDrilldownStyle_NotChosen>
+    <BWT_Enum_SubWorkDrilldownStyle_FocusView>Focused view</BWT_Enum_SubWorkDrilldownStyle_FocusView>
+    <BWT_Enum_SubWorkDrilldownStyle_ExpandBeside>Expand beside the column</BWT_Enum_SubWorkDrilldownStyle_ExpandBeside>
+    <BWT_Enum_SubWorkTransitionStyle_ClassicGlideFlash>Classic glide</BWT_Enum_SubWorkTransitionStyle_ClassicGlideFlash>
+    <BWT_Enum_SubWorkTransitionStyle_PixelWaveFlip>Pixel wave reveal</BWT_Enum_SubWorkTransitionStyle_PixelWaveFlip>
+    <BWT_Enum_SubWorkDisabledParentMode_ParentWorkDisablesSubWork>Turn off specific jobs</BWT_Enum_SubWorkDisabledParentMode_ParentWorkDisablesSubWork>
+    <BWT_Enum_SubWorkDisabledParentMode_LockedSubWorkOverridesParent>Keep locked jobs active</BWT_Enum_SubWorkDisabledParentMode_LockedSubWorkOverridesParent>
+    <BWT_Enum_PriorityMode_Vanilla>Vanilla</BWT_Enum_PriorityMode_Vanilla>
+    <BWT_Enum_PriorityMode_Auto>Auto</BWT_Enum_PriorityMode_Auto>
+    <BWT_Enum_PriorityMode_ExternalProvider>External provider</BWT_Enum_PriorityMode_ExternalProvider>
+    <BWT_Enum_PriorityMode_BetterWorkTab>Better Work Tab</BWT_Enum_PriorityMode_BetterWorkTab>
+    <BWT_Enum_AutoDisabledPriorityMode_EveryMultipleOfFour>Next multiple of four</BWT_Enum_AutoDisabledPriorityMode_EveryMultipleOfFour>
+    <BWT_Enum_AutoDisabledPriorityMode_FixedPriority>Fixed priority</BWT_Enum_AutoDisabledPriorityMode_FixedPriority>
+    <BWT_Enum_ShowUIMode_Always>Always</BWT_Enum_ShowUIMode_Always>
+    <BWT_Enum_ShowUIMode_Never>Never</BWT_Enum_ShowUIMode_Never>
+    <BWT_Enum_ShowUIMode_Shifted>While holding Shift</BWT_Enum_ShowUIMode_Shifted>
+    <BWT_Enum_ShowUIMode_Unshifted>Unless holding Shift</BWT_Enum_ShowUIMode_Unshifted>
+    <BWT_Enum_SkillViewHoverMode_Standard>Priority focused</BWT_Enum_SkillViewHoverMode_Standard>
+    <BWT_Enum_SkillViewHoverMode_SkillFocused>Skill focused</BWT_Enum_SkillViewHoverMode_SkillFocused>
+    <BWT_Enum_SkillViewHoverMode_None>Off</BWT_Enum_SkillViewHoverMode_None>
+    <BWT_Enum_PriorityDataAuthorityPreference_Automatic>Automatic</BWT_Enum_PriorityDataAuthorityPreference_Automatic>
+    <BWT_Enum_PriorityDataAuthorityPreference_BetterWorkTab>Better Work Tab</BWT_Enum_PriorityDataAuthorityPreference_BetterWorkTab>
+    <BWT_Enum_PriorityDataAuthorityPreference_FluffyWorkTab>Fluffy Work Tab</BWT_Enum_PriorityDataAuthorityPreference_FluffyWorkTab>
+    <BWT_Enum_PriorityDataAuthorityPreference_FluffyUnavailable>Fluffy Work Tab (unavailable)</BWT_Enum_PriorityDataAuthorityPreference_FluffyUnavailable>
+    <BWT_Enum_MpConflictMode_PlayerPriority>Prefer player settings</BWT_Enum_MpConflictMode_PlayerPriority>
+    <BWT_Enum_MpConflictMode_HostPriority>Prefer host settings</BWT_Enum_MpConflictMode_HostPriority>
+    <BWT_Enum_MpConflictMode_AskPlayer>Ask the player</BWT_Enum_MpConflictMode_AskPlayer>
+    <BWT_Enum_DebugFeature_General>General</BWT_Enum_DebugFeature_General>
+    <BWT_Enum_DebugFeature_DragDrop>Drag and drop</BWT_Enum_DebugFeature_DragDrop>
+    <BWT_Enum_DebugFeature_Layout>Layout</BWT_Enum_DebugFeature_Layout>
+    <BWT_Enum_DebugFeature_SkillOverlay>Skill overlay</BWT_Enum_DebugFeature_SkillOverlay>
+    <BWT_Enum_DebugFeature_Rules>Rules</BWT_Enum_DebugFeature_Rules>
+    <BWT_Enum_DebugFeature_Workloads>Workloads</BWT_Enum_DebugFeature_Workloads>
+    <BWT_Enum_DebugFeature_Performance>Performance</BWT_Enum_DebugFeature_Performance>
+    <BWT_Enum_DebugFeature_ModSupport>Mod support</BWT_Enum_DebugFeature_ModSupport>
+    <BWT_Enum_DebugFeature_SubWork>Specific jobs</BWT_Enum_DebugFeature_SubWork>
+    <BWT_Enum_DebugFeature_AngledHeaders>Angled headers</BWT_Enum_DebugFeature_AngledHeaders>
+    <BWT_Enum_SettingsViewMode_Simple>Simple</BWT_Enum_SettingsViewMode_Simple>
+    <BWT_Enum_SettingsViewMode_Advanced>Advanced</BWT_Enum_SettingsViewMode_Advanced>
+
     <!-- Dropdown option descriptions -->
     <BWT_Enum_SubWorkDrilldownModifier_Ctrl_Description>Hold Ctrl with the configured mouse button to enter or leave the specific-job view.</BWT_Enum_SubWorkDrilldownModifier_Ctrl_Description>
     <BWT_Enum_SubWorkDrilldownModifier_Shift_Description>Use Shift plus the configured mouse button for specific jobs. This may conflict with skill displays and column grouping.</BWT_Enum_SubWorkDrilldownModifier_Shift_Description>

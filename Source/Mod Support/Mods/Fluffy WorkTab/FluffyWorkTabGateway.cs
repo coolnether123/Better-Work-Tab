@@ -203,11 +203,13 @@ namespace Better_Work_Tab.ModSupport.Mods.FluffyWorkTab
             switch (preference)
             {
                 case PriorityDataAuthorityPreference.BetterWorkTab:
-                    return "Better Work Tab";
+                    return "BWT_Enum_PriorityDataAuthorityPreference_BetterWorkTab".Translate();
                 case PriorityDataAuthorityPreference.FluffyWorkTab:
-                    return IsPresent ? "Fluffy Work Tab" : "Fluffy Work Tab (unavailable)";
+                    return IsPresent
+                        ? "BWT_Enum_PriorityDataAuthorityPreference_FluffyWorkTab".Translate()
+                        : "BWT_Enum_PriorityDataAuthorityPreference_FluffyUnavailable".Translate();
                 default:
-                    return "Automatic";
+                    return "BWT_Enum_PriorityDataAuthorityPreference_Automatic".Translate();
             }
         }
 
