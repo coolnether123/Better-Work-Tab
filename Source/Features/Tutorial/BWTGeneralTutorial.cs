@@ -78,8 +78,8 @@ namespace Better_Work_Tab.Features.Tutorial
         private static readonly TutorialOverlayController WelcomeOverlay = new TutorialOverlayController(
             new TutorialOverlayStyle
             {
-                CardWidth = 480f,
-                CardPadding = 12f,
+                CardWidth = 408f,
+                CardPadding = 10f,
                 DimColor = new Color(0f, 0f, 0f, 0.10f),
                 LayoutAnimationSeconds = 0f
             });
@@ -220,7 +220,7 @@ namespace Better_Work_Tab.Features.Tutorial
             if (presentation == TutorialPresentation.Welcome)
             {
                 return WelcomeOverlay.TryHandleInput(
-                    inRect,
+                    GetWelcomeBounds(inRect),
                     BuildWelcomeContent(),
                     NoWelcomeFocusRects,
                     evt,
@@ -501,7 +501,7 @@ namespace Better_Work_Tab.Features.Tutorial
             if (presentation == TutorialPresentation.Welcome)
             {
                 overSurface = WelcomeOverlay.ContainsPointer(
-                    inRect,
+                    GetWelcomeBounds(inRect),
                     BuildWelcomeContent(),
                     NoWelcomeFocusRects,
                     pointer);
@@ -591,7 +591,7 @@ namespace Better_Work_Tab.Features.Tutorial
             if (presentation == TutorialPresentation.Welcome)
             {
                 WelcomeOverlay.Draw(
-                    inRect,
+                    GetWelcomeBounds(inRect),
                     BuildWelcomeContent(),
                     NoWelcomeFocusRects,
                     NoWelcomeShortcutHints,
@@ -1666,6 +1666,13 @@ namespace Better_Work_Tab.Features.Tutorial
         private static Rect OffsetRect(Rect rect, Vector2 offset)
         {
             return new Rect(rect.x + offset.x, rect.y + offset.y, rect.width, rect.height);
+        }
+
+        private static Rect GetWelcomeBounds(Rect inRect)
+        {
+            const float bottomBarClearance = 70f;
+            inRect.height = Mathf.Max(1f, inRect.height - bottomBarClearance);
+            return inRect;
         }
 
         private static Rect GetWorkTabAttachmentBounds(Rect inRect, Vector2 rootOffset)

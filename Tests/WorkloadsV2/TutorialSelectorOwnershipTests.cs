@@ -36,6 +36,14 @@ namespace BetterWorkTab.WorkloadsV2.Deterministic
                 fluffyLesson.Contains("onCompleted?.Invoke(stateWasPreserved)"),
                 "the Fluffy lesson must restore the original owner and pass on the measured result");
 
+            string tutorial = System.IO.File.ReadAllText(System.IO.Path.Combine(
+                root, "Source", "Features", "Tutorial", "BWTGeneralTutorial.cs"));
+            string fluffyPrompt = System.IO.File.ReadAllText(System.IO.Path.Combine(
+                root, "Source", "Mod Support", "Mods", "Fluffy WorkTab", "FluffyWorkTabMigrationPrompt.cs"));
+            TestAssert.True(tutorial.Contains("GetWelcomeBounds(inRect)") &&
+                fluffyPrompt.Contains("Text.CalcHeight(body,"),
+                "the welcome must reserve room at the bottom and the Fluffy prompt must measure its text");
+
             var pawnAnchor = new BWTTutorialAnchor(
                 TutorialHubAnchor.PawnName,
                 new Rect(20f, 30f, 120f, 36f));
