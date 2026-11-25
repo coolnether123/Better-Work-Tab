@@ -37,12 +37,15 @@ namespace Spine.UI.SettingsFramework
             internal readonly SettingsFilterDefinition Category;
             internal readonly SettingsFilterDefinition Child;
             internal readonly List<SettingDefinition> Rows = new List<SettingDefinition>();
+            internal readonly string Label;
+            internal bool HasGeneratedHeading;
             internal int Start;
 
-            internal Section(SettingsFilterDefinition category, SettingsFilterDefinition child)
+            internal Section(SettingsFilterDefinition category, SettingsFilterDefinition child, string allSettingsLabel)
             {
                 Category = category;
                 Child = child;
+                Label = child?.Label ?? category?.Label ?? allSettingsLabel;
             }
         }
 
@@ -51,20 +54,21 @@ namespace Spine.UI.SettingsFramework
 
         internal SettingsDocument(IEnumerable<SettingDefinition> rows,
             IEnumerable<SettingsFilterDefinition> categories, IEnumerable<SettingsFilterDefinition> filters,
-            Func<SettingDefinition, SettingsFilterDefinition, int> matchDistance)
+            Func<SettingDefinition, SettingsFilterDefinition, int> matchDistance,
+            string allSettingsLabel = "All settings", bool showRootHeading = true)
         {
             var parents = categories.ToList();
-            var sections = new List<Section> { new Section(null, null) };
+            var sections = new List<Section> { new Section(null, null, allSettingsLabel) };
             var owners = new HashSet<SettingsFilterDefinition>();
             foreach (var category in new SettingsFilterDefinition[] { null }.Concat(parents))
             {
-                if (category != null) sections.Add(new Section(category, null));
+                if (category != null) sections.Add(new Section(category, null, allSettingsLabel));
                 foreach (var child in SettingsPrimaryNavigation.Children(filters, category))
                 {
                     // When listed twice, give a section to its named parent.
                     if (category == null && parents.Any(parent => child.NavigationParentIds.Contains(parent.Id)))
                         continue;
-                    if (owners.Add(child)) sections.Add(new Section(category, child));
+                    if (owners.Add(child)) sections.Add(new Section(category, child, allSettingsLabel));
                 }
             }
 
@@ -86,26 +90,34 @@ namespace Spine.UI.SettingsFramework
                 section.Rows.Add(row);
             }
 
+            if (!sections.Any(section => section.Rows.Count > 0)) return;
+
+            var categoriesWithRows = new HashSet<SettingsFilterDefinition>(sections
+                .Where(section => section.Rows.Count > 0).Select(section => section.Category));
             foreach (var section in sections)
             {
-                if (section.Rows.Count == 0) continue;
+                if (section.Rows.Count == 0 && (section.Child != null ||
+                    !categoriesWithRows.Contains(section.Category) && (section.Category != null || !showRootHeading)))
+                    continue;
+
                 section.Start = Rows.Count;
+                var filter = section.Child ?? section.Category;
+                var first = section.Rows.FirstOrDefault();
+                section.HasGeneratedHeading = !StartsSection(first) || filter == null || matchDistance(first, filter) != 0;
+                if (section.HasGeneratedHeading)
+                    Rows.Add(new SettingDefinition { Type = SettingType.Header, Label = section.Label });
                 Rows.AddRange(section.Rows);
                 Sections.Add(section);
             }
         }
 
-        internal int Anchor(SettingsFilterDefinition category, SettingsFilterDefinition child)
-        {
-            if (category == null && child == null)
-                return Rows.Count == 0 ? -1 : 0;
+        internal int Anchor(SettingsFilterDefinition category, SettingsFilterDefinition child) =>
+            Sections.Find(entry => ReferenceEquals(entry.Category, category) && ReferenceEquals(entry.Child, child))?.Start ?? -1;
 
-            Section section = child == null
-                ? Sections.Find(entry => ReferenceEquals(entry.Category, category) && entry.Child != null) ??
-                    Sections.Find(entry => ReferenceEquals(entry.Category, category))
-                : Sections.Find(entry => ReferenceEquals(entry.Category, category) && ReferenceEquals(entry.Child, child));
-            return section?.Start ?? -1;
-        }
+        internal static bool StartsSection(SettingDefinition definition) =>
+            definition != null &&
+            (definition.Type == SettingType.Header ||
+             definition.Type == SettingType.Bool && (definition.EmphasizeAsHeader || definition.ControlsChildVisibility));
 
         internal Section SectionAt(int rowIndex) => Sections.FindLast(section => section.Start <= rowIndex);
     }
@@ -128,10 +140,12 @@ namespace Spine.UI.SettingsFramework
     internal sealed class SettingsScrollGeometry
     {
         private const float WheelPixels = 36f;
+        private readonly float _scale;
         internal readonly float[] Edges;
 
         internal SettingsScrollGeometry(IEnumerable<float> heights, float scale)
         {
+            _scale = scale;
             var edges = new List<float> { 0f };
             float topPixels = 0f;
             foreach (float height in heights)
@@ -145,6 +159,11 @@ namespace Spine.UI.SettingsFramework
 
         internal float Height => Edges[Edges.Length - 1];
         internal float RowHeight(int index) => Edges[index + 1] - Edges[index];
+
+        internal float HeadingTop(int index, float leadingSpace) => Snap(Edges[index] + leadingSpace, _scale);
+
+        internal float ContentHeight(float viewportHeight, float lastHeadingTop, float trailingHeight) =>
+            Ceiling(Math.Max(Height + trailingHeight, lastHeadingTop + viewportHeight), _scale);
 
         internal int IndexAt(float offset)
         {

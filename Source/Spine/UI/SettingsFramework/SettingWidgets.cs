@@ -638,13 +638,16 @@ namespace Spine.UI.SettingsFramework
                 return string.Empty;
             }
 
+            string identifier = value.ToString();
             string suppliedLabel = labelProvider?.Invoke(value);
-            if (!LegacyBcl.IsNullOrWhiteSpace(suppliedLabel))
+            if (!LegacyBcl.IsNullOrWhiteSpace(suppliedLabel) &&
+                !string.Equals(suppliedLabel, identifier, StringComparison.Ordinal))
             {
                 return suppliedLabel;
             }
 
-            return value.ToString();
+            string key = "Spine_Enum_" + enumType.Name + "_" + identifier;
+            return key.CanTranslate() ? key.Translate().ToString() : SettingsOptionLabels.Readable(identifier);
         }
 
         private static string ResolveEnumDescription(

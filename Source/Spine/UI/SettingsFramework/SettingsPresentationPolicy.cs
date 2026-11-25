@@ -1,5 +1,28 @@
+using System;
+using System.Text.RegularExpressions;
+
 namespace Spine.UI.SettingsFramework
 {
+    internal static class SettingsOptionLabels
+    {
+        private static readonly Regex WordBoundaries = new Regex(
+            @"(?<=[\p{Lu}])(?=\p{Lu}\p{Ll})|(?<=[\p{Ll}\p{Nd}])(?=\p{Lu})|(?<=\p{L})(?=\p{Nd})|_+");
+
+        internal static string Readable(string identifier)
+        {
+            string[] words = WordBoundaries.Replace(identifier, " ").Split(new[] { ' ' }, StringSplitOptions.RemoveEmptyEntries);
+            for (int i = 0; i < words.Length; i++)
+            {
+                string word = words[i];
+                if (i == 0)
+                    words[i] = char.ToUpperInvariant(word[0]) + word.Substring(1);
+                else if (!string.Equals(word, word.ToUpperInvariant(), StringComparison.Ordinal))
+                    words[i] = word.ToLowerInvariant();
+            }
+            return string.Join(" ", words);
+        }
+    }
+
     internal enum ContextualGesture { AltClick, CtrlShiftClick, MiddleClick }
 
     internal static class ContextualGesturePolicy

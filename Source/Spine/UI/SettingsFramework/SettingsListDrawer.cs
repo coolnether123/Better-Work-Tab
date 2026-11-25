@@ -415,26 +415,26 @@ namespace Spine.UI.SettingsFramework
             foreach (var group in document.Sections.GroupBy(section => section.Category))
             {
                 var children = group.Where(section => section.Child != null).ToList();
-                entries.Add(new NavigationRow(group.Key, null, children.Count > 0));
+                entries.Add(new NavigationRow(group.First(), children.Count > 0));
                 if (_expandedSections.Contains(group.Key?.Id ?? ""))
-                    entries.AddRange(children.Select(section => new NavigationRow(group.Key, section.Child, false)));
+                    entries.AddRange(children.Select(section => new NavigationRow(section, false)));
             }
 
             float navigationWidth = SettingsPrimaryNavigation.SidebarWidth(rect.width);
             if (navigationWidth == 0f)
             {
-                string label = _currentSection?.Child?.Label ?? _currentSection?.Category?.Label ?? AllSettingsFilterLabel;
+                string label = _currentSection?.Label ?? AllSettingsFilterLabel;
                 if (Widgets.ButtonText(new Rect(rect.x, rect.y, rect.width, RowHeight), label))
                 {
                     var options = new List<FloatMenuOption>();
                     foreach (var entry in entries.Where(entry => entry.Child == null))
                     {
-                        options.Add(new FloatMenuOption(entry.Category?.Label ?? AllSettingsFilterLabel,
+                        options.Add(new FloatMenuOption(entry.Section.Label,
                             () => SelectCategory(entry.Category)));
                         foreach (var section in document.Sections.Where(section =>
                             ReferenceEquals(section.Category, entry.Category) && section.Child != null))
                         {
-                            options.Add(new FloatMenuOption("    " + section.Child.Label,
+                            options.Add(new FloatMenuOption("    " + section.Label,
                                 () => SelectCategory(section.Category, section.Child)));
                         }
                     }
@@ -447,7 +447,7 @@ namespace Spine.UI.SettingsFramework
             Rect navigationRect = SnapViewport(new Rect(rect.x, rect.y, navigationWidth, rect.height));
             float width = navigationRect.width - SettingsScrollGeometry.Snap(ScrollbarWidth, Prefs.UIScale);
             var geometry = new SettingsScrollGeometry(entries.Select(entry => Mathf.Max(RowHeight,
-                MeasureText(entry.Label ?? AllSettingsFilterLabel, width - entry.Inset - 6f, GameFont.Small) + 12f)), Prefs.UIScale);
+                MeasureText(entry.Section.Label, width - entry.Inset - 6f, GameFont.Small) + 12f)), Prefs.UIScale);
             int activeIndex = entries.FindIndex(entry => _currentSection != null &&
                 ReferenceEquals(entry.Category, _currentSection.Category) && ReferenceEquals(entry.Child, _currentSection.Child));
             if (activeIndex < 0 && _currentSection != null)
@@ -473,7 +473,7 @@ namespace Spine.UI.SettingsFramework
                         DrawNavigationDisclosure(entry.Category, row);
 
                     Widgets.Label(new Rect(row.x + entry.Inset, row.y + 6f, row.width - entry.Inset - 6f, row.height - 12f),
-                        entry.Label ?? AllSettingsFilterLabel);
+                        entry.Section.Label);
                     Rect labelHit = entry.HasChildren ? new Rect(row.x + 24f, row.y, row.width - 24f, row.height) : row;
                     if (Widgets.ButtonInvisible(labelHit)) SelectCategory(entry.Category, entry.Child);
                     string tooltip = (entry.Child ?? entry.Category)?.Tooltip;
@@ -520,16 +520,15 @@ namespace Spine.UI.SettingsFramework
 
         private sealed class NavigationRow
         {
-            internal readonly SettingsFilterDefinition Category;
-            internal readonly SettingsFilterDefinition Child;
+            internal readonly SettingsDocument.Section Section;
             internal readonly bool HasChildren;
-            internal string Label => Child?.Label ?? Category?.Label;
+            internal SettingsFilterDefinition Category => Section.Category;
+            internal SettingsFilterDefinition Child => Section.Child;
             internal float Inset => Child == null ? 24f : 40f;
 
-            internal NavigationRow(SettingsFilterDefinition category, SettingsFilterDefinition child, bool hasChildren)
+            internal NavigationRow(SettingsDocument.Section section, bool hasChildren)
             {
-                Category = category;
-                Child = child;
+                Section = section;
                 HasChildren = hasChildren;
             }
         }
@@ -799,7 +798,7 @@ namespace Spine.UI.SettingsFramework
             if (_showNavigation)
             {
                 document = new SettingsDocument(visibleSettings, categories, Filters,
-                    (setting, filter) => FilterMatchDistance(setting, settingsObject, filter));
+                    (setting, filter) => FilterMatchDistance(setting, settingsObject, filter), AllSettingsFilterLabel, !isSearching);
                 if (document.Sections.Count > 0)
                     rect = DrawPrimaryNavigation(rect, document);
             }
@@ -820,6 +819,7 @@ namespace Spine.UI.SettingsFramework
             var depths = new int[rows.Count];
             var heights = new float[rows.Count];
             var sectionColors = new Color?[rows.Count];
+            var navigationHeadings = pixelScroll ? new SettingsDocument.Section[rows.Count] : null;
             SettingDefinition activeHeading = null;
             int headingDepth = 0;
             int nextSection = 0;
@@ -828,13 +828,14 @@ namespace Spine.UI.SettingsFramework
                 if (pixelScroll && nextSection < document.Sections.Count && document.Sections[nextSection].Start == i)
                 {
                     activeHeading = null;
-                    nextSection++;
+                    navigationHeadings[i] = document.Sections[nextSection++];
                 }
+                SettingsDocument.Section heading = navigationHeadings?[i];
                 SettingDefinition row = rows[i];
                 int depth = _hierarchy.GetDepth(row);
                 bool startsSection = StartsSectionPanel(row);
                 depths[i] = !startsSection && activeHeading != null ? Mathf.Max(depth, headingDepth + 1) : depth;
-                heights[i] = MeasureRowHeight(row, settingsObject, pixelScroll ? depths[i] : depth);
+                heights[i] = MeasureRowHeight(row, settingsObject, pixelScroll ? depths[i] : depth, heading?.Label);
                 sectionColors[i] = activeHeading?.HeaderColor;
                 if (startsSection)
                 {
@@ -849,13 +850,13 @@ namespace Spine.UI.SettingsFramework
             float viewHeight = rowsHeight + clearFilterRowHeight;
             if (pixelScroll)
             {
-                // Give the final section enough space to reach the top like every earlier section.
-                float lastAnchor = geometry.Edges[document.Sections[document.Sections.Count - 1].Start];
-                viewHeight = Mathf.Max(SettingsScrollGeometry.Ceiling(viewHeight, Prefs.UIScale), lastAnchor + listRect.height);
+                float leadingSpace = _useLightSectionStyle ? LightSectionTopSpace : 0f;
+                float lastHeading = geometry.HeadingTop(document.Sections[document.Sections.Count - 1].Start, leadingSpace);
+                viewHeight = geometry.ContentHeight(listRect.height, lastHeading, clearFilterRowHeight);
                 if (_sectionJumpPending)
                 {
                     int anchor = document.Anchor(_jumpCategory, _jumpChild);
-                    if (anchor >= 0) _scrollPosition.y = geometry.Edges[anchor];
+                    if (anchor >= 0) _scrollPosition.y = geometry.HeadingTop(anchor, leadingSpace);
                     _sectionJumpPending = false;
                 }
             }
@@ -922,6 +923,8 @@ namespace Spine.UI.SettingsFramework
                 for (int i = 0; i < rows.Count; i++)
                 {
                     SettingDefinition def = rows[i];
+                    SettingsDocument.Section heading = navigationHeadings?[i];
+                    bool generated = heading?.HasGeneratedHeading == true;
                     bool disabledByAncestor = _hierarchy.IsDisabledByAncestor(def, settingsObject);
                     SettingSuppression suppression = def.GetActiveSuppression(settingsObject);
                     SettingSuppression inheritedSuppression = suppression ?? GetActiveAncestorSuppression(def, settingsObject);
@@ -931,14 +934,15 @@ namespace Spine.UI.SettingsFramework
                     float height = pixelScroll ? geometry.RowHeight(i) : heights[i];
                     Rect rowRect = new Rect(0f, top, viewRect.width, height);
                     Event evt = Event.current;
-                    if (pointerInList && evt != null && evt.type == EventType.MouseDown && evt.button == 0 && rowRect.Contains(evt.mousePosition))
+                    if (!generated && pointerInList && evt != null && evt.type == EventType.MouseDown && evt.button == 0 && rowRect.Contains(evt.mousePosition))
                         OnSettingInteracted?.Invoke(def, settingsObject);
 
-                    if (isSearching && pointerInList)
+                    if (!generated && isSearching && pointerInList)
                         TryHandleSearchResultDoubleClick(rowRect, def, settingsObject, viewMode, rect.height);
 
                     DrawFocusedSettingHighlight(rowRect, def, depths[i]);
-                    DrawSettingRow(rowRect, def, settingsObject, disabled, suppression, depths[i], sectionColors[i], onSettingsChanged);
+                    DrawSettingRow(rowRect, def, settingsObject, disabled, suppression, depths[i], sectionColors[i],
+                        onSettingsChanged, heading?.Label ?? GetSettingLabel(def));
                     curY += height;
                 }
 
@@ -995,13 +999,7 @@ namespace Spine.UI.SettingsFramework
             GUI.EndGroup();
         }
 
-        private static bool StartsSectionPanel(SettingDefinition definition)
-        {
-            return definition != null &&
-                (definition.Type == SettingType.Header ||
-                 definition.Type == SettingType.Bool &&
-                 (definition.EmphasizeAsHeader || definition.ControlsChildVisibility));
-        }
+        private static bool StartsSectionPanel(SettingDefinition definition) => SettingsDocument.StartsSection(definition);
 
         /// <summary>
         /// Splits entries into pinned bands and the scrolling remainder, draws the
@@ -1150,7 +1148,8 @@ namespace Spine.UI.SettingsFramework
             SettingSuppression suppression,
             int depth,
             Color? sectionColor,
-            Action onSettingsChanged)
+            Action onSettingsChanged,
+            string headingLabel = null)
         {
             string suppressionReason = suppression?.ResolveReason(settingsObject);
             if (_useLightSectionStyle && StartsSectionPanel(def))
@@ -1173,7 +1172,7 @@ namespace Spine.UI.SettingsFramework
             }
 
             bool disabled = isDisabledByParent || suppression != null;
-            string label = GetLabel?.Invoke(def) ?? def.Label ?? def.Id;
+            string label = headingLabel ?? GetSettingLabel(def);
             string tooltip = BuildTooltip(def);
             if (def.Type == SettingType.Color)
             {
@@ -1811,7 +1810,7 @@ namespace Spine.UI.SettingsFramework
             return rowX + gutter + Mathf.Max(0f, rowWidth - gutter) * ControlColumnFraction;
         }
 
-        private float MeasureRowHeight(SettingDefinition def, object settingsObject, int? visualDepth = null)
+        private float MeasureRowHeight(SettingDefinition def, object settingsObject, int? visualDepth = null, string headingLabel = null)
         {
             int depth = visualDepth ?? _hierarchy.GetDepth(def);
             float labelWidth;
@@ -1835,7 +1834,7 @@ namespace Spine.UI.SettingsFramework
             GameFont labelFont = _useLightSectionStyle && StartsSectionPanel(def) && depth == 0
                 ? GameFont.Medium
                 : GameFont.Small;
-            float controlHeight = Mathf.Max(RowHeight, MeasureText(GetSettingLabel(def), labelWidth, labelFont) + 8f);
+            float controlHeight = Mathf.Max(RowHeight, MeasureText(headingLabel ?? GetSettingLabel(def), labelWidth, labelFont) + 8f);
             float sectionSpace = _useLightSectionStyle && StartsSectionPanel(def)
                 ? LightSectionTopSpace + LightSectionBottomSpace
                 : 0f;
