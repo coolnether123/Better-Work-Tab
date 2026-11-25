@@ -210,6 +210,8 @@ namespace Better_Work_Tab.UI.Settings
         {
             return HasAnyId(def,
                     UiGeneralTutorial,
+                    UiTutorialRestart,
+                    UiTutorialChooseCourse,
                     UiTimePrioritySchedules,
                     UiTimePriorityCopyPasteButtons,
                     UiTimePriorityHourDivider,

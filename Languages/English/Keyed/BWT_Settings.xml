@@ -355,6 +355,10 @@
 
     <BWT_Settings_ui.generalTutorial>Show Better Work Tab tutorial</BWT_Settings_ui.generalTutorial>
     <BWT_Settings_ui.generalTutorial_Tooltip>Show or resume the tutorial. Turning this off pauses it without clearing progress.</BWT_Settings_ui.generalTutorial_Tooltip>
+    <BWT_Settings_ui.tutorialRestart>Restart tour</BWT_Settings_ui.tutorialRestart>
+    <BWT_Settings_ui.tutorialRestart_Tooltip>Start your current course over.</BWT_Settings_ui.tutorialRestart_Tooltip>
+    <BWT_Settings_ui.tutorialChooseCourse>Choose course</BWT_Settings_ui.tutorialChooseCourse>
+    <BWT_Settings_ui.tutorialChooseCourse_Tooltip>Choose a tutorial course the next time you open Work.</BWT_Settings_ui.tutorialChooseCourse_Tooltip>
 
     <!-- Registry-convention keys: BWT_Settings_{setting id} and _Tooltip. -->
     <BWT_Settings_features.overlay>Skill display</BWT_Settings_features.overlay>

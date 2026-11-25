@@ -38,6 +38,21 @@ namespace BetterWorkTab.WorkloadsV2.Deterministic
 
             string tutorial = System.IO.File.ReadAllText(System.IO.Path.Combine(
                 root, "Source", "Features", "Tutorial", "BWTGeneralTutorial.cs"));
+            string workTab = System.IO.File.ReadAllText(System.IO.Path.Combine(
+                root, "Source", "UI", "MainTabWindow_BetterWork.cs"));
+            string registry = System.IO.File.ReadAllText(System.IO.Path.Combine(
+                root, "Source", "UI", "Settings", "BWTSettingsRegistry.cs"));
+            TestAssert.True(!tutorial.Contains("TryHandleCancelKey") &&
+                !workTab.Contains("_tutorialInteractionController.TryHandleCancelKey()") &&
+                workTab.Contains("base.OnCancelKeyPressed();"),
+                "Escape must use the native Work tab close path and leave the tutorial enabled");
+            TestAssert.True(tutorial.Contains("if (tourWasDisplayed && settings?.showGeneralTutorial == true)") &&
+                tutorial.Contains("ShowTourExit(\"BWT_Tutorial_ResumeOnWorkTab\")"),
+                "closing the Work tab must notify once and preserve the enabled tour");
+            TestAssert.True(registry.Contains("BWTGeneralTutorial.RestartTour") &&
+                registry.Contains("BWTGeneralTutorial.ChooseCourse"),
+                "Mod Settings must expose both restart and course selection");
+
             string fluffyPrompt = System.IO.File.ReadAllText(System.IO.Path.Combine(
                 root, "Source", "Mod Support", "Mods", "Fluffy WorkTab", "FluffyWorkTabMigrationPrompt.cs"));
             TestAssert.True(tutorial.Contains("GetWelcomeBounds(inRect)") &&

@@ -867,13 +867,8 @@ namespace Better_Work_Tab.UI
 
         public override void OnCancelKeyPressed()
         {
-            if (_subWorkInteractionController.TryExitSubWorkMode(restoreMousePosition: false))
-            {
-                Event.current?.Use();
-                return;
-            }
-
-            if (_tutorialInteractionController.TryHandleCancelKey())
+            if (!BWTWorkTabTutorial.IsActive &&
+                _subWorkInteractionController.TryExitSubWorkMode(restoreMousePosition: false))
             {
                 Event.current?.Use();
                 return;

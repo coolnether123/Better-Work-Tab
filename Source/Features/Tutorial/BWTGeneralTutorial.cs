@@ -123,6 +123,7 @@ namespace Better_Work_Tab.Features.Tutorial
 
         private static float bandActiveSince = -1f;
         private static bool bandWasActive;
+        private static bool tourWasDisplayed;
 
         internal static bool OwnsCurrentPointer => ownsCurrentPointer;
 
@@ -209,14 +210,6 @@ namespace Better_Work_Tab.Features.Tutorial
             BetterWorkTabSettings settings = BetterWorkTabMod.Settings;
             EnsureState(settings);
             TutorialPresentation presentation = Presentation;
-            if (evt.type == EventType.KeyDown &&
-                evt.keyCode == KeyCode.Escape &&
-                TryHandleCancelKey())
-            {
-                evt.Use();
-                return true;
-            }
-
             if (presentation == TutorialPresentation.Welcome)
             {
                 return WelcomeOverlay.TryHandleInput(
@@ -524,39 +517,6 @@ namespace Better_Work_Tab.Features.Tutorial
             return TutorialPointerOwnershipPolicy.BlocksUnderlyingPointer(presentation, overSurface);
         }
 
-        internal static bool TryHandleCancelKey()
-        {
-            if (!IsActive)
-            {
-                return false;
-            }
-
-            BetterWorkTabSettings settings = BetterWorkTabMod.Settings;
-            EnsureState(settings);
-            TutorialPresentation presentation = Presentation;
-            if (presentation == TutorialPresentation.Welcome)
-            {
-                Pause();
-            }
-            else if (presentation == TutorialPresentation.Lesson)
-            {
-                if (IsShowingCompletionOutcome(settings.activeTutorialLessonId))
-                {
-                    AcknowledgeLessonOutcome();
-                }
-                else
-                {
-                    ReturnToSelection();
-                }
-            }
-            else
-            {
-                Pause();
-            }
-
-            return true;
-        }
-
         internal static bool TryHandleAcceptKey()
         {
             // Every current lesson requires a real Work-tab action and the map
@@ -585,6 +545,7 @@ namespace Better_Work_Tab.Features.Tutorial
                 return;
             }
 
+            tourWasDisplayed = true;
             BetterWorkTabSettings settings = BetterWorkTabMod.Settings;
             EnsureState(settings);
             TutorialPresentation presentation = Presentation;
@@ -889,7 +850,11 @@ namespace Better_Work_Tab.Features.Tutorial
                 skillVisibleStartedAt = -1f;
             }
 
-            ClearTransientInteractionState();
+            NotifyWorkloadPresentationOpened();
+            if (tourWasDisplayed && settings?.showGeneralTutorial == true)
+            {
+                ShowTourExit("BWT_Tutorial_ResumeOnWorkTab");
+            }
         }
 
         /// <summary>
@@ -1781,7 +1746,44 @@ namespace Better_Work_Tab.Features.Tutorial
             WelcomeOverlay.ResetAnimation();
             BWTTutorialGestureDemo.Reset();
             Selector.Reset();
+            ShowTourExit("BWT_Tutorial_ResumeInSettings");
             PlayTutorialSound("Tick_Low");
+        }
+
+        private static void ShowTourExit(string key)
+        {
+            tourWasDisplayed = false;
+            Messages.Message(T(key), MessageTypeDefOf.NeutralEvent, false);
+        }
+
+        internal static void NotifyTutorialSettingChanged(BetterWorkTabSettings settings)
+        {
+            if (!settings.showGeneralTutorial && tourWasDisplayed)
+            {
+                ShowTourExit("BWT_Tutorial_ResumeInSettings");
+            }
+        }
+
+        internal static void RestartTour(BetterWorkTabSettings settings)
+        {
+            BWTTutorialCourse course = settings.selectedTutorialCourse;
+            ResetToFirstRun(settings);
+            if (course == BWTTutorialCourse.None)
+            {
+                ChooseCourse(settings);
+                return;
+            }
+
+            StartCourse(settings, course);
+        }
+
+        internal static void ChooseCourse(BetterWorkTabSettings settings)
+        {
+            settings.showGeneralTutorial = true;
+            settings.tutorialWelcomeCompleted = false;
+            WelcomeOverlay.ResetAnimation();
+            NotifyWorkloadPresentationOpened();
+            settings.Write();
         }
 
         private static TutorialOverlayContent BuildWelcomeContent()
@@ -1807,12 +1809,12 @@ namespace Better_Work_Tab.Features.Tutorial
 
         private static void StartRecommendedCourse()
         {
-            StartCourse(ResolveWelcomeCourse());
+            StartCourse(BetterWorkTabMod.Settings, ResolveWelcomeCourse());
         }
 
         private static void StartOtherCourse()
         {
-            StartCourse(OtherCourse(ResolveWelcomeCourse()));
+            StartCourse(BetterWorkTabMod.Settings, OtherCourse(ResolveWelcomeCourse()));
         }
 
         private static BWTTutorialCourse OtherCourse(BWTTutorialCourse course) =>
@@ -1825,15 +1827,17 @@ namespace Better_Work_Tab.Features.Tutorial
                 : BWTTutorialCourse.Full;
         }
 
-        private static void StartCourse(BWTTutorialCourse course)
+        private static void StartCourse(BetterWorkTabSettings settings, BWTTutorialCourse course)
         {
-            BetterWorkTabSettings settings = BetterWorkTabMod.Settings;
             if (settings == null)
             {
                 return;
             }
 
             settings.selectedTutorialCourse = course;
+            settings.activeTutorialLessonId = string.Empty;
+            settings.tutorialLessonPhase = 0;
+            NotifyWorkloadPresentationOpened();
             settings.tutorialWelcomeCompleted = true;
             settings.showGeneralTutorial = true;
             settings.tutorialFlowVersion = CurrentFlowVersion;
@@ -1868,6 +1872,7 @@ namespace Better_Work_Tab.Features.Tutorial
 
             settings.showGeneralTutorial = false;
             settings.Write();
+            ShowTourExit("BWT_Tutorial_TourComplete");
         }
 
         private static void DismissWelcome()
@@ -1886,6 +1891,7 @@ namespace Better_Work_Tab.Features.Tutorial
             WelcomeOverlay.ResetAnimation();
             Selector.Reset();
             settings.Write();
+            ShowTourExit("BWT_Tutorial_ResumeInSettings");
             PlayTutorialSound("Tick_Low");
         }
 

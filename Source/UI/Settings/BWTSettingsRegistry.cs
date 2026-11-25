@@ -1108,9 +1108,18 @@ namespace Better_Work_Tab.UI.Settings
 
             schema.Root.Under(FeaturesUiElements)
                 .Toggle(UiGeneralTutorial, settings => settings.showGeneralTutorial, "Show Better Work Tab tutorial",
-                        tooltip: "Show or resume the interactive Better Work Tab tutorial. Turning this off pauses the tutorial without clearing completed lessons or the current lesson.")
+                        tooltip: "Show or resume the interactive Better Work Tab tutorial. Turning this off pauses the tutorial without clearing completed lessons or the current lesson.",
+                        onChanged: Features.Tutorial.BWTGeneralTutorial.NotifyTutorialSettingChanged)
                 .DefaultTo(DefaultSettings.showGeneralTutorial)
                 .Ordered(10434);
+
+            schema.Root.Under(FeaturesUiElements)
+                .Button(UiTutorialRestart, "Restart tour", tooltip: "Start your current course over.", onChanged: Features.Tutorial.BWTGeneralTutorial.RestartTour)
+                .Ordered(10435);
+
+            schema.Root.Under(FeaturesUiElements)
+                .Button(UiTutorialChooseCourse, "Choose course", tooltip: "Choose a tutorial course the next time you open Work.", onChanged: Features.Tutorial.BWTGeneralTutorial.ChooseCourse)
+                .Ordered(10436);
 
             schema.Root.Under(FeaturesUiElements)
                 .Toggle(UiManualPriorities, settings => settings.showManualPrioritiesCheckbox, "Show manual priorities checkbox",

@@ -184,6 +184,9 @@
 <BWT_Tutorial_Welcome_Full>Full tour</BWT_Tutorial_Welcome_Full>
 <BWT_Tutorial_Course_Recommended>{0} (recommended)</BWT_Tutorial_Course_Recommended>
 <BWT_Tutorial_NotNow>Not now</BWT_Tutorial_NotNow>
+<BWT_Tutorial_ResumeOnWorkTab>Tour paused. Open Work to pick up where you left off.</BWT_Tutorial_ResumeOnWorkTab>
+<BWT_Tutorial_ResumeInSettings>Tour paused. Turn on Show Better Work Tab tutorial in Mod Settings to resume.</BWT_Tutorial_ResumeInSettings>
+<BWT_Tutorial_TourComplete>Tour complete. To take it again, choose Restart tour in Better Work Tab's Mod Settings.</BWT_Tutorial_TourComplete>
 <BWT_Upgrade20_PromptTitle>Better Work Tab 2.0</BWT_Upgrade20_PromptTitle>
 <BWT_Upgrade20_PromptBody>Better Work Tab is now 2.0. Nothing has changed yet. The 2.0 tour turns on specific jobs, Rule Builder 2.0 and hourly schedules, then shows you each one. You can turn any of them off in Mod Settings.</BWT_Upgrade20_PromptBody>
 <BWT_Upgrade20_StartTutorial>Turn on 2.0 and take the tour</BWT_Upgrade20_StartTutorial>
