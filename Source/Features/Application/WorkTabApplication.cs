@@ -1773,11 +1773,12 @@ namespace Better_Work_Tab.Features.Application
             finally { Exit(); }
         }
 
-        private bool ApplyParent(Pawn pawn, WorkTypeDef workType, int priority, int hour, ParentPriorityCommandExpectation expected)
+        private bool ApplyParent(Pawn pawn, WorkTypeDef workType, int priority, int hour,
+            ParentPriorityCommandExpectation expected, bool synchronizedReplay = false)
         {
             if (!TryCaptureParent(pawn, workType, priority, out ParentPriorityCommandExpectation captured)) return false;
             expected = expected ?? captured;
-            if (MultiplayerBridge.Active)
+            if (!synchronizedReplay && MultiplayerBridge.Active)
             {
                 string payload = WorkTabSyncPayload.Encode(WorkTabSyncPayload.Parent,
                     new long[] { pawn.thingIDNumber, priority, hour, expected.AuthorityRevision,
@@ -2152,7 +2153,7 @@ namespace Better_Work_Tab.Features.Application
             if (pawn == null || workType == null || Current == null) return;
             var expected = hour < 0 ? new ParentPriorityCommandExpectation(authority, stored) :
                 new ParentPriorityCommandExpectation(authority, stored, fallback, version, priorities, mask);
-            Current.ApplyParent(pawn, workType, priority, hour, expected);
+            Current.ApplyParent(pawn, workType, priority, hour, expected, synchronizedReplay: true);
         }
 
         [SyncMethod]
