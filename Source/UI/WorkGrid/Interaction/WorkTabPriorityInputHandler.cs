@@ -116,11 +116,6 @@ namespace Better_Work_Tab.UI.WorkGrid.Interaction
                 return false;
             }
 
-            if (!(column.Column?.Worker is PawnColumnWorker_WorkPriority))
-            {
-                return false;
-            }
-
             if (!_bodyRenderer.TryGetPriorityBoxHit(in view, row, column, evt.mousePosition, out Rect priorityBoxRect))
             {
                 return false;

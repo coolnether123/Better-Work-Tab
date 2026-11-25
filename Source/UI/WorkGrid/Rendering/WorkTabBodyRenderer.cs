@@ -19,6 +19,7 @@ using Better_Work_Tab.UI;
 using Better_Work_Tab.UI.Headers;
 using Better_Work_Tab.UI.Settings;
 using Better_Work_Tab.UI.WorkGiverReassignments;
+using Better_Work_Tab.UI.WorkGrid.Compatibility;
 using Better_Work_Tab.UI.WorkGrid.Contracts;
 using Better_Work_Tab.UI.WorkGrid.Layout;
 using Better_Work_Tab.UI.WorkGrid.Projection;
@@ -485,7 +486,8 @@ namespace Better_Work_Tab.UI.WorkGrid.Rendering
                 row.Pawn == null ||
                 row.VisualIndex < 0 ||
                 row.VisualIndex >= view.Geometry.Rows.Count ||
-                !(column.Column?.Worker is PawnColumnWorker_WorkPriority))
+                (!(column.Column?.Worker is PawnColumnWorker_WorkPriority) &&
+                 !WorkGridVanillaCompatibilityPolicy.CanSnapshotPriorityColumn(column.Column)))
             {
                 return false;
             }
