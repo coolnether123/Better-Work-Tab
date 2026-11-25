@@ -51,7 +51,7 @@ namespace Spine.UI.SettingsFramework
 
         internal SettingsDocument(IEnumerable<SettingDefinition> rows,
             IEnumerable<SettingsFilterDefinition> categories, IEnumerable<SettingsFilterDefinition> filters,
-            Func<SettingDefinition, SettingsFilterDefinition, bool> matches)
+            Func<SettingDefinition, SettingsFilterDefinition, int> matchDistance)
         {
             var parents = categories.ToList();
             var sections = new List<Section> { new Section(null, null) };
@@ -72,8 +72,17 @@ namespace Spine.UI.SettingsFramework
             var parentSections = sections.Where(section => section.Category != null && section.Child == null).ToList();
             foreach (var row in rows)
             {
-                var section = childSections.Find(child => matches(row, child.Child)) ??
-                    parentSections.Find(parent => matches(row, parent.Category)) ?? sections[0];
+                Section section = null;
+                int closest = int.MaxValue;
+                foreach (var child in childSections)
+                {
+                    int distance = matchDistance(row, child.Child);
+                    if (distance >= closest) continue;
+                    section = child;
+                    closest = distance;
+                }
+                if (section == null)
+                    section = parentSections.Find(parent => matchDistance(row, parent.Category) < int.MaxValue) ?? sections[0];
                 section.Rows.Add(row);
             }
 

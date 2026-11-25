@@ -795,7 +795,7 @@ namespace Spine.UI.SettingsFramework
             if (_showNavigation)
             {
                 document = new SettingsDocument(visibleSettings, categories, Filters,
-                    (setting, filter) => MatchesFilter(setting, settingsObject, filter));
+                    (setting, filter) => FilterMatchDistance(setting, settingsObject, filter));
                 if (document.Sections.Count > 0)
                     rect = DrawPrimaryNavigation(rect, document);
             }
@@ -2087,34 +2087,19 @@ namespace Spine.UI.SettingsFramework
         }
 
         private bool MatchesFilter(SettingDefinition setting, object settingsObject, SettingsFilterDefinition filter)
+            => FilterMatchDistance(setting, settingsObject, filter) < int.MaxValue;
+
+        private int FilterMatchDistance(SettingDefinition setting, object settingsObject, SettingsFilterDefinition filter)
         {
-            if (filter == null)
+            if (filter == null) return 0;
+            int distance = 0;
+            for (var candidate = setting; candidate != null; candidate = _hierarchy.GetParent(candidate))
             {
-                return true;
+                if (filter.Matches(candidate, settingsObject)) return distance;
+                if (!filter.IncludeChildrenOfMatches) break;
+                distance++;
             }
-
-            if (filter.Matches(setting, settingsObject))
-            {
-                return true;
-            }
-
-            if (!filter.IncludeChildrenOfMatches)
-            {
-                return false;
-            }
-
-            var parent = _hierarchy.GetParent(setting);
-            while (parent != null)
-            {
-                if (filter.Matches(parent, settingsObject))
-                {
-                    return true;
-                }
-
-                parent = _hierarchy.GetParent(parent);
-            }
-
-            return false;
+            return int.MaxValue;
         }
 
         private void DrawEmptyState(Rect rect, object settingsObject, ref SettingsViewMode viewMode)
