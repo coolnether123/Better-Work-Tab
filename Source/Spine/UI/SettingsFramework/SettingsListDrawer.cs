@@ -34,6 +34,7 @@ namespace Spine.UI.SettingsFramework
         private const float ControlColumnFraction = 0.52f;
         private const float HeaderCheckboxSlotWidth = 32f;
         private const float ScrollbarWidth = 16f;
+        private const float ScrollbarGutter = 12f;
 
         private static Texture2D ResetIcon;
         private static Texture2D ClearIcon;
@@ -445,7 +446,7 @@ namespace Spine.UI.SettingsFramework
             }
 
             Rect navigationRect = SnapViewport(new Rect(rect.x, rect.y, navigationWidth, rect.height));
-            float width = navigationRect.width - SettingsScrollGeometry.Snap(ScrollbarWidth, Prefs.UIScale);
+            float width = ScrollContentWidth(navigationRect.width, true);
             var geometry = new SettingsScrollGeometry(entries.Select(entry => Mathf.Max(RowHeight,
                 MeasureText(entry.Section.Label, width - entry.Inset - 6f, GameFont.Small) + 12f)), Prefs.UIScale);
             int activeIndex = entries.FindIndex(entry => _currentSection != null &&
@@ -805,8 +806,7 @@ namespace Spine.UI.SettingsFramework
 
             bool pixelScroll = document != null;
             if (pixelScroll) rect = SnapViewport(rect);
-            _measuredListWidth = Mathf.Max(1f, rect.width - (pixelScroll
-                ? SettingsScrollGeometry.Snap(ScrollbarWidth, Prefs.UIScale) : ScrollbarWidth));
+            _measuredListWidth = ScrollContentWidth(rect.width, pixelScroll);
             if (visibleSettings.Count == 0)
             {
                 _currentSection = null;
@@ -967,6 +967,14 @@ namespace Spine.UI.SettingsFramework
                 SettingsScrollGeometry.Snap(screenOrigin.y + rect.yMax, scale) - screenOrigin.y);
         }
 
+        private static float ScrollContentWidth(float viewportWidth, bool pixelScroll)
+        {
+            float scale = Prefs.UIScale;
+            float scrollbarWidth = pixelScroll ? SettingsScrollGeometry.Snap(ScrollbarWidth, scale) : ScrollbarWidth;
+            // Reserve both spaces even when there is no scroll thumb.
+            return Mathf.Max(1f, viewportWidth - scrollbarWidth - SettingsScrollGeometry.Snap(ScrollbarGutter, scale));
+        }
+
         private static void BeginPixelScroll(Rect viewport, ref Vector2 position, float contentHeight)
         {
             float scale = Prefs.UIScale;
@@ -988,7 +996,7 @@ namespace Spine.UI.SettingsFramework
             }
 
             // Keep the stationary viewport clip and the translated content origin on the pixel grid.
-            viewport.width -= width;
+            viewport.width = ScrollContentWidth(viewport.width, true);
             GUI.BeginGroup(viewport);
             GUI.BeginGroup(new Rect(0f, -position.y, viewport.width, contentHeight));
         }
