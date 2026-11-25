@@ -181,11 +181,12 @@ namespace Better_Work_Tab.Features.Migration
 
         internal static bool ShouldOfferUpgrade(
             bool hasLegacySettings,
-            int loadedWorldSchemaVersion)
-        {
-            if (!hasLegacySettings) return false;
+            int loadedWorldSchemaVersion) =>
+            hasLegacySettings && IsLegacyWorldSchema(loadedWorldSchemaVersion);
 
-            BWTWorldSchemaState state = ClassifyWorldSchema(loadedWorldSchemaVersion);
+        internal static bool IsLegacyWorldSchema(int version)
+        {
+            BWTWorldSchemaState state = ClassifyWorldSchema(version);
             return state == BWTWorldSchemaState.Missing ||
                    state == BWTWorldSchemaState.KnownOld;
         }

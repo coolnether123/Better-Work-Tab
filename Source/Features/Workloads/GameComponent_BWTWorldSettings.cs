@@ -417,8 +417,7 @@ namespace Better_Work_Tab.Features.Workloads
             if (Scribe.mode == LoadSaveMode.PostLoadInit)
             {
                 // Capture the loaded lists before the lifecycle can synthesize a default list.
-                if (BWT20UpgradePolicy.ClassifyWorldSchema(BWTWorldSchemaVersion) ==
-                    BWTWorldSchemaState.KnownOld &&
+                if (BWT20UpgradePolicy.IsLegacyWorldSchema(BWTWorldSchemaVersion) &&
                     (CurrentWorklist != null || SavedWorklists?.Any(list => list != null) == true))
                 {
                     _hasLegacyWorkloadEvidence = true;

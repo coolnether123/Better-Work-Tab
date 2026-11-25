@@ -1,4 +1,5 @@
 using Better_Work_Tab;
+using Better_Work_Tab.Features.Migration;
 using Better_Work_Tab.Features.Workloads;
 using Better_Work_Tab.Features.Workloads.V2.Runtime;
 
@@ -9,7 +10,11 @@ namespace BetterWorkTab.WorkloadsV2.Deterministic
         internal static void Run()
         {
             BetterWorkTabMod.Settings = new BetterWorkTabSettings();
-            var loadedWorld = new IWorkloadWorldState { HasLegacyWorkloadEvidence = true };
+            var loadedWorld = new IWorkloadWorldState
+            {
+                // Public 1.0.5 writes worklists without a schema marker.
+                HasLegacyWorkloadEvidence = BWT20UpgradePolicy.IsLegacyWorldSchema(0),
+            };
             try
             {
                 TestAssert.Equal(WorkloadBackendMode.Modern, WorkloadModeService.CurrentMode,
