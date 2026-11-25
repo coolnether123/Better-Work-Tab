@@ -9,9 +9,11 @@ using Better_Work_Tab.ModSupport.Mods.CompactWorkTab;
 using Better_Work_Tab.ModSupport.Mods.Spine;
 using Better_Work_Tab.PawnOrganizer;
 using HarmonyLib;
+using RimWorld;
 using Spine.Harmony.Infrastructure;
 using Spine.UI.ColourPicker;
 using System;
+using System.Runtime.CompilerServices;
 using UnityEngine;
 using Verse;
 
@@ -60,8 +62,28 @@ namespace Better_Work_Tab
         /// <param name="content">The mod's content pack, providing access to assets like textures and defs.</param>
         public BetterWorkTabMod(ModContentPack content) : base(content)
         {
-            SpineCompatibilityGateway.ValidateForStartup();
+            if (!SpineCompatibilityGateway.TryValidateForStartup(out string detail))
+            {
+                LongEventHandler.ExecuteWhenFinished(() =>
+                {
+                    MainButtonDef work = DefDatabase<MainButtonDef>.GetNamedSilentFail("Work");
+                    if (work != null && work.tabWindowClass?.FullName ==
+                        "Better_Work_Tab.UI.MainTabWindow_BetterWork")
+                    {
+                        work.tabWindowClass = typeof(MainTabWindow_Work);
+                    }
+                    Log.Warning("[Better Work Tab][Spine] " + detail);
+                });
+                return;
+            }
 
+            InitializeCompatibleRuntime(content);
+        }
+
+        // Mono must check the Spine version before compiling calls into its newer APIs.
+        [MethodImpl(MethodImplOptions.NoInlining)]
+        private void InitializeCompatibleRuntime(ModContentPack content)
+        {
             BetterWorkTabSettings settings = null;
             bool migratedSettings = false;
             BWT20SettingsMigration.BeginStartupSettingsLoad();
@@ -147,7 +169,7 @@ namespace Better_Work_Tab
         /// in RimWorld's options menu. Allows players to access toggles, rulesets, and UI customizations.
         /// </summary>
         /// <returns>A localized string representing the settings category name.</returns>
-        public override string SettingsCategory() => "Better Work Tab";
+        public override string SettingsCategory() => Settings == null ? string.Empty : "Better Work Tab";
 
         /// <summary>
         /// Overrides the base Mod method to draw the mod's custom settings interface.
@@ -165,6 +187,9 @@ namespace Better_Work_Tab
 
         public override void WriteSettings()
         {
+            if (Settings == null)
+                return;
+
             base.WriteSettings();
             Settings.NormalizePrioritySettings();
             Features.RaisedPriorityMaximum.PriorityAuthorityBroker.InvalidateCaches();

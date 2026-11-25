@@ -347,10 +347,13 @@ public static class SettingsPersistenceCompatibilityContract
     {
         typeof(SpineCompatibilityGateway).GetField("initialized", BindingFlags.Static | BindingFlags.NonPublic).SetValue(null, false);
         SpineApi.Runtime.Descriptor = new SpineApiDescriptor("Spine", version ?? new SemanticVersion(1, 1, 0), capabilities);
-        bool admitted = true;
-        try { SpineCompatibilityGateway.ValidateForStartup(); var settings = SpineCompatibilityGateway.Settings; }
-        catch (NotSupportedException) { admitted = false; }
+        bool admitted = SpineCompatibilityGateway.TryValidateForStartup(out string detail);
         Require(admitted == compatible, "External gateway admission mismatch for " + capabilities);
+        if (admitted)
+            Require(SpineCompatibilityGateway.Settings != null, "Compatible Spine did not expose settings");
+        if (version.HasValue && !admitted)
+            Require(detail.Contains("requires SpineLib 1.1.0") && detail.Contains(version.Value.ToString()),
+                "Spine warning omitted the required or loaded version");
     }
     private static BetterWorkTabSettings Load(string content)
     {

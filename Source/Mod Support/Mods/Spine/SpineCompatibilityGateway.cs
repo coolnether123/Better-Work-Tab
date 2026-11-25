@@ -106,15 +106,13 @@ namespace Better_Work_Tab.ModSupport.Mods.Spine
             return MatchSettingsClick(new UnityEngine.Event(evt) { type = UnityEngine.EventType.MouseDown });
         }
 
-        internal static void ValidateForStartup()
+        internal static bool TryValidateForStartup(out string detail)
         {
             EnsureInitialized();
             // An incompatible external payload can fail inside Verse's settings reader.
             // Check before Verse can substitute a fresh, writable settings object.
-            if (decision.Provider == SpineProviderKind.Standalone && !decision.IsCompatible)
-            {
-                throw new NotSupportedException(decision.Detail);
-            }
+            detail = decision.Detail;
+            return decision.Provider != SpineProviderKind.Standalone || decision.IsCompatible;
         }
 
         private static void Initialize()
