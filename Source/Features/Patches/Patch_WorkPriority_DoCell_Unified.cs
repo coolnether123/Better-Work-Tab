@@ -389,6 +389,18 @@ namespace Better_Work_Tab.Patches
             }
 
             DrawParentPriorityCellVisual(rect, pawn, workType, 1f);
+            Rect boxRect = GetWorkBoxRect(rect);
+            if (!TimePriorityScheduleEditor.OwnsCurrentMousePosition &&
+                !BWTWorkTabTutorial.OwnsCurrentPointer &&
+                Mouse.IsOver(boxRect))
+            {
+                bool incapable = GetIsIncapable(pawn, workType);
+                TooltipHandler.TipRegion(
+                    boxRect,
+                    () => WidgetsWork.TipForPawnWorker(pawn, workType, incapable),
+                    pawn.thingIDNumber ^ workType.GetHashCode());
+            }
+
             TryHandleWorkPriorityInput(rect, pawn, workType, useDragSelect: true);
             return false;
         }
