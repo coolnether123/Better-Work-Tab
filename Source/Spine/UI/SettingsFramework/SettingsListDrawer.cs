@@ -33,6 +33,7 @@ namespace Spine.UI.SettingsFramework
         private const float ResetGutterGap = 2f;
         private const float ControlColumnFraction = 0.52f;
         private const float HeaderCheckboxSlotWidth = 32f;
+        private const float ScrollbarWidth = 16f;
 
         private static Texture2D ResetIcon;
         private static Texture2D ClearIcon;
@@ -42,17 +43,20 @@ namespace Spine.UI.SettingsFramework
         private Vector2 _scrollPosition;
         private string _searchQuery = string.Empty;
         private readonly SettingsSearchWidget _searchWidget = new SettingsSearchWidget();
-        private readonly SettingsNavigationState _navigation = new SettingsNavigationState();
-        // Effective scope observed by search adapters: the tree child, else the toolbar filter.
+        private readonly HashSet<string> _expandedSections = new HashSet<string>(StringComparer.Ordinal) { "" };
+        private SettingsDocument.Section _currentSection;
+        private bool _revealCurrentSection;
+        private SettingsFilterDefinition _jumpCategory;
+        private SettingsFilterDefinition _jumpChild;
+        private bool _sectionJumpPending;
+        private SettingsSearchPosition _searchPosition;
+        // The toolbar scope is also read by existing consumer search adapters.
         private SettingsFilterDefinition _activeFilter;
-        // The toolbar filter stays independent of tree selection and combines with it.
         private SettingsFilterDefinition _toolbarFilter;
         private bool _showNavigation;
-        private SettingsFilterDefinition _activeCategory { get => _navigation.Category; set => _navigation.Category = value; }
         private Vector2 _categoryScrollPosition;
         private string _requestedFocusSettingId;
         private SettingsFilterDefinition _requestedContextFilter;
-        private SettingsFilterDefinition _relatedCategory;
         private float _measuredListWidth;
         private bool _useLightSectionStyle;
         private string _pendingFocusSettingId;
@@ -231,11 +235,12 @@ namespace Spine.UI.SettingsFramework
             ContextualSettingsTarget requestedTarget,
             object settingsObject)
         {
+            _sectionJumpPending = false;
+            _searchPosition = default(SettingsSearchPosition);
             ContextualNavigationPlan plan = SettingsPrimaryNavigation.Resolve(requestedTarget, _hierarchy, settingsObject);
             if (plan.IsRoot)
             {
-                _activeCategory = null;
-                _navigation.Expand(null);
+                _currentSection = null;
                 _forceVisibleDisabledAncestorIds.Clear();
                 ClearActiveFilter();
                 ClearSearch();
@@ -248,9 +253,6 @@ namespace Spine.UI.SettingsFramework
 
             ClearActiveFilter();
             ClearSearch();
-            SettingDefinition target = _hierarchy.GetById(plan.TargetId);
-            _navigation.Reveal(PrimaryCategories(), Filters, filter => MatchesFilter(target, settingsObject, filter));
-            _activeFilter = _navigation.Filter;
             _forceVisibleDisabledAncestorIds.Clear();
             _pendingFocusSettingId = plan.TargetId;
             _highlightedSettingId = null;
@@ -280,7 +282,6 @@ namespace Spine.UI.SettingsFramework
                 SettingsFilterDefinition requestedFilter = _requestedContextFilter;
                 _requestedFocusSettingId = null;
                 _requestedContextFilter = null;
-                _relatedCategory = requestedFilter;
                 PrepareContextNavigation(ContextualSettingsTarget.Exact(requestedId), settingsObject);
                 SettingDefinition target = _hierarchy.GetById(_pendingFocusSettingId);
                 if (target != null && PrimaryCategories().Count == 0)
@@ -325,16 +326,6 @@ namespace Spine.UI.SettingsFramework
             Rect listRect = new Rect(rect.x, listStartY, rect.width, rect.height - (listStartY - rect.y) - footerSpace);
             float hintSpace = ContextualHintPolicy.ReservedHeight(ContextualHintLabel, listRect.height, RowHeight);
             listRect.height -= hintSpace;
-            List<SettingsFilterDefinition> categories = PrimaryCategories();
-            // Opted-in pages use one borderless presentation in both modes; only Advanced adds the tree.
-            _showNavigation = _navigation.ApplyPresentation(viewMode, categories.Count > 0, Filters);
-            _useLightSectionStyle = true;
-            SyncActiveFilter();
-            if (!LegacyBcl.IsNullOrWhiteSpace(_searchQuery)) _navigation.ClearScrollSpy();
-            if (_showNavigation)
-            {
-                listRect = DrawPrimaryNavigation(listRect, categories);
-            }
             try
             {
                 _hoveredColorPreviewObservedThisDraw = false;
@@ -406,140 +397,121 @@ namespace Spine.UI.SettingsFramework
 
         private List<SettingsFilterDefinition> PrimaryCategories()
         {
-            var categories = Filters != null
+            return Filters != null
                 ? Filters.Where(SettingsPrimaryNavigation.IsCategory).ToList()
                 : new List<SettingsFilterDefinition>();
-            if (categories.Count > 0 && _relatedCategory != null) categories.Add(_relatedCategory);
-            return categories;
         }
 
         private void SelectCategory(SettingsFilterDefinition category, SettingsFilterDefinition child = null)
         {
-            _navigation.Select(category, child);
-            _activeFilter = child;
-            SyncActiveFilter();
-            _scrollPosition = Vector2.zero;
-            _pendingFocusSettingId = null;
-            _highlightedSettingId = null;
-            _forceVisibleDisabledAncestorIds.Clear();
-            ClearSearch();
+            _jumpCategory = category;
+            _jumpChild = child;
+            _sectionJumpPending = true;
+            _expandedSections.Add(category?.Id ?? "");
         }
 
-        private Rect DrawPrimaryNavigation(Rect rect, List<SettingsFilterDefinition> categories)
+        private Rect DrawPrimaryNavigation(Rect rect, SettingsDocument document)
         {
-            Color savedColor = GUI.color;
-            try
+            var entries = new List<NavigationRow>();
+            foreach (var group in document.Sections.GroupBy(section => section.Category))
             {
-                if (!LegacyBcl.IsNullOrWhiteSpace(_searchQuery))
-                    GUI.color = new Color(savedColor.r, savedColor.g, savedColor.b, savedColor.a * 0.55f);
-                return DrawPrimaryNavigationControls(rect, categories);
+                var children = group.Where(section => section.Child != null).ToList();
+                entries.Add(new NavigationRow(group.Key, null, children.Count > 0));
+                if (_expandedSections.Contains(group.Key?.Id ?? ""))
+                    entries.AddRange(children.Select(section => new NavigationRow(group.Key, section.Child, false)));
             }
-            finally
-            {
-                GUI.color = savedColor;
-            }
-        }
 
-        private Rect DrawPrimaryNavigationControls(Rect rect, List<SettingsFilterDefinition> categories)
-        {
             float navigationWidth = SettingsPrimaryNavigation.SidebarWidth(rect.width);
             if (navigationWidth == 0f)
             {
-                string label = _navigation.Filter != null &&
-                    SettingsNavigationState.Children(Filters, _activeCategory).Contains(_navigation.Filter)
-                    ? (_activeCategory?.Label ?? AllSettingsFilterLabel) + " / " + _navigation.Filter.Label
-                    : _activeCategory?.Label ?? AllSettingsFilterLabel;
-                float height = Mathf.Max(RowHeight, MeasureText(label, rect.width - 24f, GameFont.Small) + 12f);
-                if (Widgets.ButtonText(new Rect(rect.x, rect.y, rect.width, height), label))
+                string label = _currentSection?.Child?.Label ?? _currentSection?.Category?.Label ?? AllSettingsFilterLabel;
+                if (Widgets.ButtonText(new Rect(rect.x, rect.y, rect.width, RowHeight), label))
                 {
                     var options = new List<FloatMenuOption>();
-                    foreach (SettingsFilterDefinition category in new SettingsFilterDefinition[] { null }.Concat(categories))
+                    foreach (var entry in entries.Where(entry => entry.Child == null))
                     {
-                        SettingsFilterDefinition selected = category;
-                        options.Add(new FloatMenuOption(selected?.Label ?? AllSettingsFilterLabel, () => SelectCategory(selected)));
-                        foreach (SettingsFilterDefinition child in SettingsNavigationState.Children(Filters, category))
+                        options.Add(new FloatMenuOption(entry.Category?.Label ?? AllSettingsFilterLabel,
+                            () => SelectCategory(entry.Category)));
+                        foreach (var section in document.Sections.Where(section =>
+                            ReferenceEquals(section.Category, entry.Category) && section.Child != null))
                         {
-                            SettingsFilterDefinition selectedChild = child;
-                            options.Add(new FloatMenuOption("    " + selectedChild.Label, () => SelectCategory(selected, selectedChild)));
+                            options.Add(new FloatMenuOption("    " + section.Child.Label,
+                                () => SelectCategory(section.Category, section.Child)));
                         }
                     }
                     Find.WindowStack.Add(new FloatMenu(options));
                 }
-                return new Rect(rect.x, rect.y + height + ToolbarGap, rect.width,
-                    Mathf.Max(0f, rect.height - height - ToolbarGap));
+                return new Rect(rect.x, rect.y + RowHeight + ToolbarGap, rect.width,
+                    Mathf.Max(0f, rect.height - RowHeight - ToolbarGap));
             }
 
-            Rect navigationRect = new Rect(rect.x, rect.y, navigationWidth, rect.height);
-            float width = navigationWidth - 16f;
-            var entries = new List<NavigationRow>();
-            foreach (SettingsFilterDefinition category in new SettingsFilterDefinition[] { null }.Concat(categories))
+            Rect navigationRect = SnapViewport(new Rect(rect.x, rect.y, navigationWidth, rect.height));
+            float width = navigationRect.width - SettingsScrollGeometry.Snap(ScrollbarWidth, Prefs.UIScale);
+            var geometry = new SettingsScrollGeometry(entries.Select(entry => Mathf.Max(RowHeight,
+                MeasureText(entry.Label ?? AllSettingsFilterLabel, width - entry.Inset - 6f, GameFont.Small) + 12f)), Prefs.UIScale);
+            int activeIndex = entries.FindIndex(entry => _currentSection != null &&
+                ReferenceEquals(entry.Category, _currentSection.Category) && ReferenceEquals(entry.Child, _currentSection.Child));
+            if (activeIndex < 0 && _currentSection != null)
+                activeIndex = entries.FindIndex(entry => ReferenceEquals(entry.Category, _currentSection.Category));
+
+            if (_revealCurrentSection && activeIndex >= 0)
             {
-                var children = SettingsNavigationState.Children(Filters, category).ToList();
-                entries.Add(new NavigationRow(category, null, children.Count > 0));
-                if (_navigation.IsExpanded(category))
-                    entries.AddRange(children.Select(child => new NavigationRow(category, child, false)));
+                _categoryScrollPosition.y = SettingsPrimaryNavigation.RevealScroll(_categoryScrollPosition.y,
+                    geometry.Edges[activeIndex], geometry.RowHeight(activeIndex), navigationRect.height, geometry.Height);
+                _revealCurrentSection = false;
             }
-            SettingsFilterDefinition reveal = _navigation.TakePassiveReveal();
-            float total = 0f;
-            float revealTop = -1f;
-            float revealHeight = 0f;
-            foreach (NavigationRow entry in entries)
+
+            BeginPixelScroll(navigationRect, ref _categoryScrollPosition, geometry.Height);
+            try
             {
-                float height = Mathf.Max(RowHeight,
-                    MeasureText(entry.Child?.Label ?? entry.Category?.Label ?? AllSettingsFilterLabel,
-                        width - (entry.Child == null ? 30f : 46f), GameFont.Small) + 12f);
-                if (reveal != null && ReferenceEquals(entry.Category, _navigation.PassiveCategory) &&
-                    ReferenceEquals(entry.Child, reveal))
+                for (int i = 0; i < entries.Count; i++)
                 {
-                    revealTop = total;
-                    revealHeight = height;
+                    NavigationRow entry = entries[i];
+                    Rect row = new Rect(0f, geometry.Edges[i], width, geometry.RowHeight(i));
+                    if (i == activeIndex) Widgets.DrawHighlight(row);
+                    else if (Mouse.IsOver(row)) Widgets.DrawLightHighlight(row);
+                    if (entry.HasChildren)
+                        DrawNavigationDisclosure(entry.Category, row);
+
+                    Widgets.Label(new Rect(row.x + entry.Inset, row.y + 6f, row.width - entry.Inset - 6f, row.height - 12f),
+                        entry.Label ?? AllSettingsFilterLabel);
+                    Rect labelHit = entry.HasChildren ? new Rect(row.x + 24f, row.y, row.width - 24f, row.height) : row;
+                    if (Widgets.ButtonInvisible(labelHit)) SelectCategory(entry.Category, entry.Child);
+                    string tooltip = (entry.Child ?? entry.Category)?.Tooltip;
+                    if (!string.IsNullOrEmpty(tooltip)) TooltipHandler.TipRegion(labelHit, tooltip);
                 }
-                total += height;
             }
-            if (revealTop >= 0f && !Mouse.IsOver(navigationRect))
-                _categoryScrollPosition.y = SettingsPrimaryNavigation.RevealScroll(
-                    _categoryScrollPosition.y, revealTop, revealHeight, navigationRect.height, total);
-            Widgets.BeginScrollView(navigationRect, ref _categoryScrollPosition, new Rect(0f, 0f, width, total));
-            float y = 0f;
-            foreach (NavigationRow entry in entries)
+            finally
             {
-                string label = entry.Child?.Label ?? entry.Category?.Label ?? AllSettingsFilterLabel;
-                float inset = entry.Child == null ? 24f : 40f;
-                float height = Mathf.Max(RowHeight, MeasureText(label, width - inset - 6f, GameFont.Small) + 12f);
-                Rect row = new Rect(0f, y, width, height);
-                bool active = _navigation.IsSelected(entry.Category, entry.Child);
-                if (active) Widgets.DrawHighlight(row);
-                else if (Mouse.IsOver(row)) Widgets.DrawLightHighlight(row);
-                if (entry.HasChildren)
-                {
-                    Rect disclosure = new Rect(row.x, row.y, 24f, row.height);
-                    Rect arrow = new Rect(disclosure.x + 6f, disclosure.center.y - 6f, 12f, 12f);
-                    Matrix4x4 oldMatrix = GUI.matrix;
-                    try
-                    {
-                        if (_navigation.IsExpanded(entry.Category)) GUIUtility.RotateAroundPivot(90f, arrow.center);
-                        if (NavigationDisclosure == null)
-                            NavigationDisclosure = ContentFinder<Texture2D>.Get("UI/Widgets/NextArrow");
-                        GUI.DrawTexture(arrow, NavigationDisclosure);
-                    }
-                    finally
-                    {
-                        GUI.matrix = oldMatrix;
-                    }
-                    if (Widgets.ButtonInvisible(disclosure)) _navigation.Toggle(entry.Category);
-                }
-                Widgets.Label(new Rect(row.x + inset, row.y + 6f, row.width - inset - 6f, row.height - 12f), label);
-                Rect labelHit = entry.HasChildren ? new Rect(row.x + 24f, row.y, row.width - 24f, row.height) : row;
-                if (Widgets.ButtonInvisible(labelHit)) SelectCategory(entry.Category, entry.Child);
-                string tooltip = (entry.Child ?? entry.Category)?.Tooltip;
-                if (!string.IsNullOrEmpty(tooltip)) TooltipHandler.TipRegion(labelHit, tooltip);
-                y += height;
+                EndPixelScroll();
             }
-            Widgets.EndScrollView();
-            Widgets.DrawBoxSolid(new Rect(navigationRect.xMax, rect.y, 1f, rect.height),
+
+            Widgets.DrawBoxSolid(new Rect(navigationRect.xMax, navigationRect.y, 1f, navigationRect.height),
                 new Color(0.7f, 0.7f, 0.7f, 0.18f));
             return new Rect(rect.x + navigationWidth + ToolbarGap, rect.y,
                 rect.width - navigationWidth - ToolbarGap, rect.height);
+        }
+
+        private void DrawNavigationDisclosure(SettingsFilterDefinition category, Rect row)
+        {
+            var disclosure = new Rect(row.x, row.y, 24f, row.height);
+            var arrow = new Rect(disclosure.x + 6f, disclosure.center.y - 6f, 12f, 12f);
+            string id = category?.Id ?? "";
+            Matrix4x4 oldMatrix = GUI.matrix;
+            try
+            {
+                if (_expandedSections.Contains(id)) GUIUtility.RotateAroundPivot(90f, arrow.center);
+                if (NavigationDisclosure == null)
+                    NavigationDisclosure = ContentFinder<Texture2D>.Get("UI/Widgets/NextArrow");
+                GUI.DrawTexture(arrow, NavigationDisclosure);
+            }
+            finally
+            {
+                GUI.matrix = oldMatrix;
+            }
+
+            if (Widgets.ButtonInvisible(disclosure) && !_expandedSections.Remove(id))
+                _expandedSections.Add(id);
         }
 
         private sealed class NavigationRow
@@ -547,6 +519,8 @@ namespace Spine.UI.SettingsFramework
             internal readonly SettingsFilterDefinition Category;
             internal readonly SettingsFilterDefinition Child;
             internal readonly bool HasChildren;
+            internal string Label => Child?.Label ?? Category?.Label;
+            internal float Inset => Child == null ? 24f : 40f;
 
             internal NavigationRow(SettingsFilterDefinition category, SettingsFilterDefinition child, bool hasChildren)
             {
@@ -600,8 +574,7 @@ namespace Spine.UI.SettingsFramework
 
             if (hasFilters)
             {
-                bool treeOwnsSystems = viewMode == SettingsViewMode.Advanced && PrimaryCategories().Count > 0;
-                DrawFilterButton(filterRect, treeOwnsSystems);
+                DrawFilterButton(filterRect);
             }
 
             if (showViewModes)
@@ -620,7 +593,7 @@ namespace Spine.UI.SettingsFramework
                 SettingsPresentationPolicy.ShowViewModes(Filters);
         }
 
-        private void DrawFilterButton(Rect rect, bool treeOwnsSystems)
+        private void DrawFilterButton(Rect rect)
         {
             // The button reflects only its own filter; tree selection never relabels it.
             string label = _toolbarFilter != null ? _toolbarFilter.Label : FilterLabel;
@@ -651,16 +624,16 @@ namespace Spine.UI.SettingsFramework
                 new FloatMenuOption(AllSettingsFilterLabel, ClearToolbarFilter)
             };
 
-            if (HasFilterCategories(treeOwnsSystems))
+            if (HasFilterCategories())
             {
-                AddFilterCategoryOptions(options, treeOwnsSystems);
+                AddFilterCategoryOptions(options);
                 Find.WindowStack.Add(new FloatMenu(options));
                 return;
             }
 
             foreach (var filter in Filters)
             {
-                if (!IsToolbarChoice(filter, treeOwnsSystems))
+                if (!IsToolbarChoice(filter))
                 {
                     continue;
                 }
@@ -672,18 +645,17 @@ namespace Spine.UI.SettingsFramework
             Find.WindowStack.Add(new FloatMenu(options));
         }
 
-        private static bool IsToolbarChoice(SettingsFilterDefinition filter, bool treeOwnsSystems)
+        private static bool IsToolbarChoice(SettingsFilterDefinition filter)
         {
             return filter != null &&
-                !SettingsPrimaryNavigation.IsCategory(filter) &&
-                !(treeOwnsSystems && SettingsNavigationState.IsNavigationChild(filter));
+                !SettingsPrimaryNavigation.IsCategory(filter);
         }
 
-        private bool HasFilterCategories(bool treeOwnsSystems)
+        private bool HasFilterCategories()
         {
             foreach (var filter in Filters)
             {
-                if (IsToolbarChoice(filter, treeOwnsSystems) &&
+                if (IsToolbarChoice(filter) &&
                     (!string.IsNullOrEmpty(filter.Category) || !string.IsNullOrEmpty(filter.CategoryLabel)))
                 {
                     return true;
@@ -693,12 +665,12 @@ namespace Spine.UI.SettingsFramework
             return false;
         }
 
-        private void AddFilterCategoryOptions(List<FloatMenuOption> options, bool treeOwnsSystems)
+        private void AddFilterCategoryOptions(List<FloatMenuOption> options)
         {
             var categories = new List<FilterCategory>();
             foreach (var filter in Filters)
             {
-                if (!IsToolbarChoice(filter, treeOwnsSystems))
+                if (!IsToolbarChoice(filter))
                 {
                     continue;
                 }
@@ -809,135 +781,214 @@ namespace Spine.UI.SettingsFramework
             ref SettingsViewMode viewMode,
             Action onSettingsChanged)
         {
-            _measuredListWidth = Mathf.Max(1f, rect.width - 16f);
+            List<SettingsFilterDefinition> categories = PrimaryCategories();
+            _showNavigation = viewMode == SettingsViewMode.Advanced && categories.Count > 0;
+            _useLightSectionStyle = true;
             bool isSearching = !LegacyBcl.IsNullOrWhiteSpace(_searchQuery);
+            if (categories.Count > 0)
+                _scrollPosition.y = _searchPosition.Update(isSearching, _scrollPosition.y);
             if (!string.IsNullOrEmpty(_pendingFocusSettingId))
-            {
                 RevealDisabledAncestorChain(_pendingFocusSettingId);
-            }
 
             var visibleSettings = BuildVisibleSettings(settingsObject, viewMode, isSearching);
+            SettingsDocument document = null;
+            if (_showNavigation)
+            {
+                document = new SettingsDocument(visibleSettings, categories, Filters,
+                    (setting, filter) => MatchesFilter(setting, settingsObject, filter));
+                if (document.Sections.Count > 0)
+                    rect = DrawPrimaryNavigation(rect, document);
+            }
 
+            bool pixelScroll = document != null;
+            if (pixelScroll) rect = SnapViewport(rect);
+            _measuredListWidth = Mathf.Max(1f, rect.width - (pixelScroll
+                ? SettingsScrollGeometry.Snap(ScrollbarWidth, Prefs.UIScale) : ScrollbarWidth));
             if (visibleSettings.Count == 0)
             {
-                _navigation.ClearScrollSpy();
+                _currentSection = null;
                 DrawEmptyState(rect, settingsObject, ref viewMode);
                 return;
             }
 
-            Rect listRect = PartitionPinnedEntries(
-                rect,
-                visibleSettings,
-                settingsObject,
-                onSettingsChanged);
+            Rect listRect = pixelScroll ? rect : PartitionPinnedEntries(rect, visibleSettings, settingsObject, onSettingsChanged);
+            List<SettingDefinition> rows = document?.Rows ?? _scrollingSettings;
+            var depths = new int[rows.Count];
+            var heights = new float[rows.Count];
+            var sectionColors = new Color?[rows.Count];
+            SettingDefinition activeHeading = null;
+            int headingDepth = 0;
+            int nextSection = 0;
+            for (int i = 0; i < rows.Count; i++)
+            {
+                if (pixelScroll && nextSection < document.Sections.Count && document.Sections[nextSection].Start == i)
+                {
+                    activeHeading = null;
+                    nextSection++;
+                }
+                SettingDefinition row = rows[i];
+                int depth = _hierarchy.GetDepth(row);
+                bool startsSection = StartsSectionPanel(row);
+                depths[i] = !startsSection && activeHeading != null ? Mathf.Max(depth, headingDepth + 1) : depth;
+                heights[i] = MeasureRowHeight(row, settingsObject, pixelScroll ? depths[i] : depth);
+                sectionColors[i] = activeHeading?.HeaderColor;
+                if (startsSection)
+                {
+                    activeHeading = row;
+                    headingDepth = depth;
+                }
+            }
+
+            SettingsScrollGeometry geometry = pixelScroll ? new SettingsScrollGeometry(heights, Prefs.UIScale) : null;
+            float clearFilterRowHeight = _toolbarFilter != null ? RowHeight + 8f : 0f;
+            float rowsHeight = geometry?.Height ?? heights.Sum();
+            float viewHeight = rowsHeight + clearFilterRowHeight;
+            if (pixelScroll)
+            {
+                // Give the final section enough space to reach the top like every earlier section.
+                float lastAnchor = geometry.Edges[document.Sections[document.Sections.Count - 1].Start];
+                viewHeight = Mathf.Max(SettingsScrollGeometry.Ceiling(viewHeight, Prefs.UIScale), lastAnchor + listRect.height);
+                if (_sectionJumpPending)
+                {
+                    int anchor = document.Anchor(_jumpCategory, _jumpChild);
+                    if (anchor >= 0) _scrollPosition.y = geometry.Edges[anchor];
+                    _sectionJumpPending = false;
+                }
+            }
 
             if (!string.IsNullOrEmpty(_pendingFocusSettingId))
             {
-                CenterOnSettingId(_pendingFocusSettingId, _scrollingSettings, settingsObject, listRect.height);
-                FocusSetting(_pendingFocusSettingId);
+                int focus = rows.FindIndex(row => string.Equals(row.Id, _pendingFocusSettingId, StringComparison.OrdinalIgnoreCase));
+                if (focus >= 0)
+                {
+                    float top = pixelScroll ? geometry.Edges[focus] : heights.Take(focus).Sum();
+                    float height = pixelScroll ? geometry.RowHeight(focus) : heights[focus];
+                    _scrollPosition.y = ContextualPresentationMath.CenteredScroll(top, listRect.height, height, viewHeight);
+                    FocusSetting(_pendingFocusSettingId);
+                }
                 _pendingFocusSettingId = null;
             }
 
-            float clearFilterRowHeight = _toolbarFilter != null ? RowHeight + 8f : 0f;
-            float viewHeight = MeasureTotalHeight(_scrollingSettings, settingsObject) + clearFilterRowHeight;
-            Rect viewRect = new Rect(0f, 0f, listRect.width - 16f, viewHeight);
-
-            Widgets.BeginScrollView(listRect, ref _scrollPosition, viewRect);
-
-            float panelY = 0f;
-            for (int index = 0; !_useLightSectionStyle && index < _scrollingSettings.Count; index++)
+            Rect viewRect = new Rect(0f, 0f, _measuredListWidth, viewHeight);
+            bool pointerInList = Mouse.IsOver(listRect);
+            if (pixelScroll)
             {
-                SettingDefinition candidate = _scrollingSettings[index];
-                if (StartsSectionPanel(candidate))
+                BeginPixelScroll(listRect, ref _scrollPosition, viewHeight);
+                SettingsDocument.Section section = document.SectionAt(geometry.IndexAt(_scrollPosition.y));
+                if (!ReferenceEquals(section.Category, _currentSection?.Category) ||
+                    !ReferenceEquals(section.Child, _currentSection?.Child) || _currentSection == null)
                 {
-                    float panelEndY = panelY + MeasureRowHeight(candidate, settingsObject);
-                    for (int childIndex = index + 1; childIndex < _scrollingSettings.Count; childIndex++)
+                    _expandedSections.Add(section.Category?.Id ?? "");
+                    _revealCurrentSection = true;
+                }
+                _currentSection = section;
+            }
+            else
+            {
+                _currentSection = null;
+                Widgets.BeginScrollView(listRect, ref _scrollPosition, viewRect);
+            }
+
+            try
+            {
+                float panelY = 0f;
+                for (int index = 0; !_useLightSectionStyle && index < rows.Count; index++)
+                {
+                    SettingDefinition candidate = rows[index];
+                    if (StartsSectionPanel(candidate))
                     {
-                        SettingDefinition child = _scrollingSettings[childIndex];
-                        if (!_hierarchy.GetAncestors(child).Any(ancestor => ancestor.Id == candidate.Id))
+                        float panelEndY = panelY + heights[index];
+                        for (int childIndex = index + 1; childIndex < rows.Count; childIndex++)
                         {
-                            break;
+                            SettingDefinition child = rows[childIndex];
+                            if (!_hierarchy.GetAncestors(child).Any(ancestor => ancestor.Id == candidate.Id))
+                                break;
+                            panelEndY += heights[childIndex];
                         }
 
-                        panelEndY += MeasureRowHeight(child, settingsObject);
+                        float panelInset = _hierarchy.GetDepth(candidate) * IndentPerLevel;
+                        SettingWidgets.DrawSectionPanel(
+                            new Rect(panelInset, panelY + 2f, Mathf.Max(0f, viewRect.width - panelInset),
+                                Mathf.Max(0f, panelEndY - panelY - 4f)), RowHeight - 4f, candidate.HeaderColor);
                     }
-
-                    float panelInset = _hierarchy.GetDepth(candidate) * IndentPerLevel;
-                    SettingWidgets.DrawSectionPanel(
-                        new Rect(
-                            panelInset,
-                            panelY + 2f,
-                            Mathf.Max(0f, viewRect.width - panelInset),
-                            Mathf.Max(0f, panelEndY - panelY - 4f)),
-                        RowHeight - 4f,
-                        candidate.HeaderColor);
+                    panelY += heights[index];
                 }
 
-                panelY += MeasureRowHeight(candidate, settingsObject);
-            }
+                float curY = 0f;
+                for (int i = 0; i < rows.Count; i++)
+                {
+                    SettingDefinition def = rows[i];
+                    bool disabledByAncestor = _hierarchy.IsDisabledByAncestor(def, settingsObject);
+                    SettingSuppression suppression = def.GetActiveSuppression(settingsObject);
+                    SettingSuppression inheritedSuppression = suppression ?? GetActiveAncestorSuppression(def, settingsObject);
+                    bool disabled = (disabledByAncestor || inheritedSuppression != null) && !IsFocusedForcedVisibleSetting(def);
 
-            float curY = 0f;
-            SettingDefinition topVisibleSetting = null;
-            SettingDefinition activeSection = null;
-            int activeSectionDepth = 0;
-            foreach (var def in _scrollingSettings)
+                    float top = pixelScroll ? geometry.Edges[i] : curY;
+                    float height = pixelScroll ? geometry.RowHeight(i) : heights[i];
+                    Rect rowRect = new Rect(0f, top, viewRect.width, height);
+                    Event evt = Event.current;
+                    if (pointerInList && evt != null && evt.type == EventType.MouseDown && evt.button == 0 && rowRect.Contains(evt.mousePosition))
+                        OnSettingInteracted?.Invoke(def, settingsObject);
+
+                    if (isSearching && pointerInList)
+                        TryHandleSearchResultDoubleClick(rowRect, def, settingsObject, viewMode, rect.height);
+
+                    DrawFocusedSettingHighlight(rowRect, def, depths[i]);
+                    DrawSettingRow(rowRect, def, settingsObject, disabled, suppression, depths[i], sectionColors[i], onSettingsChanged);
+                    curY += height;
+                }
+
+                if (_toolbarFilter != null)
+                    DrawClearFilterRow(new Rect(0f, rowsHeight + 4f, viewRect.width, RowHeight));
+            }
+            finally
             {
-                int depth = _hierarchy.GetDepth(def);
-                bool startsSectionPanel = StartsSectionPanel(def);
-                bool belongsToActiveSection = !startsSectionPanel && activeSection != null;
-                int visualDepth = belongsToActiveSection
-                    ? Mathf.Max(depth, activeSectionDepth + 1)
-                    : depth;
-                bool disabledByAncestor = _hierarchy.IsDisabledByAncestor(def, settingsObject);
-                SettingSuppression suppression = def.GetActiveSuppression(settingsObject);
-                SettingSuppression inheritedSuppression = suppression ??
-                    GetActiveAncestorSuppression(def, settingsObject);
-                bool allowFocusedDisabledInteraction =
-                    (disabledByAncestor || inheritedSuppression != null) &&
-                    IsFocusedForcedVisibleSetting(def);
-
-                float rowHeight = MeasureRowHeight(def, settingsObject);
-                if (SettingsPrimaryNavigation.CrossesViewportTop(curY, rowHeight, _scrollPosition.y))
-                    topVisibleSetting = def;
-                Rect rowRect = new Rect(0f, curY, viewRect.width, rowHeight);
-                Event evt = Event.current;
-                if (evt != null && evt.type == EventType.MouseDown && evt.button == 0 && rowRect.Contains(evt.mousePosition))
-                {
-                    OnSettingInteracted?.Invoke(def, settingsObject);
-                }
-                if (isSearching)
-                {
-                    TryHandleSearchResultDoubleClick(rowRect, def, settingsObject, viewMode, rect.height);
-                }
-
-                DrawFocusedSettingHighlight(rowRect, def, visualDepth);
-                DrawSettingRow(
-                    rowRect,
-                    def,
-                    settingsObject,
-                    (disabledByAncestor || inheritedSuppression != null) &&
-                        !allowFocusedDisabledInteraction,
-                    suppression,
-                    visualDepth,
-                    activeSection?.HeaderColor,
-                    onSettingsChanged);
-                if (startsSectionPanel)
-                {
-                    activeSection = def;
-                    activeSectionDepth = depth;
-                }
-
-                curY += rowHeight;
+                if (pixelScroll) EndPixelScroll();
+                else Widgets.EndScrollView();
             }
+        }
 
-            if (_toolbarFilter != null)
+        private static Rect SnapViewport(Rect rect)
+        {
+            float scale = Prefs.UIScale;
+            Vector2 screenOrigin = GUIUtility.GUIToScreenPoint(Vector2.zero) / scale;
+            return Rect.MinMaxRect(
+                SettingsScrollGeometry.Snap(screenOrigin.x + rect.xMin, scale) - screenOrigin.x,
+                SettingsScrollGeometry.Snap(screenOrigin.y + rect.yMin, scale) - screenOrigin.y,
+                SettingsScrollGeometry.Snap(screenOrigin.x + rect.xMax, scale) - screenOrigin.x,
+                SettingsScrollGeometry.Snap(screenOrigin.y + rect.yMax, scale) - screenOrigin.y);
+        }
+
+        private static void BeginPixelScroll(Rect viewport, ref Vector2 position, float contentHeight)
+        {
+            float scale = Prefs.UIScale;
+            float width = SettingsScrollGeometry.Snap(ScrollbarWidth, scale);
+            Event evt = Event.current;
+            if (contentHeight > viewport.height && evt != null &&
+                evt.type == EventType.ScrollWheel && viewport.Contains(evt.mousePosition))
             {
-                DrawClearFilterRow(new Rect(0f, curY + 4f, viewRect.width, RowHeight));
+                position.y = SettingsScrollGeometry.Wheel(position.y, evt.delta.y, scale);
+                evt.Use();
             }
 
-            Widgets.EndScrollView();
-            _navigation.ObserveScroll(topVisibleSetting ?? _scrollingSettings.LastOrDefault(),
-                _hierarchy, Filters, settingsObject, isSearching);
+            position.y = SettingsScrollGeometry.Clamp(position.y, contentHeight, viewport.height, scale);
+            if (contentHeight > viewport.height)
+            {
+                var bar = new Rect(viewport.xMax - width, viewport.y, width, viewport.height);
+                float next = GUI.VerticalScrollbar(bar, position.y, viewport.height, 0f, contentHeight);
+                position.y = SettingsScrollGeometry.Clamp(next, contentHeight, viewport.height, scale);
+            }
+
+            // Keep the stationary viewport clip and the translated content origin on the pixel grid.
+            viewport.width -= width;
+            GUI.BeginGroup(viewport);
+            GUI.BeginGroup(new Rect(0f, -position.y, viewport.width, contentHeight));
+        }
+
+        private static void EndPixelScroll()
+        {
+            GUI.EndGroup();
+            GUI.EndGroup();
         }
 
         private static bool StartsSectionPanel(SettingDefinition definition)
@@ -1756,9 +1807,9 @@ namespace Spine.UI.SettingsFramework
             return rowX + gutter + Mathf.Max(0f, rowWidth - gutter) * ControlColumnFraction;
         }
 
-        private float MeasureRowHeight(SettingDefinition def, object settingsObject)
+        private float MeasureRowHeight(SettingDefinition def, object settingsObject, int? visualDepth = null)
         {
-            int depth = _hierarchy.GetDepth(def);
+            int depth = visualDepth ?? _hierarchy.GetDepth(def);
             float labelWidth;
             if (_useLightSectionStyle)
             {
@@ -2005,51 +2056,29 @@ namespace Spine.UI.SettingsFramework
             SettingsViewMode viewMode,
             bool useSearch)
         {
-            return BuildVisibleSettings(settingsObject, viewMode, useSearch, _toolbarFilter,
-                useSearch && _showNavigation ? null : _navigation.Filter, false);
+            return BuildVisibleSettings(settingsObject, viewMode, useSearch, _toolbarFilter);
         }
 
         private List<SettingDefinition> BuildVisibleSettings(
             object settingsObject,
             SettingsViewMode viewMode,
             bool useSearch,
-            SettingsFilterDefinition toolbarFilter,
-            SettingsFilterDefinition navigationChild,
-            bool ignoreFilter)
+            SettingsFilterDefinition toolbarFilter)
         {
             IEnumerable<SettingDefinition> source = useSearch
-                ? _hierarchy.Search(_searchQuery, SettingsViewMode.All, settingsObject, GetLabel, GetTooltip)
+                ? _hierarchy.Search(_searchQuery, viewMode, settingsObject, GetLabel, GetTooltip)
                 : _hierarchy.GetFlattenedForView(viewMode, settingsObject);
 
             var visibleSettings = new List<SettingDefinition>();
-            SettingsFilterDefinition categoryConstraint = _navigation.CategoryConstraint(Filters, navigationChild);
             foreach (var setting in source)
             {
-                if (settingsObject != null && setting.VisibleWhen != null && !setting.VisibleWhen(settingsObject))
-                {
+                if (!MatchesFilter(setting, settingsObject, toolbarFilter))
                     continue;
-                }
 
-                if (!ignoreFilter &&
-                    (!MatchesFilter(setting, settingsObject, toolbarFilter) ||
-                     !MatchesFilter(setting, settingsObject, navigationChild)))
-                {
-                    continue;
-                }
-
-                if (!useSearch && !ignoreFilter &&
-                    !SettingsNavigationState.MatchesParentScope(categoryConstraint, Filters,
-                        filter => MatchesFilter(setting, settingsObject, filter)))
-                {
-                    continue;
-                }
-
-                if (!useSearch && _activeCategory == null &&
+                if (!useSearch && !_showNavigation &&
                     _hierarchy.IsDisabledByAncestor(setting, settingsObject) &&
                     !IsForcedVisibleThroughDisabledAncestor(setting))
-                {
                     continue;
-                }
 
                 visibleSettings.Add(setting);
             }
@@ -2111,7 +2140,7 @@ namespace Spine.UI.SettingsFramework
         private EmptyStateAction GetEmptyStateAction(object settingsObject, SettingsViewMode viewMode)
         {
             bool isSearching = !LegacyBcl.IsNullOrWhiteSpace(_searchQuery);
-            bool hasFilter = _toolbarFilter != null || _navigation.Filter != null;
+            bool hasFilter = _toolbarFilter != null;
             if (!isSearching)
             {
                 if (hasFilter)
@@ -2136,9 +2165,7 @@ namespace Spine.UI.SettingsFramework
                     settingsObject,
                     viewMode,
                     useSearch: true,
-                    toolbarFilter: null,
-                    navigationChild: null,
-                    ignoreFilter: true);
+                    toolbarFilter: null);
                 if (unfilteredMatches.Count > 0)
                 {
                     return new EmptyStateAction("Remove filter for more settings", ClearActiveFilter);
@@ -2151,9 +2178,7 @@ namespace Spine.UI.SettingsFramework
                     settingsObject,
                     SettingsViewMode.Advanced,
                     useSearch: true,
-                    toolbarFilter: _toolbarFilter,
-                    navigationChild: _navigation.Filter,
-                    ignoreFilter: false);
+                    toolbarFilter: _toolbarFilter);
                 if (advancedMatches.Count > 0)
                 {
                     return EmptyStateAction.SwitchView(
@@ -2167,9 +2192,7 @@ namespace Spine.UI.SettingsFramework
                         settingsObject,
                         SettingsViewMode.Advanced,
                         useSearch: true,
-                        toolbarFilter: null,
-                        navigationChild: null,
-                        ignoreFilter: true);
+                        toolbarFilter: null);
                     if (advancedUnfilteredMatches.Count > 0)
                     {
                         return new EmptyStateAction("Remove filter for more settings", ClearActiveFilter);
@@ -2189,7 +2212,7 @@ namespace Spine.UI.SettingsFramework
 
             foreach (var filter in Filters)
             {
-                if (filter == null || IsActiveFilter(filter))
+                if (!IsToolbarChoice(filter) || IsActiveFilter(filter))
                 {
                     continue;
                 }
@@ -2202,20 +2225,16 @@ namespace Spine.UI.SettingsFramework
 
             foreach (var filter in Filters)
             {
-                if (filter == null || IsActiveFilter(filter))
+                if (!IsToolbarChoice(filter) || IsActiveFilter(filter))
                 {
                     continue;
                 }
 
-                // A tree-owned candidate replaces the tree child; any other replaces the toolbar filter.
-                bool treeCandidate = _showNavigation && SettingsNavigationState.IsNavigationChild(filter);
                 var matches = BuildVisibleSettings(
                     settingsObject,
                     viewMode,
                     useSearch: true,
-                    toolbarFilter: treeCandidate ? _toolbarFilter : filter,
-                    navigationChild: treeCandidate ? filter : _navigation.Filter,
-                    ignoreFilter: false);
+                    toolbarFilter: filter);
                 if (matches.Count > 0)
                 {
                     return filter;
@@ -2320,69 +2339,28 @@ namespace Spine.UI.SettingsFramework
 
         private void ApplyFilter(SettingsFilterDefinition filter)
         {
-            if (SettingsPrimaryNavigation.IsCategory(filter))
-            {
-                SelectCategory(filter);
-                return;
-            }
-
-            if (_showNavigation && SettingsNavigationState.IsNavigationChild(filter))
-            {
-                SelectCategory(NavigationOwner(filter), filter);
-                return;
-            }
-
             _toolbarFilter = filter;
-            SyncActiveFilter();
+            _activeFilter = filter;
             _scrollPosition = Vector2.zero;
-        }
-
-        private SettingsFilterDefinition NavigationOwner(SettingsFilterDefinition child)
-        {
-            foreach (SettingsFilterDefinition category in PrimaryCategories())
-            {
-                if (SettingsNavigationState.Children(Filters, category).Contains(child))
-                {
-                    return category;
-                }
-            }
-
-            return null;
-        }
-
-        private void SyncActiveFilter()
-        {
-            _activeFilter = _navigation.Filter ?? _toolbarFilter;
         }
 
         private void ClearToolbarFilter()
         {
-            if (_toolbarFilter == null)
-            {
-                return;
-            }
-
-            _toolbarFilter = null;
-            SyncActiveFilter();
-            _scrollPosition = Vector2.zero;
+            ClearActiveFilter();
         }
 
         private bool IsActiveFilter(SettingsFilterDefinition filter)
         {
-            return ReferenceEquals(filter, _toolbarFilter) || ReferenceEquals(filter, _navigation.Filter);
+            return ReferenceEquals(filter, _activeFilter);
         }
 
-        // Clears both the toolbar filter and any tree child; the selected tree parent remains.
         private void ClearActiveFilter()
         {
-            if (_toolbarFilter == null && _navigation.Filter == null && _activeFilter == null)
-            {
+            if (_activeFilter == null)
                 return;
-            }
 
             _toolbarFilter = null;
-            _navigation.Filter = null;
-            SyncActiveFilter();
+            _activeFilter = null;
             _scrollPosition = Vector2.zero;
         }
 
@@ -2664,79 +2642,6 @@ namespace Spine.UI.SettingsFramework
                 rowRect.y,
                 Mathf.Max(0f, rowRect.width - inset - 2f),
                 rowRect.height);
-        }
-
-        private void CenterOnSetting(
-            SettingDefinition target,
-            object settingsObject,
-            SettingsViewMode viewMode,
-            float listHeight)
-        {
-            if (target == null)
-            {
-                return;
-            }
-
-            var fullList = BuildVisibleSettings(settingsObject, viewMode, useSearch: false);
-            int index = fullList.FindIndex(def => ReferenceEquals(def, target) || def.Id == target.Id);
-            ScrollToIndex(fullList, settingsObject, index, listHeight);
-        }
-
-        private void CenterOnSettingId(
-            string settingId,
-            List<SettingDefinition> visibleSettings,
-            object settingsObject,
-            float listHeight)
-        {
-            if (string.IsNullOrEmpty(settingId) || visibleSettings == null)
-            {
-                return;
-            }
-
-            int index = visibleSettings.FindIndex(def =>
-                string.Equals(def.Id, settingId, StringComparison.OrdinalIgnoreCase));
-            ScrollToIndex(visibleSettings, settingsObject, index, listHeight);
-        }
-
-        /// <summary>
-        /// Scrolls so the row at <paramref name="index"/> sits in the middle of the viewport.
-        /// Rows are not uniform height, so offsets are accumulated rather than multiplied.
-        /// </summary>
-        private void ScrollToIndex(
-            List<SettingDefinition> settings,
-            object settingsObject,
-            int index,
-            float listHeight)
-        {
-            if (settings == null || index < 0 || index >= settings.Count)
-            {
-                return;
-            }
-
-            float targetY = 0f;
-            float viewHeight = 0f;
-            float focusedRowHeight = RowHeight;
-            for (int i = 0; i < settings.Count; i++)
-            {
-                float rowHeight = MeasureRowHeight(settings[i], settingsObject);
-                if (i == index && _useLightSectionStyle)
-                {
-                    focusedRowHeight = rowHeight;
-                }
-                if (i < index)
-                {
-                    targetY += rowHeight;
-                }
-
-                viewHeight += rowHeight;
-            }
-
-            _scrollPosition.y = ContextualPresentationMath.CenteredScroll(
-                targetY,
-                listHeight,
-                focusedRowHeight,
-                viewHeight);
-            _scrollPosition.x = 0f;
         }
 
         private bool IsResettable(SettingDefinition def, FieldInfo field)

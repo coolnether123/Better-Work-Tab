@@ -19,7 +19,7 @@ namespace Spine.UI.SettingsFramework
         public bool IncludeChildrenOfMatches = true;
 
         /// <summary>
-        /// Optional primary-navigation parent filter IDs, in addition to the toolbar filter.
+        /// Optional parent IDs for this section's position in primary navigation.
         /// An empty string identifies All settings. Null leaves the filter toolbar-only.
         /// </summary>
         public string[] NavigationParentIds;
@@ -30,136 +30,131 @@ namespace Spine.UI.SettingsFramework
         }
     }
 
-    // Per-drawer UI state. Settings persistence never owns navigation expansion.
-    internal sealed class SettingsNavigationState
+    internal sealed class SettingsDocument
     {
-        private readonly HashSet<string> _expanded = new HashSet<string>(StringComparer.Ordinal);
-        private bool _navigationVisible;
-        private bool _selectionFromNavigation;
-        private bool _passiveRevealPending;
-        internal SettingsFilterDefinition PassiveFilter { get; private set; }
-        // The tree parent that lists PassiveFilter; null is All settings.
-        internal SettingsFilterDefinition PassiveCategory { get; private set; }
-        internal SettingsFilterDefinition Category;
-        internal SettingsFilterDefinition Filter;
-
-        internal bool IsExpanded(SettingsFilterDefinition category) => _expanded.Contains(category?.Id ?? "");
-
-        internal bool IsSelected(SettingsFilterDefinition category, SettingsFilterDefinition child) =>
-            ReferenceEquals(category, Category) && (child == null || ReferenceEquals(child, Filter)) ||
-            Category == null && Filter == null && child != null &&
-                ReferenceEquals(child, PassiveFilter) && ReferenceEquals(category, PassiveCategory);
-
-        internal void Expand(SettingsFilterDefinition category) => _expanded.Add(category?.Id ?? "");
-
-        internal void Toggle(SettingsFilterDefinition category)
+        internal sealed class Section
         {
-            string id = category?.Id ?? "";
-            if (!_expanded.Remove(id)) _expanded.Add(id);
-        }
+            internal readonly SettingsFilterDefinition Category;
+            internal readonly SettingsFilterDefinition Child;
+            internal readonly List<SettingDefinition> Rows = new List<SettingDefinition>();
+            internal int Start;
 
-        internal void Select(SettingsFilterDefinition category, SettingsFilterDefinition child = null)
-        {
-            ClearScrollSpy();
-            _selectionFromNavigation = true;
-            Category = category;
-            Filter = child;
-            Expand(category);
-        }
-
-        internal bool ApplyPresentation(SettingsViewMode viewMode, bool hasCategories,
-            IEnumerable<SettingsFilterDefinition> filters)
-        {
-            bool showNavigation = viewMode == SettingsViewMode.Advanced && hasCategories;
-            if (!showNavigation && (_navigationVisible || _selectionFromNavigation))
+            internal Section(SettingsFilterDefinition category, SettingsFilterDefinition child)
             {
-                if (Children(filters, Category).Contains(Filter)) Filter = null;
-                Category = null;
-                _selectionFromNavigation = false;
+                Category = category;
+                Child = child;
             }
-            _navigationVisible = showNavigation;
-            if (!showNavigation || Category != null || Filter != null) ClearScrollSpy();
-            return showNavigation;
         }
 
-        internal void ClearScrollSpy()
-        {
-            PassiveFilter = null;
-            PassiveCategory = null;
-            _passiveRevealPending = false;
-        }
+        internal readonly List<SettingDefinition> Rows = new List<SettingDefinition>();
+        internal readonly List<Section> Sections = new List<Section>();
 
-        internal void ObserveScroll(SettingDefinition topSetting, SettingsHierarchy hierarchy,
-            IEnumerable<SettingsFilterDefinition> filters, object settingsObject, bool isSearching)
+        internal SettingsDocument(IEnumerable<SettingDefinition> rows,
+            IEnumerable<SettingsFilterDefinition> categories, IEnumerable<SettingsFilterDefinition> filters,
+            Func<SettingDefinition, SettingsFilterDefinition, bool> matches)
         {
-            if (!_navigationVisible || Category != null || Filter != null || isSearching)
+            var parents = categories.ToList();
+            var sections = new List<Section> { new Section(null, null) };
+            var owners = new HashSet<SettingsFilterDefinition>();
+            foreach (var category in new SettingsFilterDefinition[] { null }.Concat(parents))
             {
-                ClearScrollSpy();
-                return;
+                if (category != null) sections.Add(new Section(category, null));
+                foreach (var child in SettingsPrimaryNavigation.Children(filters, category))
+                {
+                    // When listed twice, give a section to its named parent.
+                    if (category == null && parents.Any(parent => child.NavigationParentIds.Contains(parent.Id)))
+                        continue;
+                    if (owners.Add(child)) sections.Add(new Section(category, child));
+                }
             }
-            SettingsFilterDefinition next = SettingsPrimaryNavigation.FilterAtTop(
-                topSetting, hierarchy, filters, settingsObject, out SettingsFilterDefinition owner);
-            if (ReferenceEquals(next, PassiveFilter)) return;
-            PassiveFilter = next;
-            PassiveCategory = owner;
-            _passiveRevealPending = next != null;
-            if (next != null) Expand(owner);
-        }
 
-        internal SettingsFilterDefinition TakePassiveReveal()
-        {
-            if (!_passiveRevealPending) return null;
-            _passiveRevealPending = false;
-            return PassiveFilter;
-        }
-
-        internal SettingsFilterDefinition CategoryConstraint(IEnumerable<SettingsFilterDefinition> filters,
-            SettingsFilterDefinition filter)
-        {
-            return Children(filters, Category).Contains(filter) ? null : Category;
-        }
-
-        internal void Reveal(IList<SettingsFilterDefinition> categories,
-            IEnumerable<SettingsFilterDefinition> filters, Func<SettingsFilterDefinition, bool> matches)
-        {
-            SettingsFilterDefinition direct = categories.FirstOrDefault(category =>
-                SettingsPrimaryNavigation.IsCategory(category) && matches(category));
-            if (direct != null)
+            var childSections = sections.Where(section => section.Child != null).ToList();
+            var parentSections = sections.Where(section => section.Category != null && section.Child == null).ToList();
+            foreach (var row in rows)
             {
-                Select(direct);
-                return;
+                var section = childSections.Find(child => matches(row, child.Child)) ??
+                    parentSections.Find(parent => matches(row, parent.Category)) ?? sections[0];
+                section.Rows.Add(row);
             }
-            foreach (SettingsFilterDefinition category in categories)
+
+            foreach (var section in sections)
             {
-                SettingsFilterDefinition child = Children(filters, category).FirstOrDefault(matches);
-                if (child == null) continue;
-                Select(category, child);
-                return;
+                if (section.Rows.Count == 0) continue;
+                section.Start = Rows.Count;
+                Rows.AddRange(section.Rows);
+                Sections.Add(section);
             }
-            // All settings owns marked systems with no named primary category.
-            SettingsFilterDefinition allChild = categories.Count > 0 ? Children(filters, null).FirstOrDefault(matches) : null;
-            if (allChild != null) Select(null, allChild);
-            else Select(categories.FirstOrDefault(category => !SettingsPrimaryNavigation.IsCategory(category) && matches(category)));
         }
 
-        internal static IEnumerable<SettingsFilterDefinition> Children(
-            IEnumerable<SettingsFilterDefinition> filters, SettingsFilterDefinition category)
+        internal int Anchor(SettingsFilterDefinition category, SettingsFilterDefinition child)
         {
-            string id = category?.Id ?? "";
-            return (filters ?? Enumerable.Empty<SettingsFilterDefinition>()).Where(filter => filter != null && !SettingsPrimaryNavigation.IsCategory(filter) &&
-                filter.NavigationParentIds != null && filter.NavigationParentIds.Contains(id, StringComparer.Ordinal));
+            if (category == null && child == null)
+                return Rows.Count == 0 ? -1 : 0;
+
+            Section section = child == null
+                ? Sections.Find(entry => ReferenceEquals(entry.Category, category) && entry.Child != null) ??
+                    Sections.Find(entry => ReferenceEquals(entry.Category, category))
+                : Sections.Find(entry => ReferenceEquals(entry.Category, category) && ReferenceEquals(entry.Child, child));
+            return section?.Start ?? -1;
         }
 
-        // A selected tree parent shows its own settings plus everything its listed children show.
-        internal static bool MatchesParentScope(SettingsFilterDefinition category,
-            IEnumerable<SettingsFilterDefinition> filters, Func<SettingsFilterDefinition, bool> matches)
+        internal Section SectionAt(int rowIndex) => Sections.FindLast(section => section.Start <= rowIndex);
+    }
+
+    internal struct SettingsSearchPosition
+    {
+        private bool _searching;
+        private float _documentOffset;
+
+        internal float Update(bool searching, float scroll)
         {
-            return category == null || matches(category) || Children(filters, category).Any(matches);
+            if (searching == _searching) return scroll;
+            _searching = searching;
+            if (!searching) return _documentOffset;
+            _documentOffset = scroll;
+            return 0f;
+        }
+    }
+
+    internal sealed class SettingsScrollGeometry
+    {
+        private const float WheelPixels = 36f;
+        internal readonly float[] Edges;
+
+        internal SettingsScrollGeometry(IEnumerable<float> heights, float scale)
+        {
+            var edges = new List<float> { 0f };
+            float topPixels = 0f;
+            foreach (float height in heights)
+            {
+                // Round upwards so a wrapped label always has room for its last line.
+                topPixels += (float)Math.Ceiling(height * scale);
+                edges.Add(topPixels / scale);
+            }
+            Edges = edges.ToArray();
         }
 
-        // Tree-owned systems belong to the tree while it is visible; the toolbar keeps the rest.
-        internal static bool IsNavigationChild(SettingsFilterDefinition filter) =>
-            filter != null && !SettingsPrimaryNavigation.IsCategory(filter) && filter.NavigationParentIds != null;
+        internal float Height => Edges[Edges.Length - 1];
+        internal float RowHeight(int index) => Edges[index + 1] - Edges[index];
+
+        internal int IndexAt(float offset)
+        {
+            if (Edges.Length == 1) return -1;
+            int index = Array.BinarySearch(Edges, offset);
+            return Math.Max(0, Math.Min(index >= 0 ? index : ~index - 1, Edges.Length - 2));
+        }
+
+        internal static float Snap(float value, float scale) =>
+            (float)Math.Round(value * scale, MidpointRounding.AwayFromZero) / scale;
+
+        internal static float Ceiling(float value, float scale) =>
+            (float)Math.Ceiling(value * scale) / scale;
+
+        internal static float Wheel(float offset, float delta, float scale) =>
+            (float)Math.Round(offset * scale + delta * WheelPixels, MidpointRounding.AwayFromZero) / scale;
+
+        internal static float Clamp(float offset, float contentHeight, float viewportHeight, float scale) =>
+            Math.Max(0f, Math.Min(Snap(offset, scale), Snap(contentHeight - viewportHeight, scale)));
     }
 
     // An existing filter category opts a consumer into primary navigation.
@@ -168,38 +163,16 @@ namespace Spine.UI.SettingsFramework
     {
         internal const string Marker = "Spine.Settings.PrimaryNavigation";
 
-        internal static SettingsFilterDefinition FilterAtTop(SettingDefinition topSetting, SettingsHierarchy hierarchy,
-            IEnumerable<SettingsFilterDefinition> filters, object settingsObject)
+        internal static IEnumerable<SettingsFilterDefinition> Children(
+            IEnumerable<SettingsFilterDefinition> filters, SettingsFilterDefinition category)
         {
-            return FilterAtTop(topSetting, hierarchy, filters, settingsObject, out _);
+            string id = category?.Id ?? "";
+            return (filters ?? Enumerable.Empty<SettingsFilterDefinition>()).Where(filter =>
+                IsNavigationChild(filter) && filter.NavigationParentIds.Contains(id, StringComparer.Ordinal));
         }
 
-        // Every tree child can own the top section, whichever parent lists it.
-        // An owner listed under several parents prefers a named parent over All settings.
-        internal static SettingsFilterDefinition FilterAtTop(SettingDefinition topSetting, SettingsHierarchy hierarchy,
-            IEnumerable<SettingsFilterDefinition> filters, object settingsObject, out SettingsFilterDefinition owner)
-        {
-            owner = null;
-            var catalog = (filters ?? Enumerable.Empty<SettingsFilterDefinition>()).Where(filter => filter != null).ToList();
-            var children = catalog.Where(SettingsNavigationState.IsNavigationChild).ToList();
-            for (SettingDefinition section = topSetting; section != null; section = hierarchy.GetParent(section))
-            {
-                SettingsFilterDefinition match = children.FirstOrDefault(filter =>
-                    (ReferenceEquals(section, topSetting) || filter.IncludeChildrenOfMatches) && filter.Matches(section, settingsObject));
-                if (match == null) continue;
-                owner = match.NavigationParentIds
-                    .Where(id => !string.IsNullOrEmpty(id))
-                    .Select(id => catalog.FirstOrDefault(filter => IsCategory(filter) && string.Equals(filter.Id, id, StringComparison.Ordinal)))
-                    .FirstOrDefault(category => category != null);
-                if (owner == null && !match.NavigationParentIds.Contains("", StringComparer.Ordinal)) continue;
-                return match;
-            }
-            owner = null;
-            return null;
-        }
-
-        internal static bool CrossesViewportTop(float rowTop, float rowHeight, float scrollTop) =>
-            rowTop <= Math.Max(0f, scrollTop) && rowTop + rowHeight > Math.Max(0f, scrollTop);
+        internal static bool IsNavigationChild(SettingsFilterDefinition filter) =>
+            filter != null && !IsCategory(filter) && filter.NavigationParentIds != null;
 
         internal static float RevealScroll(float scrollTop, float rowTop, float rowHeight, float viewportHeight, float contentHeight)
         {
