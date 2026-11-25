@@ -227,13 +227,8 @@ namespace Better_Work_Tab.ModSupport.Mods.FluffyWorkTab
 
             try
             {
-                var document = new XmlDocument();
-                document.Load(path);
-                FluffyWorkTabSaveEvidence evidence = FluffyWorkTabSaveDetector.Detect(document);
-                XmlNode managerNode = document.SelectSingleNode(
-                    "//components/li[@Class='" +
-                    FluffyWorkTabSaveDetector.PriorityManagerClass +
-                    "']");
+                FluffyWorkTabSaveEvidence evidence = FluffyWorkTabSaveDetector.Detect(
+                    path, WorkTabWorldSaveIdentity.ComponentClassName, out XmlNode managerNode, out bool hasBwtState);
                 if (managerNode == null)
                 {
                     return new SavedFluffyState(evidence, records);
@@ -292,10 +287,6 @@ namespace Better_Work_Tab.ModSupport.Mods.FluffyWorkTab
                     }
                 }
 
-                bool hasBwtState = document.SelectSingleNode(
-                        "//components/li[@Class='" + WorkTabWorldSaveIdentity.ComponentClassName + "']") != null ||
-                    document.SelectNodes("//meta/modIds/li").Cast<XmlNode>().Any(node =>
-                        string.Equals(node.InnerText.Trim(), "coolnether123.betterworktab", StringComparison.OrdinalIgnoreCase));
                 return new SavedFluffyState(evidence, records,
                     canMigrateWithoutSourceChoice: records.Count > 0 && !hasBwtState);
             }

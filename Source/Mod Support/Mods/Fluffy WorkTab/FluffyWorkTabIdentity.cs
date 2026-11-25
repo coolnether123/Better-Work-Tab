@@ -16,9 +16,16 @@ namespace Better_Work_Tab.ModSupport.Mods.FluffyWorkTab
 
         internal static bool IsKnownPackageId(string packageId)
         {
-            return !string.IsNullOrEmpty(packageId) &&
-                packageId.Trim().Length > 0 &&
-                KnownPackageIds.Contains(packageId.Trim());
+            return KnownPackageIds.Contains(NormalizePackageId(packageId));
+        }
+
+        internal static string NormalizePackageId(string packageId)
+        {
+            const string steamSuffix = "_steam";
+            string trimmed = packageId?.Trim();
+            return trimmed?.EndsWith(steamSuffix, StringComparison.OrdinalIgnoreCase) == true
+                ? trimmed.Substring(0, trimmed.Length - steamSuffix.Length)
+                : trimmed;
         }
     }
 }

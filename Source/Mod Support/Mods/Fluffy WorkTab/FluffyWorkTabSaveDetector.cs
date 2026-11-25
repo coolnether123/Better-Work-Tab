@@ -1,3 +1,5 @@
+using System;
+using System.Collections.Generic;
 using System.Xml;
 
 namespace Better_Work_Tab.ModSupport.Mods.FluffyWorkTab
@@ -30,39 +32,68 @@ namespace Better_Work_Tab.ModSupport.Mods.FluffyWorkTab
         internal const string PriorityManagerClass = "WorkTab.PriorityManager";
         internal const string FavouriteManagerClass = "WorkTab.FavouriteManager";
 
-        internal static FluffyWorkTabSaveEvidence Detect(XmlDocument document)
+        internal static FluffyWorkTabSaveEvidence Detect(
+            string path,
+            string bwtComponentClass,
+            out XmlNode priorityManager,
+            out bool hasBwtState)
         {
-            if (document == null)
-            {
-                return default;
-            }
-
-            bool hasPriorityManager = HasComponent(document, PriorityManagerClass);
-            bool hasFavouriteManager = HasComponent(document, FavouriteManagerClass);
+            priorityManager = null;
+            hasBwtState = false;
+            bool hasFavouriteManager = false;
             bool listedInModMetadata = false;
-            XmlNodeList modIdNodes = document.SelectNodes("//meta/modIds/li");
-            if (modIdNodes != null)
+            var ancestors = new List<string>();
+            using (XmlReader reader = XmlReader.Create(path, new XmlReaderSettings
             {
-                foreach (XmlNode modIdNode in modIdNodes)
+                DtdProcessing = DtdProcessing.Prohibit,
+                IgnoreWhitespace = true
+            }))
+            {
+                while (reader.Read())
                 {
-                    if (FluffyWorkTabIdentity.IsKnownPackageId(modIdNode?.InnerText))
+                    if (reader.NodeType != XmlNodeType.Element) continue;
+
+                    int depth = reader.Depth;
+                    string name = reader.NamespaceURI.Length == 0 ? reader.Name : null;
+                    if (depth == ancestors.Count) ancestors.Add(name);
+                    else ancestors[depth] = name;
+
+                    if (name != "li" || depth == 0) continue;
+
+                    if (ancestors[depth - 1] == "components")
                     {
-                        listedInModMetadata = true;
-                        break;
+                        string component = reader.GetAttribute("Class");
+                        if (component == PriorityManagerClass && priorityManager == null)
+                            priorityManager = ReadCurrentElement(reader);
+                        else if (component == FavouriteManagerClass)
+                            hasFavouriteManager = true;
+                        else if (component == bwtComponentClass)
+                            hasBwtState = true;
+                    }
+                    else if (depth >= 2 && ancestors[depth - 1] == "modIds" && ancestors[depth - 2] == "meta")
+                    {
+                        string packageId = ReadCurrentElement(reader)?.InnerText;
+                        listedInModMetadata |= FluffyWorkTabIdentity.IsKnownPackageId(packageId);
+                        hasBwtState |= string.Equals(FluffyWorkTabIdentity.NormalizePackageId(packageId),
+                            "coolnether123.betterworktab", StringComparison.OrdinalIgnoreCase);
                     }
                 }
             }
 
             return new FluffyWorkTabSaveEvidence(
-                hasPriorityManager,
+                priorityManager != null,
                 hasFavouriteManager,
                 listedInModMetadata);
         }
 
-        private static bool HasComponent(XmlDocument document, string className)
+        private static XmlNode ReadCurrentElement(XmlReader reader)
         {
-            return document.SelectSingleNode(
-                "//components/li[@Class='" + className + "']") != null;
+            // Materialize only the matching entry and leave the outer reader at its end.
+            using (XmlReader entry = reader.ReadSubtree())
+            {
+                entry.MoveToContent();
+                return new XmlDocument().ReadNode(entry);
+            }
         }
     }
 }
