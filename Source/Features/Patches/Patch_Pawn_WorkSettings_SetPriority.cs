@@ -44,28 +44,24 @@ namespace Better_Work_Tab.Features.Patches
                 return;
             }
 
-            if (WorkTabApplication.OwnsCurrentParentPrioritySetter)
+            if (!WorkTabApplication.OwnsCurrentParentPrioritySetter)
             {
-                return;
-            }
+                Pawn pawn = WorkPrioritySystem.GetPawn(__instance);
+                if (pawn != null)
+                {
+                    UI.WorkGrid.Invalidation.WorkTabInvalidationHub.InvalidatePriority(
+                        pawn.thingIDNumber,
+                        w.shortHash);
+                }
+                else
+                {
+                    UI.WorkGrid.Invalidation.WorkTabInvalidationHub.InvalidateCategory(
+                        UI.WorkGrid.Invalidation.WorkGridInvalidationCategory.Priority);
+                }
 
-            Pawn pawn = WorkPrioritySystem.GetPawn(__instance);
-            if (pawn != null)
-            {
-                UI.WorkGrid.Invalidation.WorkTabInvalidationHub.InvalidatePriority(
-                    pawn.thingIDNumber,
-                    w.shortHash);
+                // Vanilla and external callers can reach the setter outside WorkPrioritySystem.
+                PriorityRangePolicy.InvalidateCache();
             }
-            else
-            {
-                UI.WorkGrid.Invalidation.WorkTabInvalidationHub.InvalidateCategory(
-                    UI.WorkGrid.Invalidation.WorkGridInvalidationCategory.Priority);
-            }
-
-            // The Auto provider and disabled-work default policy scan live stored priorities once
-            // per frame. A vanilla or external caller can reach this patched setter without going
-            // through WorkPrioritySystem, so invalidate that scan at the mutation boundary.
-            PriorityRangePolicy.InvalidateCache();
 
             if (!PriorityAuthorityBroker.ShouldRunBetterWorkTabPriorityFeatures)
             {
@@ -78,6 +74,7 @@ namespace Better_Work_Tab.Features.Patches
                 return;
             }
 
+            // Fluffy can skip the vanilla write even when BWT owns the priority data.
             __instance.priorities[w] = priority;
             __instance.Notify_UseWorkPrioritiesChanged();
         }
