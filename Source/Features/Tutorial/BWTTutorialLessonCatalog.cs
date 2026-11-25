@@ -167,11 +167,11 @@ namespace Better_Work_Tab.Features.Tutorial
                     "HeaderSubWork", TutorialHubAnchor.WorkHeader,
                     isAvailable: () => Enabled(s => s.enableSubWorkDrilldown, DefaultSettings.enableSubWorkDrilldown),
                     settingIds: new[] { SettingIDs.FeaturesSubWorkJobs }),
-                // Rule Builder 2.0 is switched on by the lesson's own route, so
-                // it stays offered even when the player has not enabled it yet.
                 Lesson(RuleBuilder2, "2.0", "Automation|Rules", Both,
                     "RuleBuilder2", TutorialHubAnchor.PriorityCell,
-                    route: BWTTutorialLessonRoute.RuleBuilder2),
+                    route: BWTTutorialLessonRoute.RuleBuilder2,
+                    isAvailable: () => Enabled(s => s.useRuleBuilder2, DefaultSettings.useRuleBuilder2),
+                    settingIds: new[] { SettingIDs.RuleBuilder2Use }),
                 new BWTTutorialLessonDefinition(
                     FluffyCoexistence,
                     "2.0",

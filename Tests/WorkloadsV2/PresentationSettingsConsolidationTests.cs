@@ -41,6 +41,7 @@ namespace BetterWorkTab.WorkloadsV2.Deterministic
             string contextSettingsInteraction = Read(root, "Source", "UI", "WorkGrid", "Interaction", "WorkTabContextSettingsInteractionController.cs");
             string tutorial = Read(root, "Source", "Features", "Tutorial", "BWTGeneralTutorial.cs");
             string migration = Read(root, "Source", "Features", "Migration", "BWT20SettingsMigration.cs");
+            string upgradePrompt = Read(root, "Source", "Features", "Migration", "BWT20UpgradePrompt.cs");
 
             Dictionary<string, string> idsByName = ReadSettingIds(settingIds);
             IReadOnlyDictionary<string, HashSet<string>> facadeUsage = ReadFacadeUsage(root, idsByName);
@@ -65,7 +66,7 @@ namespace BetterWorkTab.WorkloadsV2.Deterministic
             ComplexJobsModePublicationOwnershipCallGraph(
                 complexJobs, registry, settingsListDrawer);
             CompatibilityWritesPublishGlobalPresentationExactlyOnce(
-                contextSettingsInteraction, tutorial, migration);
+                contextSettingsInteraction, tutorial, migration, upgradePrompt);
             ProjectionDelegatesSetClearReleaseNormalizationToTheModel(router, workloadState);
         }
 
@@ -1145,7 +1146,8 @@ namespace BetterWorkTab.WorkloadsV2.Deterministic
         private static void CompatibilityWritesPublishGlobalPresentationExactlyOnce(
             string contextSettingsInteraction,
             string tutorial,
-            string migration)
+            string migration,
+            string upgradePrompt)
         {
             string hintHelper = MethodBody(
                 contextSettingsInteraction,
@@ -1171,15 +1173,10 @@ namespace BetterWorkTab.WorkloadsV2.Deterministic
                 "repeated context-settings gestures must retain the existing one-time hint guard");
 
             string startCourse = MethodBody(tutorial, "private static void StartCourse(");
-            AssertWritePublishesOnce(startCourse, "first public-1.0.5 tutorial opt-in");
-            TestAssert.Contains(
-                startCourse,
-                "bool firstPublic105Course = settings.tutorialMigratedFromPublic105 &&\n                settings.selectedTutorialCourse == BWTTutorialCourse.None;",
-                "repeated tutorial starts must retain the existing first-course guard");
-            TestAssert.Contains(
-                startCourse,
-                "settings.Write();\n            if (firstPublic105Course)\n            {\n                BWTWorkloadSettingsOwnershipPolicy.NotifyGlobalSettingsChanged();",
-                "tutorial opt-in publication must stay behind its existing first-course guard");
+            TestAssert.False(startCourse.Contains("EnablePublic20TutorialFeatures("),
+                "choosing a course does not opt into 2.0 features");
+            AssertWritePublishesOnce(MethodBody(upgradePrompt, "private static void Resolve("),
+                "public-1.0.5 upgrade acceptance");
             TestAssert.Equal(
                 0,
                 CountOccurrences(

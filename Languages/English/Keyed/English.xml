@@ -184,9 +184,9 @@
 <BWT_Tutorial_Welcome_Full>Explore all BWT features</BWT_Tutorial_Welcome_Full>
 <BWT_Tutorial_NotNow>Not now</BWT_Tutorial_NotNow>
 <BWT_Upgrade20_PromptTitle>Better Work Tab 2.0</BWT_Upgrade20_PromptTitle>
-<BWT_Upgrade20_PromptBody>Better Work Tab is now 2.0. Your settings are unchanged, and new features start disabled. See what is new?</BWT_Upgrade20_PromptBody>
-<BWT_Upgrade20_StartTutorial>Show me the 2.0 tutorial</BWT_Upgrade20_StartTutorial>
-<BWT_Upgrade20_KeepSettings>Keep my existing settings</BWT_Upgrade20_KeepSettings>
+<BWT_Upgrade20_PromptBody>Better Work Tab is now 2.0. Nothing has changed yet. The 2.0 tour turns on specific jobs, Rule Builder 2.0 and hourly schedules, then shows you each one. You can turn any of them off in Mod Settings.</BWT_Upgrade20_PromptBody>
+<BWT_Upgrade20_StartTutorial>Turn on 2.0 and take the tour</BWT_Upgrade20_StartTutorial>
+<BWT_Upgrade20_KeepSettings>Keep the 1.x interface</BWT_Upgrade20_KeepSettings>
 <BWT_FluffyMigration_Title>Fluffy Work Tab compatibility</BWT_FluffyMigration_Title>
 <BWT_FluffyMigration_ActiveBody>Fluffy Work Tab is active. To bring its hourly priorities into this colony, choose Fluffy Work Tab under Priority data source.</BWT_FluffyMigration_ActiveBody>
 <BWT_FluffyMigration_HistoricalBody>This save contains Fluffy Work Tab data. Better Work Tab keeps existing Better Work Tab priorities and can import Fluffy priorities from a Fluffy-only save.</BWT_FluffyMigration_HistoricalBody>

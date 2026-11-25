@@ -33,6 +33,11 @@
     <Compile Include="..\..\Source\Spine\UI\Tutorial\TutorialHubState.cs" Link="Production\TutorialHubState.cs" />
     <Compile Include="..\..\Source\Features\Tutorial\BWTTutorialAnchor.cs" Link="Production\BWTTutorialAnchor.cs" />
     <Compile Include="..\..\Source\Features\Tutorial\BWTTutorialSelector.cs" Link="Production\BWTTutorialSelector.cs" />
+    <Compile Include="..\..\Source\Features\Migration\BWT20UpgradePolicy.cs" Link="Production\BWT20UpgradePolicy.cs" />
+    <Compile Include="..\..\Source\Features\Migration\BWT20CohortPolicy.cs" Link="Production\BWT20CohortPolicy.cs" />
+    <Compile Include="..\..\Source\Features\Migration\BWT20SettingsMigration.cs" Link="Production\BWT20SettingsMigration.cs" />
+    <Compile Include="..\..\Source\Features\Migration\BWT20UpgradePrompt.cs" Link="Production\BWT20UpgradePrompt.cs" />
+    <Compile Include="..\..\Source\UI\OneTimePromptPresence.cs" Link="Production\OneTimePromptPresence.cs" />
     <Compile Include="..\..\Source\Foundation\Canonicalization\DeterministicCanonical.cs" Link="Production\DeterministicCanonical.cs" />
     <Compile Include="..\..\Source\Features\Workloads\V2\WorkloadCanonical.cs" Link="Production\WorkloadCanonical.cs" />
     <Compile Include="..\..\Source\Features\Workloads\V2\WorkloadKeys.cs" Link="Production\WorkloadKeys.cs" />
@@ -77,6 +82,8 @@
   <ItemGroup>
     <Compile Include="Stubs\VerseScribeStubs.cs" />
     <Compile Include="Stubs\TutorialSelectorStubs.cs" />
+    <Compile Include="Stubs\TutorialUpgradeStubs.cs" />
+    <Compile Include="TutorialUpgradeTests.cs" />
     <Compile Include="Stubs\MultiplayerApiStubs.cs" />
     <Compile Include="Stubs\UnityGuiStubs.cs" />
     <Compile Include="TestAssert.cs" />

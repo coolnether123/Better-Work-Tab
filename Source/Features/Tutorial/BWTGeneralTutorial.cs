@@ -1817,13 +1817,6 @@ namespace Better_Work_Tab.Features.Tutorial
                 return;
             }
 
-            bool firstPublic105Course = settings.tutorialMigratedFromPublic105 &&
-                settings.selectedTutorialCourse == BWTTutorialCourse.None;
-            if (firstPublic105Course)
-            {
-                BWT20SettingsMigration.EnablePublic20TutorialFeatures(settings);
-            }
-
             settings.selectedTutorialCourse = course;
             settings.tutorialWelcomeCompleted = true;
             settings.showGeneralTutorial = true;
@@ -1831,10 +1824,6 @@ namespace Better_Work_Tab.Features.Tutorial
             WelcomeOverlay.ResetAnimation();
             Selector.Reset();
             settings.Write();
-            if (firstPublic105Course)
-            {
-                BWTWorkloadSettingsOwnershipPolicy.NotifyGlobalSettingsChanged();
-            }
             PlayTutorialSound("Tick_High");
         }
 

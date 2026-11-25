@@ -328,13 +328,6 @@ namespace Better_Work_Tab.UI.RuleBuilder
 
         internal static void OpenRuleBuilder2Tutorial(System.Action onMapCheck, System.Action onClose)
         {
-            BetterWorkTabSettings settings = BetterWorkTabMod.Settings;
-            if (settings != null)
-            {
-                settings.useRuleBuilder2 = true;
-                settings.Write();
-            }
-
             // Asked for deliberately from a lesson, so the concept is put back
             // even for a player who dismissed it long ago. Opening the builder
             // below would otherwise teach nothing to anyone who already knows.

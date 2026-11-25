@@ -145,8 +145,7 @@ namespace Better_Work_Tab.Features.Migration
                 settings.workGridRendererMode = WorkGridRendererMode.Optimized;
             }
 
-            // The launch dialog decides whether to open tutorial choices. The
-            // tutorial then offers the public 2.0 and full-course tracks itself.
+            // The upgrade prompt owns the explicit opt-in to the 2.0 features.
             settings.showGeneralTutorial = migrationGates.ShowGeneralTutorial;
             settings.tutorialWelcomeCompleted = true;
             settings.activeTutorialLessonId = string.Empty;
@@ -179,9 +178,8 @@ namespace Better_Work_Tab.Features.Migration
         }
 
         /// <summary>
-        /// Opts a public-1.0.5 migration into the supported 2.0 feature set when
-        /// the player explicitly chooses a tutorial course. Child preferences
-        /// already hold their normal defaults and are not rewritten here.
+        /// Enables the three features named in the public 1.0.5 upgrade offer.
+        /// Priority ownership and other preferences retain their saved values.
         /// </summary>
         internal static void EnablePublic20TutorialFeatures(BetterWorkTabSettings settings)
         {
@@ -192,10 +190,8 @@ namespace Better_Work_Tab.Features.Migration
 
             BWT20FeatureGates tutorialGates = BWT20CohortPolicy.TutorialOptIn;
             settings.enableSubWorkDrilldown = tutorialGates.EnableSubWorkDrilldown;
-            settings.enableFluffyStyleFeatures = tutorialGates.EnableFluffyStyleFeatures;
             settings.useRuleBuilder2 = tutorialGates.UseRuleBuilder2;
             settings.enableTimePrioritySchedules = tutorialGates.EnableTimePrioritySchedules;
-            settings.SetPriorityMode(PriorityMode.BetterWorkTab);
         }
 
         private static void SetWhenAbsent(

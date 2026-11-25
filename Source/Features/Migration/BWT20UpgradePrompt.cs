@@ -2,6 +2,7 @@ using System;
 using Better_Work_Tab.Features.Tutorial;
 using Better_Work_Tab.Foundation.GameState;
 using Better_Work_Tab.UI;
+using Better_Work_Tab.UI.Settings;
 using Verse;
 
 namespace Better_Work_Tab.Features.Migration
@@ -62,13 +63,22 @@ namespace Better_Work_Tab.Features.Migration
             Presence.Clear();
             settings.v2UpgradePromptPending = false;
             worldSchema.Version = BWT20UpgradePolicy.CurrentWorldSchemaVersion;
-            settings.showGeneralTutorial = startTutorial;
-            settings.tutorialWelcomeCompleted = !startTutorial;
-            settings.selectedTutorialCourse = BWTTutorialCourse.None;
-            settings.tutorialFlowVersion = BWTGeneralTutorial.CurrentFlowVersion;
-            settings.activeTutorialLessonId = string.Empty;
-            settings.tutorialLessonPhase = 0;
+            if (startTutorial)
+            {
+                BWT20SettingsMigration.EnablePublic20TutorialFeatures(settings);
+                settings.showGeneralTutorial = true;
+                settings.tutorialWelcomeCompleted = false;
+                settings.selectedTutorialCourse = BWTTutorialCourse.None;
+                settings.tutorialFlowVersion = BWTGeneralTutorial.CurrentFlowVersion;
+                settings.activeTutorialLessonId = string.Empty;
+                settings.tutorialLessonPhase = 0;
+            }
+
             settings.Write();
+            if (startTutorial)
+            {
+                BWTWorkloadSettingsOwnershipPolicy.NotifyGlobalSettingsChanged();
+            }
         }
     }
 }
