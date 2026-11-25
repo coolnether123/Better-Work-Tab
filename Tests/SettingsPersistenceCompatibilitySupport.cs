@@ -5,6 +5,7 @@ using System.Reflection;
 using System.Xml;
 using Better_Work_Tab;
 using Better_Work_Tab.Features.Migration;
+using Better_Work_Tab.Features.Workloads.V2.Runtime;
 using Better_Work_Tab.ModSupport;
 using Better_Work_Tab.ModSupport.Mods.Spine;
 using Better_Work_Tab.UI.Settings;
@@ -26,6 +27,20 @@ public static class LegacyReadOnlyCollections
 }
 namespace UnityEngine
 {
+    public enum EventType { MouseDown, MouseUp, MouseDrag }
+    public sealed class Event
+    {
+        public int button;
+        public bool alt;
+        public EventType type;
+        public Event(Event source)
+        {
+            button = source.button;
+            alt = source.alt;
+            type = source.type;
+        }
+    }
+
     public struct Color
     {
         public float r, g, b, a;
@@ -109,7 +124,11 @@ namespace Better_Work_Tab
     public static class PriorityConstants { public const string AutoProviderId = "auto"; }
     public enum PriorityMode { Auto, BetterWorkTab }
     public enum DebugFeature { General, Workloads }
-    public static class BetterWorkTabMod { public static void DebugLog(string message, DebugFeature feature) { } }
+    public static class BetterWorkTabMod
+    {
+        public static BetterWorkTabSettings Settings;
+        public static void DebugLog(string message, DebugFeature feature) { }
+    }
     internal static class DefaultSettings { DEFAULT_FIELDS }
     public sealed class BetterWorkTabSettings
     {
@@ -124,6 +143,11 @@ namespace Better_Work_Tab
             return unsafeSettingsEnvelope;
         }
     }
+}
+namespace Better_Work_Tab.Features.Workloads.V2.Runtime
+{
+    internal enum WorkloadBackendMode { Legacy, Modern }
+    internal static class WorkloadModeService { WORKLOAD_MODE_SELECTOR }
 }
 namespace Better_Work_Tab.UI.Settings
 {
@@ -161,7 +185,7 @@ public static class SettingsPersistenceCompatibilityContract
         "showInsertionLineIndicator", "showOnlyLineDragIndicatorColumns",
         "showOnlyLineDragIndicatorRows", "useColumnHoverOverride", "useRowHoverOverride"
     };
-    public static void Run()
+    public static void Run(string startupFixture, string releaseFixture)
     {
         WorldPersistenceFixture.RunPhaseContracts();
         Case("world without SavedWorklists restores one default", () => {
@@ -225,7 +249,40 @@ public static class SettingsPersistenceCompatibilityContract
         });
         BWTSettingsRegistry.Initialize();
         Case("fresh absent document", () => CheckValues(Load(null), true, true));
-        Case("fresh empty XML", () => CheckValues(Load(""), true, true));
+        Case("fresh empty XML", () => {
+            var settings = Load("");
+            CheckValues(settings, true, true);
+            Require(settings.settingsSchemaVersion == 20000 && !settings.v2UpgradePromptPending,
+                "Fresh settings must carry the current schema without an upgrade prompt");
+        });
+        foreach (string fixture in new[] { startupFixture, releaseFixture })
+        {
+            if (string.IsNullOrEmpty(fixture)) continue;
+            Case("sparse public 1.0.5 " + System.IO.Path.GetFileName(fixture), () => {
+                var document = new XmlDocument { XmlResolver = null };
+                document.Load(fixture);
+                XmlNode xml = document.DocumentElement.SelectSingleNode("ModSettings");
+                Require(xml != null, "Expected the public mod settings envelope");
+                var keys = new HashSet<string>(StringComparer.Ordinal);
+                foreach (XmlNode child in xml.ChildNodes)
+                    if (child.NodeType == XmlNodeType.Element) keys.Add(child.Name);
+                Require(BWT20UpgradePolicy.IsPublic105SettingsDocument(keys), "Expected public 1.0.5 classification");
+                var settings = Load(xml.InnerXml);
+                CheckValues(settings, true, false);
+                Require(settings.settingsSchemaVersion == 20000 && settings.v2UpgradePromptPending,
+                    "Public settings must be stamped and offered the upgrade prompt");
+                Require(!settings.useRuleBuilder2 && !settings.enableSubWorkDrilldown &&
+                    !settings.enableFluffyStyleFeatures && !settings.enableTimePrioritySchedules,
+                    "Public settings must keep the 2.0 feature gates off");
+                BetterWorkTabMod.Settings = settings;
+                try
+                {
+                    Require(WorkloadModeService.CurrentMode == WorkloadBackendMode.Legacy,
+                        "Public settings must select the legacy workload backend");
+                }
+                finally { BetterWorkTabMod.Settings = null; }
+            });
+        }
         Case("public 1.0.5 absent preferences", () => {
             var settings = Load("<firstTimeSetupDone>True</firstTimeSetupDone>");
             CheckValues(settings, false, false);
@@ -252,8 +309,16 @@ public static class SettingsPersistenceCompatibilityContract
             Require(Save(Load(saved)) == saved, "Migrated absence must persist with the new defaults");
         });
         Case("known 2.0 missing preferences", () => CheckValues(Load("<settingsSchemaVersion>20000</settingsSchemaVersion>"), true, true));
+        Case("a modern key rules out a public document", () => {
+            var keys = new HashSet<string> { "enableColumnGrouping", "SavedRuleBuilder2Rulesets" };
+            Require(!BWT20UpgradePolicy.IsPublic105SettingsDocument(keys), "Modern settings were treated as public");
+        });
         foreach (string key in HistoricalKeys)
-            Case("historical key " + key, () => Require(!Envelope("<" + key + "/>", 0), "Valid 1.0.5 key rejected"));
+            Case("historical key " + key, () => {
+                Require(!Envelope("<" + key + "/>", 0), "Valid 1.0.5 key rejected by the envelope");
+                Require(BWT20UpgradePolicy.IsPublic105SettingsDocument(new HashSet<string> { key }),
+                    "Valid sparse 1.0.5 settings were not recognized");
+            });
         foreach (string key in RetiredKeys)
             Case("migrate retired key " + key, () => {
                 var settings = Load("<firstTimeSetupDone>True</firstTimeSetupDone><" + key + ">False</" + key + ">");

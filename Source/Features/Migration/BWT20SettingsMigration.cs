@@ -81,21 +81,16 @@ namespace Better_Work_Tab.Features.Migration
             }
 
             SettingsDocumentKind documentKind = ClassifySettingsDocument(persistedKeys);
-            if (documentKind == SettingsDocumentKind.Empty ||
-                documentKind == SettingsDocumentKind.Unclassified)
+            if (documentKind == SettingsDocumentKind.Unclassified)
             {
-                // Missing/unclassified settings are not evidence of a public
-                // 1.0.5 document. Leave the constructor/Scribe defaults and the
-                // missing schema marker alone until a known migration boundary
-                // can be established.
                 return false;
             }
 
-            if (documentKind == SettingsDocumentKind.Known20)
+            if (documentKind == SettingsDocumentKind.Empty ||
+                documentKind == SettingsDocumentKind.Known20)
             {
-                // This is an explicit migration of a recognizable 2.0-shaped
-                // document whose schema marker is missing/old. Do not apply any
-                // public-1.0.5 compatibility gates or rewrite its preferences.
+                // Fresh settings and recognizable unversioned 2.0 settings
+                // both keep their 2.0 preferences.
                 settings.settingsSchemaVersion = BWT20UpgradePolicy.CurrentSettingsSchemaVersion;
                 migratedDuringStartupLoad = true;
                 return true;
@@ -128,8 +123,7 @@ namespace Better_Work_Tab.Features.Migration
             SetWhenAbsent(
                 persistedKeys,
                 nameof(settings.useLegacyWorkloads),
-                () => settings.useLegacyWorkloads =
-                    BWT20UpgradePolicy.IsPublic105SettingsDocument(persistedKeys));
+                () => settings.useLegacyWorkloads = true);
 
             // These preferences existed in 1.0.5, but their 2.0 defaults changed.
             // Restore the old absent-key defaults while retaining any saved custom color.

@@ -7,7 +7,9 @@ No game is launched and no player settings are read or written.
 #>
 param(
     [Parameter(Mandatory = $true)][string]$BwtRoot,
-    [Parameter(Mandatory = $true)][string]$OutputRoot
+    [Parameter(Mandatory = $true)][string]$OutputRoot,
+    [string]$Public105StartupFixture,
+    [string]$Public105ReleaseFixture
 )
 $ErrorActionPreference = 'Stop'
 $output = [IO.Path]::GetFullPath($OutputRoot)
@@ -81,6 +83,10 @@ $support = $support.Replace('ENVELOPE_ATTRIBUTES', $attributes).Replace('ENVELOP
 $support = $support.Replace('ENVELOPE_GATE', $gate).Replace('SCRIBE_METADATA', $scribeMetadata)
 $support = $support.Replace('HISTORICAL_KEYS', ('"' + ($historicalKeys -join '","') + '"'))
 $world = Read-Source 'Source/Features/Workloads/GameComponent_BWTWorldSettings.cs'
+$workloadMode = Read-Source 'Source/Features/Workloads/V2/Runtime/WorkloadModeService.cs'
+$modeSelector = [regex]::Match($workloadMode, '(?s)internal static WorkloadBackendMode CurrentMode =>.*?;').Value
+if (-not $modeSelector) { throw 'Missing workload backend selector.' }
+$support = $support.Replace('WORKLOAD_MODE_SELECTOR', $modeSelector)
 $worldSupport = Get-Content -Raw -LiteralPath (Join-Path $PSScriptRoot 'WorldPersistenceCompatibilitySupport.cs')
 $worldSupport = $worldSupport.Replace('RECONCILE_POST_LOAD', (Read-Method $world 'public void ReconcilePostLoad(string currentWorklistName)'))
 $worldSupport = $worldSupport.Replace('ENSURE_CURRENT_WORKLIST', (Read-Method $world 'private void EnsureCurrentWorklist()'))
@@ -119,4 +125,4 @@ $stream = [IO.File]::Create((Join-Path $output 'Spine.dll'))
 try { $result = $compilation.Emit($stream) } finally { $stream.Dispose() }
 if (-not $result.Success) { throw ($result.Diagnostics -join "`n") }
 [void][Reflection.Assembly]::LoadFrom((Join-Path $output 'Spine.dll'))
-[SettingsPersistenceCompatibilityContract]::Run()
+[SettingsPersistenceCompatibilityContract]::Run($Public105StartupFixture, $Public105ReleaseFixture)

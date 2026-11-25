@@ -58,22 +58,85 @@ namespace Better_Work_Tab.Features.Migration
                    state == BWTWorldSchemaState.Current;
         }
 
-        // A non-empty XML document is not enough evidence that it came from
-        // public 1.0.5. These markers are additive legacy preferences that
-        // were present in that document shape. Keep this list conservative:
-        // unknown/private documents must remain unclassified and untouched.
-        private static readonly string[] Public105Markers =
+        // Top-level Scribe keys from the public V1.0.5 settings writer. Values
+        // equal to their defaults are omitted, so there is no required key.
+        private static readonly HashSet<string> Public105Keys = new HashSet<string>(StringComparer.Ordinal)
         {
-            "firstTimeSetupDone",
+            "allowCustomDividerColors",
+            "allowDividerCollapse",
+            "angledHeaderColor",
+            "angledHeaderHorizontalOffset",
+            "angledHeaderRotation",
+            "autoEnableManualPriorities",
+            "bestPawnHighlightThickness",
+            "cjkVerticalKerning",
+            "closeOnMapClick",
             "columnDraggingEnabled",
+            "columnInsertionLineInset",
+            "debugFeatureToggles",
+            "disableBestPawnHighlight",
+            "disableLeftClickClose",
+            "dividerMinAlpha",
+            "DoSelectedPawnHighlight",
+            "dragHoverDelay",
+            "dragThreshold",
+            "enableAngledHeaders",
+            "enableAutoAssignFeature",
+            "enableColumnGrouping",
+            "enableColumnOrderSaving",
+            "enableContextMenuOnRightClick",
+            "enableDividers",
+            "enableDragDropReordering",
+            "enableMultiplayerSync",
+            "enablePerformanceOptimizations",
+            "enableRowColumnHighlights",
+            "enableScrollWheelPriority",
+            "enableSkillOverlayFeature",
+            "enableUIElements",
             "enableWorkloads",
-            "enableCustomWorkLabels",
-            "showPriorityLegend",
+            "firstTimeSetupDone",
+            "hiddenWorktypes",
+            "hideAutoAssignButton",
+            "hideWorkloadButton",
+            "movedMarkerColor",
+            "persistColumnOrder",
+            "persistColumnWidths",
+            "playerDraggedColumns",
+            "removeHeaderUnderline",
+            "requireCtrlForDrag",
+            "rowDraggingEnabled",
+            "SavedRulesets",
+            "SelectedPawnHighlightOpacity",
+            "settingsViewMode",
+            "showBedCountAtBottom",
+            "showColumnBaselineLine",
+            "showColumnMovedMarker",
+            "ShowCursorPawnAndWorktypeHighlight",
+            "showDividerLabels",
+            "showDividers",
             "showDragInstructions",
-            "workTabMaxVisiblePawns",
-            "enableExtendedPriorities",
-            "delegateToExternalPriorityMods",
-            "selectedPriorityProviderId"
+            "ShowFloatMenuPawnAndWorktypeHighlight",
+            "showGhostDragIndicator",
+            "showInsertionLineIndicator",
+            "showManualPrioritiesCheckbox",
+            "showMovedColumnColorTint",
+            "showOnlyLineDragIndicatorColumns",
+            "showOnlyLineDragIndicatorRows",
+            "ShowPawnAndWorktypeHighlights",
+            "showPawnCountAtBottom",
+            "showPriorityLegend",
+            "ShowSimilarWorktypeHighlight",
+            "SimilarWorktypeHighlightOpacity",
+            "storedColumnWidths",
+            "useColumnHoverOverride",
+            "UseCustomMouseHoverHighlight",
+            "useOutlineHighlights",
+            "useRowHoverOverride",
+            "useVerticalStackingForCJK",
+            "warnOnApplyRuleset",
+            "warnOnApplyWorkload",
+            "workColumnOrderDefNames",
+            "workTabMaxHeight",
         };
 
         private static readonly string[] Known20Markers =
@@ -107,7 +170,7 @@ namespace Better_Work_Tab.Features.Migration
         {
             return persistedKeys != null &&
                    persistedKeys.Count > 0 &&
-                   ContainsAny(persistedKeys, Public105Markers) &&
+                   Public105Keys.IsSupersetOf(persistedKeys) &&
                    !ContainsAny(persistedKeys, Known20Markers);
         }
 
