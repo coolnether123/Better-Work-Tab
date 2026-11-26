@@ -1,5 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <LanguageData>
+  <BWT_Settings_Nav_Workloads>Workloads</BWT_Settings_Nav_Workloads>
+  <BWT_Settings_Nav_Rulesets>Rulesets</BWT_Settings_Nav_Rulesets>
   <BWT_Settings_Category_WorkTab>Work tab</BWT_Settings_Category_WorkTab>
   <BWT_Settings_Category_Priorities>Priorities and schedules</BWT_Settings_Category_Priorities>
     <!-- UI Chrome -->

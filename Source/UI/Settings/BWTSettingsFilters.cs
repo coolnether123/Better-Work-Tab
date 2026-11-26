@@ -19,6 +19,8 @@ namespace Better_Work_Tab.UI.Settings
         // Older external Spine keeps the toolbar filters and ignores this optional UI metadata.
         private static readonly FieldInfo NavigationParents = typeof(SettingsFilterDefinition).GetField("NavigationParentIds");
 
+        private static readonly FieldInfo NavigationLabel = typeof(SettingsFilterDefinition).GetField("NavigationLabel");
+
         public static IReadOnlyList<SettingsFilterDefinition> Create()
         {
             var filters = new List<SettingsFilterDefinition>
@@ -157,6 +159,10 @@ namespace Better_Work_Tab.UI.Settings
                         break;
                 }
                 NavigationParents.SetValue(filter, parent == null ? new[] { "" } : new[] { parent });
+                if (filter.Id == "system.workloads")
+                    NavigationLabel?.SetValue(filter, "BWT_Settings_Nav_Workloads".Translate().ToString());
+                else if (filter.Id == "system.rules")
+                    NavigationLabel?.SetValue(filter, "BWT_Settings_Nav_Rulesets".Translate().ToString());
             }
         }
 
