@@ -9,6 +9,7 @@ using Better_Work_Tab.Features.Patches.Profiles;
 using Better_Work_Tab.Transpilers.BwtExactProfile;
 using RimWorld;
 using UnityEngine;
+using Verse;
 
 namespace Better_Work_Tab.Features.RaisedPriorityMaximum
 {
@@ -269,10 +270,17 @@ namespace Better_Work_Tab.Features.RaisedPriorityMaximum
         internal static BwtRaisedPriorityInstallReport InstallProduction(Harmony harmony)
         {
             return new BwtRaisedPriorityFeatureInstaller(CreateProductionDefinitions())
-                .Install(harmony, runPatchAll: true);
+                .Install(harmony, runPatchAll: true, priorityConflict: FindProductionPriorityConflict());
         }
 
-        internal BwtRaisedPriorityInstallReport Install(Harmony harmony, bool runPatchAll)
+        private static string FindProductionPriorityConflict()
+        {
+            return ModLister.GetActiveModWithIdentifier("diablood.workrework", ignorePostfix: true) == null ? null :
+                "Work Rework owns the work-box and header wrap, a separate 1–9 cap, and the grouped child priority resets. " +
+                "Better Work Tab leaves those patches intact and does not install its own raised range.";
+        }
+
+        internal BwtRaisedPriorityInstallReport Install(Harmony harmony, bool runPatchAll, string priorityConflict = null)
         {
             lock (InstallationSync)
             {
@@ -346,6 +354,15 @@ namespace Better_Work_Tab.Features.RaisedPriorityMaximum
                             patchAllInvoked,
                             diagnostics);
                     }
+                }
+
+                if (priorityConflict != null && !alreadyInstalled)
+                {
+                    diagnostics.Add(priorityConflict);
+                    return CreateReport(
+                        BwtRaisedPriorityInstallState.PreflightRejected,
+                        null, null, patchAllInvoked, false, false, diagnostics,
+                        featureGateState: CurrentFeatureGateStateAfterRejectedReconfiguration());
                 }
 
                 // Validate the fully composed IL before installing the optional transpilers.
