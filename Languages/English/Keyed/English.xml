@@ -5,6 +5,7 @@
   <BWT_ForeignWorkTab_UsePartner>Use {0}</BWT_ForeignWorkTab_UsePartner>
   <BWT_ForeignWorkTab_Current>Work tab: {0}</BWT_ForeignWorkTab_Current>
   <BWT_ForeignWorkTab_Open>Open partner tab</BWT_ForeignWorkTab_Open>
+  <BWT_ForeignWorkTab_OpenControls>Other work controls</BWT_ForeignWorkTab_OpenControls>
 <BWTNotAssignedDoOnce>{0} Once</BWTNotAssignedDoOnce>
 <BWTNotAssignedAssignWork>Open {0} in Work tab</BWTNotAssignedAssignWork>
 <BWTManageWorkGivers>Open specific jobs for {0} ({1})</BWTManageWorkGivers>

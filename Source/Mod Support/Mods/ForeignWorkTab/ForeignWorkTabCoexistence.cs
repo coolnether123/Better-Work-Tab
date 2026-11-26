@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using System.Reflection;
 using Better_Work_Tab.Features.RaisedPriorityMaximum;
@@ -23,14 +24,15 @@ namespace Better_Work_Tab.ModSupport.Mods.ForeignWorkTab
         private static string bwtChoice;
         private static string partnerChoice;
         private static bool choiceShown;
-        private static bool temporaryOwner;
-        private static bool openPartnerRequested;
+        private static bool hasVanillaWorkControls;
+        private static Type temporaryWindowType;
+        private static Type requestedWindowType;
 
         internal static bool OwnsWorkTab =>
-            temporaryOwner || (identity != null &&
+            temporaryWindowType != null || (identity != null &&
             BetterWorkTabMod.Settings?.foreignWorkTabChoice == partnerChoice);
 
-        internal static Type PreferredWindowType => OwnsWorkTab ? windowType : null;
+        internal static Type PreferredWindowType => temporaryWindowType ?? (OwnsWorkTab ? windowType : null);
 
         [HarmonyPatch(typeof(StaticConstructorOnStartupUtility), nameof(StaticConstructorOnStartupUtility.CallAll))]
         private static class CaptureAfterStaticConstructors
@@ -42,6 +44,7 @@ namespace Better_Work_Tab.ModSupport.Mods.ForeignWorkTab
                 WorkGridVanillaCompatibilityPolicy.DetectPartnerHeaders();
                 WorkGridVanillaCompatibilityPolicy.BindWorkTypeEditor();
                 Patch_JobGiver_Work_PawnCanUseWorkGiver.DetectMiscRobots();
+                DetectVanillaWorkControls();
                 FluffyWorkTabCoexistence.ApplyDesiredOwner();
             }
         }
@@ -49,12 +52,14 @@ namespace Better_Work_Tab.ModSupport.Mods.ForeignWorkTab
         internal static void Capture(MainButtonDef work)
         {
             Type candidate = work?.tabWindowClass;
-            if (candidate == null || candidate == typeof(MainTabWindow_BetterWork))
+            if (candidate == null || candidate == typeof(MainTabWindow_BetterWork) ||
+                candidate == temporaryWindowType)
                 return;
 
             if (candidate == typeof(MainTabWindow_Work))
             {
-                CaptureVanillaRenderer();
+                if (windowType == null || windowType == candidate)
+                    CaptureVanillaRenderer();
                 return;
             }
 
@@ -92,6 +97,23 @@ namespace Better_Work_Tab.ModSupport.Mods.ForeignWorkTab
                     return;
                 }
             }
+        }
+
+        private static void DetectVanillaWorkControls()
+        {
+            var workDraw = AccessTools.Method(typeof(MainTabWindow_Work), nameof(MainTabWindow_Work.DoWindowContents));
+            var patches = Harmony.GetPatchInfo(workDraw);
+            hasVanillaWorkControls = patches != null && patches.Postfixes.Any(postfix =>
+            {
+                Type patch = postfix.PatchMethod.DeclaringType;
+                string assembly = patch?.Assembly.GetName().Name;
+                return (assembly == "AutoPriorities" &&
+                        patch.FullName == "AutoPriorities.HarmonyPatches.WorkTabAddButtonToOpenAutoPrioritiesWindow") ||
+                       (assembly == "Automated_Work_Assignment" &&
+                        patch.FullName == "Automated_Work_Assignment.HarmonyPatches" &&
+                        postfix.PatchMethod.Name == "WorkTabPostfix") ||
+                       (assembly == "ColonyForeman" && patch.FullName == "ColonyForeman.WorkTabControlsPatch");
+            });
         }
 
         private static bool IsSupportedWindow(Type type) =>
@@ -171,7 +193,8 @@ namespace Better_Work_Tab.ModSupport.Mods.ForeignWorkTab
         }
 
         private static bool RunPartnerPriorityHook(MethodBase __originalMethod) =>
-            OwnsWorkTab && __originalMethod.DeclaringType?.Assembly == partnerAssembly;
+            OwnsWorkTab && PreferredWindowType == windowType &&
+            __originalMethod.DeclaringType?.Assembly == partnerAssembly;
 
         private static bool RunPartnerPriorityPrefix(MethodBase __originalMethod, ref bool __result)
         {
@@ -235,7 +258,7 @@ namespace Better_Work_Tab.ModSupport.Mods.ForeignWorkTab
             if (identity == null || settings == null || settings.IsPersistenceReadOnly)
                 return;
 
-            temporaryOwner = false;
+            temporaryWindowType = null;
             settings.foreignWorkTabChoice = partner ? partnerChoice : bwtChoice;
             settings.Write();
             ApplyOwner(reopenIfOpen: true);
@@ -252,15 +275,33 @@ namespace Better_Work_Tab.ModSupport.Mods.ForeignWorkTab
 
         internal static float DrawOpenPartnerButton(float right, float bottom)
         {
-            if (identity == null || OwnsWorkTab || WorkTabEffectiveStateRuntime.IsPreviewActive)
+            if ((identity == null && !hasVanillaWorkControls) || OwnsWorkTab ||
+                WorkTabEffectiveStateRuntime.IsPreviewActive)
                 return right;
 
             const float width = 130f;
             const float height = 24f;
             Rect rect = new Rect(right - width - 8f, bottom - height - 10f, width, height);
-            if (Widgets.ButtonText(rect, "BWT_ForeignWorkTab_Open".Translate()))
-                openPartnerRequested = true;
-            TooltipHandler.TipRegion(rect, label);
+            if (Widgets.ButtonText(rect, (identity == null
+                ? "BWT_ForeignWorkTab_OpenControls"
+                : "BWT_ForeignWorkTab_Open").Translate()))
+            {
+                if (windowType == null || !hasVanillaWorkControls || windowType == typeof(MainTabWindow_Work))
+                {
+                    requestedWindowType = windowType ?? typeof(MainTabWindow_Work);
+                }
+                else
+                {
+                    Find.WindowStack.Add(new FloatMenu(new List<FloatMenuOption>
+                    {
+                        new FloatMenuOption(label, () => requestedWindowType = windowType),
+                        new FloatMenuOption("BWT_ForeignWorkTab_OpenControls".Translate(),
+                            () => requestedWindowType = typeof(MainTabWindow_Work))
+                    }));
+                }
+            }
+            if (label != null)
+                TooltipHandler.TipRegion(rect, label);
             return rect.x;
         }
 
@@ -269,14 +310,15 @@ namespace Better_Work_Tab.ModSupport.Mods.ForeignWorkTab
         {
             private static void Postfix()
             {
-                if (!openPartnerRequested)
+                Type requested = requestedWindowType;
+                if (requested == null)
                     return;
 
-                openPartnerRequested = false;
+                requestedWindowType = null;
                 if (!(Find.MainTabsRoot?.OpenTab?.TabWindow is MainTabWindow_BetterWork))
                     return;
 
-                temporaryOwner = true;
+                temporaryWindowType = requested;
                 ApplyOwner(reopenIfOpen: true);
             }
         }
@@ -286,14 +328,14 @@ namespace Better_Work_Tab.ModSupport.Mods.ForeignWorkTab
         {
             private static void Postfix(Window window, bool __result)
             {
-                if (!temporaryOwner || !__result ||
-                    !(window is MainTabWindow tab) || tab.GetType() != windowType ||
+                if (temporaryWindowType == null || !__result ||
+                    !(window is MainTabWindow tab) || tab.GetType() != temporaryWindowType ||
                     tab.def?.defName != "Work")
                 {
                     return;
                 }
 
-                temporaryOwner = false;
+                temporaryWindowType = null;
                 ApplyOwner(reopenIfOpen: false);
             }
         }

@@ -17,6 +17,18 @@ namespace BetterWorkTab.WorkloadsV2.Deterministic
                 "a saved choice must suppress the startup prompt");
             TestAssert.Contains(foreign, "tab.def?.defName != \"Work\"",
                 "closing a partner's separate tab must not change the Work button");
+            TestAssert.Contains(foreign, "patches.Postfixes.Any(postfix =>",
+                "native controls must be detected from the installed Work window postfixes");
+            TestAssert.Contains(foreign, "AutoPriorities.HarmonyPatches.WorkTabAddButtonToOpenAutoPrioritiesWindow",
+                "keep access to the AutoPriorities controls");
+            TestAssert.Contains(foreign, "postfix.PatchMethod.Name == \"WorkTabPostfix\"",
+                "automated assignment must bind the UI hook without matching its setter observer");
+            TestAssert.Contains(foreign, "ColonyForeman.WorkTabControlsPatch",
+                "keep access to Steward's native controls and lock gestures");
+            TestAssert.Contains(foreign, "requestedWindowType = windowType ?? typeof(MainTabWindow_Work)",
+                "native controls must remain reachable without a foreign Work button owner");
+            TestAssert.Contains(foreign, "tab.GetType() != temporaryWindowType",
+                "the native controls window must restore ownership when it closes");
             TestAssert.True(fluffy.IndexOf("ForeignWorkTabCoexistence.Capture(work);", StringComparison.Ordinal) <
                             fluffy.IndexOf("work.tabWindowClass = desired;", StringComparison.Ordinal),
                 "capture the foreign class before replacing the Work button");
