@@ -841,6 +841,9 @@ namespace Better_Work_Tab.Features.Tutorial
         internal static void NotifyWorkTabClosed()
         {
             BetterWorkTabSettings settings = BetterWorkTabMod.Settings;
+            bool showPause = tourWasDisplayed && settings?.showGeneralTutorial == true &&
+                             !string.IsNullOrEmpty(settings.activeTutorialLessonId) &&
+                             !IsCompletionPhase(settings.tutorialLessonPhase);
             if (settings?.activeTutorialLessonId == PrioritySkillLesson &&
                 settings.tutorialLessonPhase == 1)
             {
@@ -851,7 +854,8 @@ namespace Better_Work_Tab.Features.Tutorial
             }
 
             NotifyWorkloadPresentationOpened();
-            if (tourWasDisplayed && settings?.showGeneralTutorial == true)
+            tourWasDisplayed = false;
+            if (showPause)
             {
                 ShowTourExit("BWT_Tutorial_ResumeOnWorkTab");
             }
