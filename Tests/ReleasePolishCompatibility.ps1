@@ -1,4 +1,4 @@
-param([ValidateSet('All','Encoding','WorkRework','Legacy','DisabledClear','Vse','SettingsGuard')][string]$Case = 'All')
+param([ValidateSet('All','Encoding','WorkRework','Legacy','DisabledClear','Vse','SettingsGuard','Highlight')][string]$Case = 'All')
 $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent $PSScriptRoot
 $failures = [Collections.Generic.List[string]]::new()
@@ -48,6 +48,11 @@ if ($Case -in 'All','Vse') {
 
 if ($Case -in 'All','SettingsGuard') {
     Assert-Source 'Source/BetterWorkTab.cs' 'override void DoSettingsWindowContents\(Rect inRect\)\s*\{\s*if \(Settings == null\)\s*\{\s*return;' 'Settings draws even when the settings object is unavailable.'
+}
+
+if ($Case -in 'All','Highlight') {
+    Assert-Source 'Source/UI/MainTabWindow_BetterWork.cs' 'MethodImplOptions\.NoInlining\)\]\s*internal void DrawAllRowContent\(PawnTable table,[^)]*\)\s*\{\s*WorkTabBodyRenderer\.DrawRowContent\(table,' 'Work Box Highlight has no patchable window target with a table argument.'
+    Assert-Source 'Source/UI/WorkGrid/Rendering/WorkTabBodyRenderer.cs' '(?s)void DrawOrderedPhases\(.*?_window\.DrawAllRowContent\(pass\.Table,.*?void DrawTimedPhases\(.*?_window\.DrawAllRowContent\(pass\.Table,' 'A row render path bypasses the Work Box Highlight target.'
 }
 
 if ($failures.Count) {

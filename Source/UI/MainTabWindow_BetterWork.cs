@@ -36,6 +36,7 @@ using Spine.Profiling;
 using Spine.RimWorld.Rendering;
 using System;
 using System.Collections.Generic;
+using System.Runtime.CompilerServices;
 using Better_Work_Tab.ModSupport.Mods.Spine;
 using UnityEngine;
 using Verse;
@@ -89,7 +90,7 @@ namespace Better_Work_Tab.UI
                 () => SubWorkDrilldownState.MeasurementSignature,
                 () => BWTWorkTabEffectiveSettings.GetInt(SettingIDs.LayoutWorkTabMaxVisiblePawns),
                 () => BWTWorkTabEffectiveSettings.GetBool(SettingIDs.LayoutWorkTabMinimumWidth));
-            _bodyRenderer = new WorkTabBodyRenderer(_viewportController);
+            _bodyRenderer = new WorkTabBodyRenderer(_viewportController, this);
             WorkGridDrawingSurface drawingSurface = new WorkGridDrawingSurface(
                 _viewportController,
                 _bodyRenderer,
@@ -593,6 +594,13 @@ namespace Better_Work_Tab.UI
                 invalidationVersion,
                 new WorkGridRenderConfiguration(renderFeatures, WorkGridLayerFlags.All),
                 WorkGridSelectionScope.Window);
+        }
+
+        // Public compatibility surface: Work Box Highlight patches this name and the named table argument.
+        [MethodImpl(MethodImplOptions.NoInlining)]
+        internal void DrawAllRowContent(PawnTable table, in WorkTabBodyRenderer.WorkTabBodyDrawPass pass)
+        {
+            WorkTabBodyRenderer.DrawRowContent(table, in pass);
         }
 
         private void RenderWorkGrid(in WorkTabView view)

@@ -43,6 +43,7 @@ namespace Better_Work_Tab.UI.WorkGrid.Rendering
         private const float RowCullBuffer = 60f;
 
         private readonly WorkTabViewportController _viewportController;
+        private readonly MainTabWindow_BetterWork _window;
         private readonly List<WorkTabLayoutColumn> _visibleRenderColumns = new List<WorkTabLayoutColumn>(64);
         private readonly List<InspectionColumnBinding> _inspectionColumnBindings =
             new List<InspectionColumnBinding>(64);
@@ -80,10 +81,11 @@ namespace Better_Work_Tab.UI.WorkGrid.Rendering
             internal bool IsPriorityCell { get; }
         }
 
-        internal WorkTabBodyRenderer(WorkTabViewportController viewportController)
+        internal WorkTabBodyRenderer(WorkTabViewportController viewportController, MainTabWindow_BetterWork window)
         {
             _viewportController = viewportController ??
                 throw new ArgumentNullException(nameof(viewportController));
+            _window = window ?? throw new ArgumentNullException(nameof(window));
         }
 
         internal void DrawRows(
@@ -263,10 +265,7 @@ namespace Better_Work_Tab.UI.WorkGrid.Rendering
             DrawAllHighlights(
                 pass.Rows, pass.Columns, pass.TotalWidth, pass.TotalHeight,
                 pass.RowGeometry, pass.VisibleRows);
-            DrawAllRowContent(
-                pass.Table, pass.Rows, pass.RenderColumns, pass.ViewWidth,
-                pass.NameColumn, pass.SnapshotLayer, pass.RowGeometry,
-                pass.VisibleRows, pass.VisibleColumns);
+            _window.DrawAllRowContent(pass.Table, in pass);
             DrawRowSeparators(
                 pass.Rows, pass.ViewWidth, pass.RowGeometry, pass.VisibleRows);
             DrawPreviewMembershipIndicators(
@@ -283,10 +282,7 @@ namespace Better_Work_Tab.UI.WorkGrid.Rendering
                 DrawAllHighlights(
                     pass.Rows, pass.Columns, pass.TotalWidth, pass.TotalHeight,
                     pass.RowGeometry, pass.VisibleRows));
-            SpineTiming.Time("WorkTab.Rows.DrawAllRowContent", () => DrawAllRowContent(
-                pass.Table, pass.Rows, pass.RenderColumns, pass.ViewWidth,
-                pass.NameColumn, pass.SnapshotLayer, pass.RowGeometry,
-                pass.VisibleRows, pass.VisibleColumns));
+            SpineTiming.Time("WorkTab.Rows.DrawAllRowContent", () => _window.DrawAllRowContent(pass.Table, in pass));
             SpineTiming.Time("WorkTab.Rows.DrawRowSeparators", () =>
                 DrawRowSeparators(
                     pass.Rows, pass.ViewWidth,
@@ -306,7 +302,7 @@ namespace Better_Work_Tab.UI.WorkGrid.Rendering
         /// Carries inputs for one body draw. Row geometry and visibility ranges
         /// are captured together after applying the horizontal scroll drag.
         /// </summary>
-        private readonly struct WorkTabBodyDrawPass
+        internal readonly struct WorkTabBodyDrawPass
         {
             internal WorkTabBodyDrawPass(
                 PawnTable table,
@@ -1201,17 +1197,11 @@ namespace Better_Work_Tab.UI.WorkGrid.Rendering
             return column.Column.workType == highlightedWorkType;
         }
 
-        private static void DrawAllRowContent(
-            PawnTable table,
-            List<RowDescriptor> rowDescriptors,
-            IReadOnlyList<WorkTabLayoutColumn> columns,
-            float viewWidth,
-            WorkTabLayoutColumn? nameColumn,
-            IWorkGridSnapshotLayer snapshotLayer,
-            WorkGridGeometrySnapshot rowGeometry,
-            WorkGridIndexRange visibleRows,
-            WorkGridIndexRange visibleColumns)
+        internal static void DrawRowContent(PawnTable table, in WorkTabBodyDrawPass pass)
         {
+            var rowDescriptors = pass.Rows;
+            var rowGeometry = pass.RowGeometry;
+            var visibleRows = pass.VisibleRows;
             float currentY = 0f;
             for (int i = visibleRows.Start; i < visibleRows.EndExclusive; i++)
             {
@@ -1221,16 +1211,16 @@ namespace Better_Work_Tab.UI.WorkGrid.Rendering
                 }
 
                 var descriptor = rowDescriptors[i];
-                Rect rowRect = new Rect(0f, currentY, viewWidth, descriptor.Height);
+                Rect rowRect = new Rect(0f, currentY, pass.ViewWidth, descriptor.Height);
                 DrawSingleRowContent(
                     table,
                     descriptor,
-                    columns,
+                    pass.RenderColumns,
                     rowRect,
-                    nameColumn,
+                    pass.NameColumn,
                     i,
-                    snapshotLayer,
-                    visibleColumns);
+                    pass.SnapshotLayer,
+                    pass.VisibleColumns);
                 if (rowGeometry == null)
                 {
                     currentY += descriptor.Height;
