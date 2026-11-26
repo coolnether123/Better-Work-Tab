@@ -410,14 +410,15 @@ namespace Better_Work_Tab.Features.Tutorial
                 return false;
             }
 
-            List<BWTTutorialAnchor> anchors = BWTTutorialGeometry.BuildInitialAnchors(inRect, layout);
+            int availableAnchorKinds = BWTTutorialLessonCatalog.GetAvailableAnchorKinds();
+            List<BWTTutorialAnchor> anchors = BWTTutorialGeometry.BuildInitialAnchors(inRect, layout, availableAnchorKinds);
 
             // Backwards through the paint order: the surface drawn last gets
             // first refusal, so whatever the player can see on top is what their
             // click reaches.
             for (int i = PaintOrder.Length - 1; i >= 0; i--)
             {
-                if (TryHandleSurfaceClick(PaintOrder[i], inRect, layout, anchors, presentation, point))
+                if (TryHandleSurfaceClick(PaintOrder[i], inRect, layout, anchors, availableAnchorKinds, presentation, point))
                 {
                     return true;
                 }
@@ -431,6 +432,7 @@ namespace Better_Work_Tab.Features.Tutorial
             Rect inRect,
             IWorkTabLayoutController layout,
             IList<BWTTutorialAnchor> anchors,
+            int availableAnchorKinds,
             TutorialPresentation presentation,
             Vector2 point)
         {
@@ -461,7 +463,7 @@ namespace Better_Work_Tab.Features.Tutorial
                     // unhandled so the click still reaches the grid beneath.
                     return presentation == TutorialPresentation.Selector &&
                            (BWTTutorialGeometry.TryResolveAnchorAt(inRect, layout, point, out BWTTutorialAnchor selected) &&
-                            BWTTutorialLessonCatalog.HasLessons(selected.Kind)
+                            BWTTutorialLessonCatalog.HasAvailableAnchor(availableAnchorKinds, selected.Kind)
                                ? Selector.TrySelectAnchorAt(new[] { selected }, point)
                                : Selector.TrySelectAnchorAt(anchors, point));
 

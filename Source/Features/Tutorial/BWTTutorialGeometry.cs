@@ -24,7 +24,8 @@ namespace Better_Work_Tab.Features.Tutorial
 
         internal static List<BWTTutorialAnchor> BuildInitialAnchors(
             Rect inRect,
-            IWorkTabLayoutController layout)
+            IWorkTabLayoutController layout,
+            int? availableAnchorKinds = null)
         {
             var anchors = new List<BWTTutorialAnchor>(3);
             if (layout?.Rows == null || layout.Columns == null)
@@ -57,7 +58,9 @@ namespace Better_Work_Tab.Features.Tutorial
                 }
             }
 
-            if (pawnRow.HasValue && nameColumn.HasValue)
+            int availableKinds = availableAnchorKinds ?? BWTTutorialLessonCatalog.GetAvailableAnchorKinds();
+            if (pawnRow.HasValue && nameColumn.HasValue &&
+                BWTTutorialLessonCatalog.HasAvailableAnchor(availableKinds, TutorialHubAnchor.PawnName))
             {
                 Rect rowRect = layout.GetScreenRect(pawnRow.Value);
                 Rect nameRect = WorkGridInteractionGeometry.GetAnimatedBodyScreenRect(
@@ -70,13 +73,15 @@ namespace Better_Work_Tab.Features.Tutorial
                     pawnRow.Value.Pawn));
             }
 
-            if (headerColumn.HasValue)
+            if (headerColumn.HasValue &&
+                BWTTutorialLessonCatalog.HasAvailableAnchor(availableKinds, TutorialHubAnchor.WorkHeader))
             {
                 WorkTabLayoutColumn column = headerColumn.Value;
                 anchors.Add(GetRenderedHeaderAnchor(column, layout));
             }
 
-            if (pawnRow.HasValue && priorityColumn.HasValue)
+            if (pawnRow.HasValue && priorityColumn.HasValue &&
+                BWTTutorialLessonCatalog.HasAvailableAnchor(availableKinds, TutorialHubAnchor.PriorityCell))
             {
                 WorkTabLayoutRow row = pawnRow.Value;
                 WorkTabLayoutColumn column = priorityColumn.Value;
@@ -90,7 +95,6 @@ namespace Better_Work_Tab.Features.Tutorial
                     column.SubWorkGiver));
             }
 
-            anchors.RemoveAll(anchor => !BWTTutorialLessonCatalog.HasLessons(anchor.Kind));
             return anchors;
         }
 

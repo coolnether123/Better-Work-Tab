@@ -198,11 +198,24 @@ namespace Better_Work_Tab.Features.Tutorial
             return Lessons.Where(lesson => lesson.BelongsTo(effective));
         }
 
-        internal static bool HasLessons(TutorialHubAnchor anchor)
+        internal static int GetAvailableAnchorKinds()
         {
             BWTTutorialCourse course = BetterWorkTabMod.Settings?.selectedTutorialCourse ?? BWTTutorialCourse.Full;
-            return ForCourse(course).Any(lesson => lesson.Anchor == anchor);
+            int availableKinds = 0;
+            foreach (BWTTutorialLessonDefinition lesson in Lessons)
+            {
+                if (lesson.Anchor != TutorialHubAnchor.None &&
+                    !HasAvailableAnchor(availableKinds, lesson.Anchor) && lesson.BelongsTo(course))
+                {
+                    availableKinds |= 1 << (int)lesson.Anchor;
+                }
+            }
+
+            return availableKinds;
         }
+
+        internal static bool HasAvailableAnchor(int availableKinds, TutorialHubAnchor anchor) =>
+            anchor != TutorialHubAnchor.None && (availableKinds & (1 << (int)anchor)) != 0;
 
         private static BWTTutorialLessonDefinition Lesson(
             string id,
