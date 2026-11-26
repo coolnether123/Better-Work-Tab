@@ -1,4 +1,5 @@
 using System;
+using System.Globalization;
 using System.Text.RegularExpressions;
 using Better_Work_Tab.UI.WorkGrid.Rendering;
 
@@ -9,7 +10,22 @@ namespace BetterWorkTab.WorkloadsV2.Deterministic
         public static void Run()
         {
             StripMarkupMatchesRimWorldRegexCorpus();
+            FitPreservesFormattingAndTextElements();
         }
+
+        private static void FitPreservesFormattingAndTextElements()
+        {
+            const string label = "Ana, <color=#cccccc>Botanist</color>";
+            TestAssert.Equal(label, PreparedPawnLabelText.Fit(label, 20f, Measure), "retain text that fits");
+            TestAssert.Equal("Ana, <color=#cccccc>Bot…</color>",
+                PreparedPawnLabelText.Fit(label, 9f, Measure), "preserve the title's rich text");
+            TestAssert.Equal("a\u0301…", PreparedPawnLabelText.Fit("a\u0301bc", 2f, Measure),
+                "keep combining marks with their base character");
+            TestAssert.Equal(string.Empty, PreparedPawnLabelText.Fit(label, 0.5f, Measure), "hide an ellipsis that cannot fit");
+        }
+
+        private static float Measure(string text) =>
+            StringInfo.ParseCombiningCharacters(PreparedPawnLabelText.StripMarkup(text)).Length;
 
         private static void StripMarkupMatchesRimWorldRegexCorpus()
         {

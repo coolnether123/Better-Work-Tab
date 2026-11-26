@@ -59,17 +59,13 @@ namespace BetterWorkTab.WorkloadsV2.Deterministic
                 "downstream packet values must not hide a broken label capture invariant");
             TestAssert.False(capture.IndexOf("TruncateForPreparedCell", StringComparison.Ordinal) >= 0,
                 "prepared labels must not use the former unconditional truncator");
-            TestAssert.False(capture.IndexOf("Text.CalcSize", StringComparison.Ordinal) >= 0,
-                "prepared labels must not repeat native's transient width check");
             TestAssert.False(capture.IndexOf("GenText.Truncate", StringComparison.Ordinal) >= 0,
-                "prepared labels must preserve native's stable full-label clipping result");
+                "prepared label measurement must avoid the native truncation cache");
             TestAssert.Contains(capture, "string resolvedLabel = nativeLabel.Resolve();",
                 "the complete native label must be resolved once");
             TestAssert.False(capture.IndexOf("preparedBaseText.Resolve", StringComparison.Ordinal) >= 0,
                 "prepared label variants must not re-enter ColoredText resolution");
             string captureMethod = MemberBody(capture, "internal static PreparedPawnLabelPresentation Capture(");
-            TestAssert.False(captureMethod.IndexOf("PreparedPawnLabelText.Truncate(", StringComparison.Ordinal) >= 0,
-                "prepared labels must not replace native clipping with an in-label ellipsis");
             TestAssert.False(captureMethod.IndexOf("\"...\"", StringComparison.Ordinal) >= 0,
                 "prepared labels must not synthesize an unconditional ellipsis");
             TestAssert.Equal(1, CountOccurrences(captureMethod, ".Resolve()"),
@@ -84,10 +80,10 @@ namespace BetterWorkTab.WorkloadsV2.Deterministic
                 "capture source identity must retain native name-color behavior");
             TestAssert.Contains(captureMethod,
                 "richText = PreparedPawnLabelText.StripMarkup(resolvedLabel)",
-                "contrast capture must strip role markup without changing native clipping");
+                "contrast capture must retain native role markup visibility");
             TestAssert.Contains(captureMethod,
-                "string preparedText = richText;",
-                "prepared labels must pass the complete presentation string to the live native label widget");
+                "string preparedText = FitLabel(richText, textWidth);",
+                "prepared labels must fit the presentation to the visible label geometry");
             TestAssert.Contains(captureMethod,
                 "float textWidth = columnWidth - 3f -",
                 "prepared label width must reserve only the native left padding and optional icon");
@@ -110,7 +106,7 @@ namespace BetterWorkTab.WorkloadsV2.Deterministic
                 "full snapshot rebuilds must reuse labels whose exact source and metric inputs are unchanged");
             TestAssert.True(
                 captureMethod.IndexOf("previous.MatchesSource(", StringComparison.Ordinal) <
-                    captureMethod.IndexOf("string preparedText = richText;", StringComparison.Ordinal),
+                    captureMethod.IndexOf("string preparedText = FitLabel(richText, textWidth);", StringComparison.Ordinal),
                 "exact reuse must be decided before rebuilding the prepared presentation");
             TestAssert.Contains(provider, "_reusablePawnLabels",
                 "label reuse must follow pawn identity across row movement and roster additions");

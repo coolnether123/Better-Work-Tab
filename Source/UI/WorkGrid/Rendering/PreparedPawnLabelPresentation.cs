@@ -114,6 +114,7 @@ namespace Better_Work_Tab.UI.WorkGrid.Rendering
             AccessTools.Method(typeof(PawnColumnWorker_Label), "GetLabel", new[] { typeof(Pawn) });
         private static readonly Func<PawnColumnWorker_Label, Pawn, TaggedString> GetLabel =
             AccessTools.MethodDelegate<Func<PawnColumnWorker_Label, Pawn, TaggedString>>(GetLabelMethod);
+        private static readonly Func<string, float> MeasureLabel = label => Text.CalcSize(label).x;
 
         internal static PreparedPawnLabelPresentation Capture(
             PawnColumnWorker_Label worker,
@@ -138,11 +139,6 @@ namespace Better_Work_Tab.UI.WorkGrid.Rendering
             float textWidth = columnWidth - 3f -
                 (worker.def.showIcon ? contentHeight : 0f);
 
-            // Native PawnColumnWorker_Label caches the original TaggedString
-            // after its first width check. Stable repaints therefore draw the
-            // full label and let Widgets.Label clip it to rect3. Preparing an
-            // uncached truncated value here would make the transient ellipsis
-            // permanent and diverge from the visible native result.
             string resolvedLabel = nativeLabel.Resolve();
             Color baseTextColor = Color.white;
             string richText;
@@ -178,7 +174,7 @@ namespace Better_Work_Tab.UI.WorkGrid.Rendering
                 return previous;
             }
 
-            string preparedText = richText;
+            string preparedText = FitLabel(richText, textWidth);
             return new PreparedPawnLabelPresentation(
                 richText,
                 preparedText,
@@ -188,6 +184,23 @@ namespace Better_Work_Tab.UI.WorkGrid.Rendering
                 contrast,
                 textWidth,
                 metricKey);
+        }
+
+        private static string FitLabel(string label, float width)
+        {
+            GameFont previousFont = Text.Font;
+            bool previousWrap = Text.WordWrap;
+            try
+            {
+                Text.Font = GameFont.Small;
+                Text.WordWrap = false;
+                return PreparedPawnLabelText.Fit(label, width, MeasureLabel);
+            }
+            finally
+            {
+                Text.Font = previousFont;
+                Text.WordWrap = previousWrap;
+            }
         }
 
         /// <summary>
