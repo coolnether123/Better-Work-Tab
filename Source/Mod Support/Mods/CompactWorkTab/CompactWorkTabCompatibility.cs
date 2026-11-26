@@ -25,21 +25,29 @@ namespace Better_Work_Tab.ModSupport.Mods.CompactWorkTab
                 return;
 
             Type priorityWorker = typeof(PawnColumnWorker_WorkPriority);
-            Guard(harmony, priorityWorker, nameof(PawnColumnWorker_WorkPriority.DoHeader), isPrefix: true);
-            Guard(harmony, priorityWorker, nameof(PawnColumnWorker_WorkPriority.GetMinHeaderHeight), isPrefix: false);
-            Guard(harmony, priorityWorker, "DoCell", isPrefix: false);
-            Guard(harmony, typeof(PawnColumnWorker_RemainingSpace), nameof(PawnColumnWorker_RemainingSpace.GetMinWidth), isPrefix: true);
-            Guard(harmony, typeof(PawnTable), "RecacheIfDirty", isPrefix: false);
+            int matched = Guard(harmony, priorityWorker, nameof(PawnColumnWorker_WorkPriority.DoHeader), isPrefix: true);
+            matched += Guard(harmony, priorityWorker, nameof(PawnColumnWorker_WorkPriority.GetMinHeaderHeight), isPrefix: false);
+            matched += Guard(harmony, priorityWorker, "DoCell", isPrefix: false);
+            matched += Guard(harmony, typeof(PawnColumnWorker_RemainingSpace), nameof(PawnColumnWorker_RemainingSpace.GetMinWidth), isPrefix: true);
+            matched += Guard(harmony, typeof(PawnTable), "RecacheIfDirty", isPrefix: false);
             Installed = true;
+
+            const int expected = 5;
+            string message = $"[BWT][Compact Work Tab] Matched {matched} of {expected} compatibility guards.";
+            if (matched < expected)
+                Log.Warning(message);
+            else
+                Log.Message(message);
         }
 
-        private static void Guard(Harmony harmony, Type targetType, string methodName, bool isPrefix)
+        private static int Guard(Harmony harmony, Type targetType, string methodName, bool isPrefix)
         {
             MethodInfo target = AccessTools.DeclaredMethod(targetType, methodName);
             HarmonyLib.Patches patches = target == null ? null : Harmony.GetPatchInfo(target);
             if (patches == null)
-                return;
+                return 0;
 
+            int matched = 0;
             IReadOnlyCollection<Patch> candidates = isPrefix ? patches.Prefixes : patches.Postfixes;
             string compactPatchType = "CompactWorkTab.Patches." + targetType.Name + "_" + methodName;
             foreach (Patch patch in candidates)
@@ -53,8 +61,10 @@ namespace Better_Work_Tab.ModSupport.Mods.CompactWorkTab
                     harmony.Patch(method, prefix: new HarmonyMethod(
                         typeof(CompactWorkTabCompatibility),
                         isPrefix ? nameof(RunVanillaInsideWorkWindow) : nameof(SkipInsideWorkWindow)));
+                    matched++;
                 }
             }
+            return matched;
         }
 
         // Compact's boolean prefixes skip vanilla by returning false. When
