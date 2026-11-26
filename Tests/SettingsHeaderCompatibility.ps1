@@ -7,8 +7,9 @@ No RimWorld process or Unity runtime is loaded.
 param(
     [Parameter(Mandatory = $true)][string]$BwtRoot,
     [Parameter(Mandatory = $true)][string]$LegacySpineRoot,
+    [string]$PriorSpineRoot,
     [Parameter(Mandatory = $true)][string]$HarmonyAssemblyPath,
-    [Parameter(Mandatory = $true)][ValidateSet('Embedded', 'Legacy', 'Both')][string]$Signature
+    [Parameter(Mandatory = $true)][ValidateSet('Embedded', 'Prior', 'Legacy', 'Both')][string]$Signature
 )
 $ErrorActionPreference = 'Stop'
 
@@ -22,9 +23,17 @@ function Read-HeaderMethod([string]$root, [int]$parameterCount) {
 }
 
 $headerMethods = @()
-if ($Signature -ne 'Legacy') { $headerMethods += Read-HeaderMethod $BwtRoot 6 }
-if ($Signature -ne 'Embedded') { $headerMethods += Read-HeaderMethod $LegacySpineRoot 4 }
-$expectedParameters = if ($Signature -eq 'Legacy') { 4 } else { 6 }
+if ($Signature -in 'Embedded', 'Both') { $headerMethods += Read-HeaderMethod $BwtRoot 6 }
+if ($Signature -in 'Prior', 'Both' -and $PriorSpineRoot) { $headerMethods += Read-HeaderMethod $PriorSpineRoot 5 }
+if ($Signature -in 'Legacy', 'Both') { $headerMethods += Read-HeaderMethod $LegacySpineRoot 4 }
+$expectedParameters = switch ($Signature) {
+    'Prior' {
+        if (!$PriorSpineRoot) { throw 'PriorSpineRoot is required for the five-parameter header.' }
+        5
+    }
+    'Legacy' { 4 }
+    default { 6 }
+}
 $patch = Get-Content -Raw -LiteralPath (Join-Path $BwtRoot 'Source\UI\Settings\BWTSettingsLabelAlignment.cs')
 $patch = $patch.Substring($patch.IndexOf('namespace Better_Work_Tab.UI.Settings'))
 [void][Reflection.Assembly]::LoadFrom($HarmonyAssemblyPath)
@@ -102,9 +111,12 @@ public static class HeaderCompatibilityContract
             var rect = new Rect(5f, 20f, 200f, 28f);
             var bounds = new Rect(45f, 999f, (i & 4) == 0 ? 120f : 0f, 999f);
             Color? accent = (i & 2) == 0 ? (Color?)null : new Color(0.2f, 0.4f, 0.6f, 0.8f);
-            cases[i] = expectedParameters == 6
-                ? new object[] { rect, bounds, "Heading", accent, (i & 1) != 0, (i & 8) != 0 }
-                : new object[] { rect, bounds, "Heading", accent };
+            switch (expectedParameters)
+            {
+                case 6: cases[i] = new object[] { rect, bounds, "Heading", accent, (i & 1) != 0, (i & 8) != 0 }; break;
+                case 5: cases[i] = new object[] { rect, bounds, "Heading", accent, (i & 1) != 0 }; break;
+                default: cases[i] = new object[] { rect, bounds, "Heading", accent }; break;
+            }
             before[i] = Draw(target, cases[i]);
         }
         try
