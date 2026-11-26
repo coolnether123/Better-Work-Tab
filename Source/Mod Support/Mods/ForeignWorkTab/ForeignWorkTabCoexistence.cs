@@ -40,6 +40,7 @@ namespace Better_Work_Tab.ModSupport.Mods.ForeignWorkTab
             {
                 WorkGridVanillaCompatibilityPolicy.DetectPartnerWorkBoxes();
                 WorkGridVanillaCompatibilityPolicy.DetectPartnerHeaders();
+                WorkGridVanillaCompatibilityPolicy.BindWorkTypeEditor();
                 Patch_JobGiver_Work_PawnCanUseWorkGiver.DetectMiscRobots();
                 FluffyWorkTabCoexistence.ApplyDesiredOwner();
             }

@@ -322,6 +322,13 @@ namespace Better_Work_Tab.Features.WorkGiverReassignments
             _cachedActivationState = null;
         }
 
+        internal static void NotifyWorkDefinitionsChanged()
+        {
+            InvalidateCaches();
+            if (Current.ProgramState == ProgramState.Playing)
+                NotifySubWorkDependentsChanged();
+        }
+
         internal static IDisposable BeginMutationBatch()
         {
             _mutationBatchDepth++;

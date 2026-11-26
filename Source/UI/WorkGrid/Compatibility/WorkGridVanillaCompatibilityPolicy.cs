@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Reflection;
+using Better_Work_Tab.Features.WorkGiverReassignments;
 using Better_Work_Tab.UI.WorkGrid.Projection;
 using Better_Work_Tab.ModSupport.Mods.FluffyWorkTab;
 using Better_Work_Tab.PawnOrganizer;
@@ -128,6 +129,27 @@ namespace Better_Work_Tab.UI.WorkGrid.Compatibility
             string assembly = patch.PatchMethod.DeclaringType?.Assembly.GetName().Name;
             return assembly == "baku.WorkTypeTag" || assembly == "EverydayIcons" ||
                    assembly == "WorkStudio" || assembly == "DivisionOfLabor";
+        }
+
+        internal static void BindWorkTypeEditor()
+        {
+            Type editor = AccessTools.TypeByName("BetterWorkType.WorkPatcher");
+            Type settings = editor?.Assembly.GetType("BetterWorkType.BwtSettings");
+            if (settings == null || editor.Assembly.GetName().Name != "WorkTypeEditor")
+                return;
+
+            MethodInfo apply = AccessTools.DeclaredMethod(editor, "Apply", new[] { settings });
+            if (apply == null)
+                return;
+
+            new Harmony("Coolnether123.betterworktab.worktypeeditor").Patch(apply,
+                postfix: new HarmonyMethod(typeof(WorkGridVanillaCompatibilityPolicy), nameof(AfterWorkTypeEditorApply)));
+        }
+
+        private static void AfterWorkTypeEditorApply(object __0)
+        {
+            if (__0 != null)
+                WorkGiverReassignmentManager.NotifyWorkDefinitionsChanged();
         }
 
         internal static bool ShouldUsePartnerWorkBox(Pawn pawn, Event evt)

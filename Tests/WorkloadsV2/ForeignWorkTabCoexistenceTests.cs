@@ -62,6 +62,8 @@ namespace BetterWorkTab.WorkloadsV2.Deterministic
             TestAssert.Contains(Read(root, "UI/Headers/WorkTabHeaderRenderer.cs"),
                 "!WorkGridVanillaCompatibilityPolicy.PartnerHasWorkPriorityHeaderPatches",
                 "partner headers must go through the patched worker");
+            TestAssert.Contains(boxes, "WorkGiverReassignmentManager.NotifyWorkDefinitionsChanged();",
+                "applying Work Type Editor changes must refresh BWT's definitions and grid");
             TestAssert.Contains(Read(root, "UI/WorkGrid/Interaction/WorkTabPriorityInputHandler.cs"),
                 "ShouldUsePartnerWorkBox(row.Pawn, evt)",
                 "the root input router must leave partner gestures for the cell");
