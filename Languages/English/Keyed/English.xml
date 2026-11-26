@@ -281,11 +281,11 @@
 <BWT_Tutorial_PrioritySchedule_ActionClose>Ctrl-click an hour cell to close the schedule.</BWT_Tutorial_PrioritySchedule_ActionClose>
 <BWT_Tutorial_PrioritySchedule_Outcome>Schedule saved. Ctrl-click the cell to edit all 24 hours.</BWT_Tutorial_PrioritySchedule_Outcome>
 <BWT_Tutorial_PriorityRange_Label>Set priority range</BWT_Tutorial_PriorityRange_Label>
-<BWT_Tutorial_PriorityRange_Preview>Open the priority source or maximum setting. Better Work Tab defaults to 1-9, supports 99, and works with compatible priority mods.</BWT_Tutorial_PriorityRange_Preview>
+<BWT_Tutorial_PriorityRange_Preview>Change the active priority range. In Auto, the slider only caps expansion. Moving it may leave the active range unchanged.</BWT_Tutorial_PriorityRange_Preview>
 <BWT_Tutorial_PriorityRange_Filter>Priority range</BWT_Tutorial_PriorityRange_Filter>
 <BWT_Tutorial_PriorityRange_FilterTooltip>Priority source and maximum-priority settings for the Work tab.</BWT_Tutorial_PriorityRange_FilterTooltip>
-<BWT_Tutorial_PriorityRange_Action>Drag the slider to set how many priority levels your colony can use.</BWT_Tutorial_PriorityRange_Action>
-<BWT_Tutorial_PriorityRange_Outcome>Priority range set. A wider range gives finer control.</BWT_Tutorial_PriorityRange_Outcome>
+<BWT_Tutorial_PriorityRange_Action>Change the active range. If the Auto cap leaves it unchanged, select Better Work Tab as the priority mode and adjust the slider.</BWT_Tutorial_PriorityRange_Action>
+<BWT_Tutorial_PriorityRange_Outcome>The active priority range changed.</BWT_Tutorial_PriorityRange_Outcome>
 <BWT_Tutorial_Unknown_Action>Return to the tutorial map and select an available lesson.</BWT_Tutorial_Unknown_Action>
 
 <BWT_Tutorial_RuleBuilder2_Label>Try Rule Builder 2.0</BWT_Tutorial_RuleBuilder2_Label>

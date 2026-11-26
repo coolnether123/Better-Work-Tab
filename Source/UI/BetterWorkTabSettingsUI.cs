@@ -50,15 +50,9 @@ namespace Better_Work_Tab.UI
                             settingsObject);
                         if (!BWTWorkloadSettingsOwnershipPolicy.IsPreviewActive)
                         {
-                            // Search-alias and tutorial progress are persisted
-                            // global UI state too. Do not advance either side
-                            // channel from an otherwise non-destructive
-                            // workload-preview interaction.
                             BWTSettingsAdaptiveSearchAliases.ConfirmInteraction(
                                 drawer,
                                 definition);
-                            BWTGeneralTutorial.NotifySettingsRowInteracted(
-                                definition?.Id);
                         }
                     };
                 },
@@ -70,6 +64,7 @@ namespace Better_Work_Tab.UI
                         BWTSettingsAdaptiveSearchAliases.Observe(drawer, settings);
                     }
                     BWTWorkloadSettingsOwnershipPolicy.EnsureFresh();
+                    BWTGeneralTutorial.CapturePriorityRangeBeforeSettingsInput();
                     drawer.ShowResetIcons = !settings.hideSettingResetIcons;
                     drawer.FocusHighlightColor = settings.Color_SettingFocusHighlight;
                     bool bulkOperationsBlocked =

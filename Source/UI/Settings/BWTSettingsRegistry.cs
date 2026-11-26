@@ -4,6 +4,7 @@ using System.Linq;
 using Better_Work_Tab;
 using Better_Work_Tab.Features;
 using Better_Work_Tab.Features.RaisedPriorityMaximum;
+using Better_Work_Tab.Features.Tutorial;
 using Better_Work_Tab.Features.WorkGiverReassignments;
 using Better_Work_Tab.Foundation.GameState;
 using Better_Work_Tab.ModSupport;
@@ -746,6 +747,7 @@ namespace Better_Work_Tab.UI.Settings
 
                 PriorityAuthorityBroker.InvalidateCaches();
                 Patch_WorkPriority_DoCell_Unified.ClearColorCache();
+                BWTGeneralTutorial.NotifyPriorityRangeSettingChanged();
             }
             )
                 .DefaultTo(DefaultSettings.priorityMode)
@@ -776,6 +778,7 @@ namespace Better_Work_Tab.UI.Settings
 
                 PriorityAuthorityBroker.InvalidateCaches();
                 Patch_WorkPriority_DoCell_Unified.ClearColorCache();
+                BWTGeneralTutorial.NotifyPriorityRangeSettingChanged();
             }
             )
                 .DefaultTo(DefaultSettings.maxPriority)

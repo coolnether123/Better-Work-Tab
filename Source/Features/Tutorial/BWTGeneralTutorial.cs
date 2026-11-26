@@ -99,6 +99,7 @@ namespace Better_Work_Tab.Features.Tutorial
         private static bool scheduleOpened;
         private static bool scheduleEdited;
         private static bool initialSubWorkActive;
+        private static int? priorityRangeBeforeSettingsInput;
         private static string observedLessonId = string.Empty;
         private static bool lessonAnchorIsLive;
         private static bool ownsCurrentPointer;
@@ -1106,18 +1107,24 @@ namespace Better_Work_Tab.Features.Tutorial
                    string.Equals(settings.activeTutorialLessonId, lessonId, StringComparison.Ordinal);
         }
 
-        internal static void NotifySettingsRowInteracted(string settingId)
+        internal static void CapturePriorityRangeBeforeSettingsInput()
         {
-            BetterWorkTabSettings settings = BetterWorkTabMod.Settings;
-            if (settings?.activeTutorialLessonId != PriorityRangeLesson)
-            {
-                return;
-            }
+            priorityRangeBeforeSettingsInput =
+                BetterWorkTabMod.Settings?.showGeneralTutorial == true &&
+                IsActiveLesson(PriorityRangeLesson, out int phase) && !IsCompletionPhase(phase)
+                    ? PriorityAuthorityBroker.GetEffectiveMaxPriority()
+                    : (int?)null;
+        }
 
-            BWTSettingsFocusRequest request = BWTWorkTabContextSettingsRouter
-                .BuildPriorityRangeFocusRequest(settings.priorityMode);
-            if (request.SettingIds.Contains(settingId, StringComparer.OrdinalIgnoreCase))
+        internal static void NotifyPriorityRangeSettingChanged()
+        {
+            if (priorityRangeBeforeSettingsInput.HasValue &&
+                BetterWorkTabMod.Settings?.showGeneralTutorial == true &&
+                IsActiveLesson(PriorityRangeLesson, out int phase) && !IsCompletionPhase(phase) &&
+                !BWTWorkloadSettingsOwnershipPolicy.IsPreviewActive &&
+                priorityRangeBeforeSettingsInput.Value != PriorityAuthorityBroker.GetEffectiveMaxPriority())
             {
+                priorityRangeBeforeSettingsInput = null;
                 CompleteLesson(PriorityRangeLesson);
             }
         }
