@@ -282,7 +282,7 @@ namespace Better_Work_Tab.UI.Headers
                     pass.Layout.TableOrigin.y + pass.Layout.HeaderHeight,
                     state.AnimatedGeometry.Width,
                     pass.TotalHeight);
-                DrawColumnHighlightAroundTutorialBand(pass.Layout, columnRect, useColor);
+                Widgets.DrawBoxSolid(columnRect, useColor);
             }
 
             if (state.ShouldHighlightRuleBuilderTarget &&
@@ -806,34 +806,6 @@ namespace Better_Work_Tab.UI.Headers
             }
 
             return SubWorkDrilldownState.GetExpandBesideHeaderAlpha(column.SubWorkParent);
-        }
-
-        private static void DrawColumnHighlightAroundTutorialBand(
-            IWorkTabLayoutController layout,
-            Rect columnRect,
-            Color color)
-        {
-            if (!BWTWorkTabTutorial.TryGetBandSpan(layout, out float bandTop, out float bandBottom) ||
-                bandBottom <= columnRect.yMin ||
-                bandTop >= columnRect.yMax)
-            {
-                Widgets.DrawBoxSolid(columnRect, color);
-                return;
-            }
-
-            if (bandTop > columnRect.yMin)
-            {
-                Widgets.DrawBoxSolid(
-                    new Rect(columnRect.x, columnRect.yMin, columnRect.width, bandTop - columnRect.yMin),
-                    color);
-            }
-
-            if (bandBottom < columnRect.yMax)
-            {
-                Widgets.DrawBoxSolid(
-                    new Rect(columnRect.x, bandBottom, columnRect.width, columnRect.yMax - bandBottom),
-                    color);
-            }
         }
     }
 }

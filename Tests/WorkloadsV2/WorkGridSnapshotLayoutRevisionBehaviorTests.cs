@@ -74,10 +74,9 @@ namespace BetterWorkTab.WorkloadsV2.Deterministic
                 view,
                 "(Snapshot == null || Snapshot.LayoutRevision == Geometry.Revision)",
                 "the pass view must reject a snapshot from an older geometry revision");
-            TestAssert.Contains(
-                shouldRebuild,
-                "WorkGridLayoutMetrics.TutorialPinnedHeight",
-                "tutorial strip geometry changes must invalidate the layout owner");
+            TestAssert.False(
+                shouldRebuild.Contains("TutorialPinnedHeight"),
+                "The docked tutorial strip must not change the Work grid geometry.");
             TestAssert.Contains(
                 rebuild,
                 "_layoutRevision++",

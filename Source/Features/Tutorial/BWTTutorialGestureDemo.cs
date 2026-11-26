@@ -51,7 +51,7 @@ namespace Better_Work_Tab.Features.Tutorial
             IWorkTabLayoutController layout)
         {
             GestureKind kind = ResolveKind(lessonId, phase);
-            if (kind == GestureKind.None || !anchor.IsValid)
+            if (kind == GestureKind.None || kind == GestureKind.HoldShift || !anchor.IsValid)
             {
                 return;
             }

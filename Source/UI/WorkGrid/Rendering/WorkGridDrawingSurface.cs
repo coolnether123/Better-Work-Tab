@@ -1,7 +1,6 @@
 using System;
 using Better_Work_Tab.Diagnostics;
 using Better_Work_Tab.Features.TimePriority;
-using Better_Work_Tab.Features.Tutorial;
 using Better_Work_Tab.Features.WorkGiverReassignments;
 using Better_Work_Tab.PawnOrganizer.API;
 using Better_Work_Tab.UI.Headers;
@@ -180,13 +179,6 @@ namespace Better_Work_Tab.UI.WorkGrid.Rendering
             }
 
             bool layoutEvent = Event.current.type == EventType.Layout;
-            if (!layoutEvent)
-            {
-                // The tutorial band is a pinned divider. Paint it after the header
-                // pass so Rule Builder's column selection cannot cover its text or
-                // separator, while row content below it still renders normally.
-                BWTWorkTabTutorial.DrawBand(layout);
-            }
             if (!layoutEvent && SubWorkDrilldownState.HasAnyDrilldown)
             {
                 if (SpineTiming.Enabled)

@@ -14,6 +14,10 @@ namespace BetterWorkTab.WorkloadsV2.Deterministic
             TestAssert.Equal(workTab.yMin - 12f, card.yMax, "The card clears the Work tab.");
             TestAssert.Equal(180f, card.height, "A card that fits keeps its measured height.");
 
+            Rect strip = BWTTutorialDock.Above(workTab, screen, workTab.width, 40f);
+            TestAssert.Equal(40f, strip.height, "The strip fits in one row.");
+            TestAssert.Equal(workTab.yMin - 12f, strip.yMax, "The strip leaves all Work grid rows intact.");
+
             workTab = new Rect(900f, 160f, 400f, 520f);
             card = BWTTutorialDock.Above(workTab, screen, 420f, 180f);
             TestAssert.Equal(12f, card.yMin, "The screen top limits tall cards.");

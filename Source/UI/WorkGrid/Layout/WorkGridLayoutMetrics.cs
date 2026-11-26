@@ -3,7 +3,6 @@
 using System.Collections.Generic;
 #endif
 using Better_Work_Tab.Features.TimePriority;
-using Better_Work_Tab.Features.Tutorial;
 using Better_Work_Tab.Features.WorkGiverReassignments;
 using Better_Work_Tab.PawnOrganizer;
 using Better_Work_Tab.PawnOrganizer.API;
@@ -34,12 +33,9 @@ namespace Better_Work_Tab.UI.WorkGrid.Layout
                 ? Mathf.Max(0f, SubWorkDrilldownState.GlobalRowReservedHeight)
                 : 0f;
 
-        internal static float TutorialPinnedHeight =>
-            Mathf.Max(0f, BWTTutorialStrip.ReservedHeight);
-
         internal static float GetPinnedRowsHeight()
         {
-            return SchedulePinnedHeight + SubWorkPinnedHeight + TutorialPinnedHeight;
+            return SchedulePinnedHeight + SubWorkPinnedHeight;
         }
 
         internal static float GetSubWorkBandTop(IWorkTabLayoutController layout)

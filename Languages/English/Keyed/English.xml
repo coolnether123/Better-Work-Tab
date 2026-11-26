@@ -184,6 +184,9 @@
 <BWT_Tutorial_Welcome_Full>Full tour</BWT_Tutorial_Welcome_Full>
 <BWT_Tutorial_Course_Recommended>{0} (recommended)</BWT_Tutorial_Course_Recommended>
 <BWT_Tutorial_NotNow>Not now</BWT_Tutorial_NotNow>
+<BWT_Tutorial_Paused>Paused</BWT_Tutorial_Paused>
+<BWT_Tutorial_Resume>Resume</BWT_Tutorial_Resume>
+<BWT_Tutorial_Pause>Pause</BWT_Tutorial_Pause>
 <BWT_Tutorial_ResumeOnWorkTab>Tour paused. Open Work to pick up where you left off.</BWT_Tutorial_ResumeOnWorkTab>
 <BWT_Tutorial_ResumeInSettings>Tour paused. Turn on Show Better Work Tab tutorial in Mod Settings to resume.</BWT_Tutorial_ResumeInSettings>
 <BWT_Tutorial_TourComplete>Tour complete. To take it again, choose Restart tour in Better Work Tab's Mod Settings.</BWT_Tutorial_TourComplete>

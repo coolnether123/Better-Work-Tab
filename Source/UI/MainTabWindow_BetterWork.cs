@@ -316,7 +316,6 @@ namespace Better_Work_Tab.UI
             UpdateTutorialAcceptKeyState();
             // The tutorial band contributes reserved height, so latch its
             // presence before any geometry below derives a table origin from it.
-            BWTWorkTabTutorial.RefreshStripReservation();
 
             bool dividerAnimationChanged = DividerCollapseAnimationState.Tick();
             dividerAnimationChanged |= DividerInsertionAnimationState.Tick();
@@ -876,6 +875,7 @@ namespace Better_Work_Tab.UI
 
             base.WindowOnGUI();
             BWTGeneralTutorial.DrawWelcomeCard(windowRect);
+            BWTGeneralTutorial.DrawDockedStrip(windowRect, Margin);
         }
 
         public override void OnCancelKeyPressed()

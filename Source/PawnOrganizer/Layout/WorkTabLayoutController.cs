@@ -1,4 +1,3 @@
-using Better_Work_Tab.Features.Tutorial;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -155,12 +154,6 @@ namespace Better_Work_Tab.PawnOrganizer
             float expectedSubWorkPinnedHeight = WorkGridLayoutMetrics.SubWorkPinnedHeight;
             if (_geometrySnapshot != null &&
                 !Approximately(_geometrySnapshot.SubWorkPinnedHeight, expectedSubWorkPinnedHeight))
-                return true;
-
-            // The tutorial band appears and disappears between lessons, so the
-            // published geometry must follow it for the same reason.
-            if (_geometrySnapshot != null &&
-                !Approximately(_geometrySnapshot.TutorialPinnedHeight, WorkGridLayoutMetrics.TutorialPinnedHeight))
                 return true;
 
             if (TimePriorityScheduleEditor.LayoutSignature != _lastTimePrioritySignature)
@@ -969,7 +962,6 @@ namespace Better_Work_Tab.PawnOrganizer
 
             float schedulePinnedHeight = WorkGridLayoutMetrics.SchedulePinnedHeight;
             float subWorkPinnedHeight = WorkGridLayoutMetrics.SubWorkPinnedHeight;
-            float tutorialPinnedHeight = WorkGridLayoutMetrics.TutorialPinnedHeight;
             int retainedBytes = (_geometryRows.Capacity * 8) + (_geometryColumns.Capacity * 24);
             _geometrySnapshot = new WorkGridGeometrySnapshot(
                 _layoutRevision,
@@ -977,7 +969,6 @@ namespace Better_Work_Tab.PawnOrganizer
                 _headerHeight,
                 schedulePinnedHeight,
                 subWorkPinnedHeight,
-                tutorialPinnedHeight,
                 _contentHeight,
                 publishedRowWidth,
                 _geometryRows.ToSnapshot(),

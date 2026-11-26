@@ -1,7 +1,4 @@
-using Better_Work_Tab.PawnOrganizer.API;
 using Better_Work_Tab.UI;
-using Better_Work_Tab.UI.WorkGrid.Layout;
-using Better_Work_Tab.UI.WorkGiverReassignments;
 using UnityEngine;
 using Verse;
 using Verse.Sound;
@@ -13,7 +10,8 @@ namespace Better_Work_Tab.Features.Tutorial
         Hidden,
         Browse,
         Lesson,
-        Complete
+        Complete,
+        Paused
     }
 
     internal readonly struct BWTTutorialStripContent
@@ -23,17 +21,20 @@ namespace Better_Work_Tab.Features.Tutorial
             string instruction,
             int completedCount,
             int totalCount,
-            int disabledFeatureCount = 0)
+            int disabledFeatureCount = 0,
+            string keycap = null)
         {
             Mode = mode;
             Instruction = instruction ?? string.Empty;
             CompletedCount = completedCount;
             TotalCount = totalCount;
             DisabledFeatureCount = disabledFeatureCount;
+            Keycap = keycap;
         }
 
         internal BWTTutorialStripMode Mode { get; }
         internal string Instruction { get; }
+        internal string Keycap { get; }
         internal int CompletedCount { get; }
         internal int TotalCount { get; }
 
@@ -54,7 +55,8 @@ namespace Better_Work_Tab.Features.Tutorial
             Rect instructionRect,
             Rect skipRect,
             Rect exitRect,
-            Rect discoverRect = default(Rect))
+            Rect discoverRect = default(Rect),
+            Rect keycapRect = default(Rect))
         {
             StripRect = stripRect;
             ProgressRect = progressRect;
@@ -62,6 +64,7 @@ namespace Better_Work_Tab.Features.Tutorial
             SkipRect = skipRect;
             ExitRect = exitRect;
             DiscoverRect = discoverRect;
+            KeycapRect = keycapRect;
         }
 
         internal Rect StripRect { get; }
@@ -70,27 +73,14 @@ namespace Better_Work_Tab.Features.Tutorial
         internal Rect SkipRect { get; }
         internal Rect ExitRect { get; }
         internal Rect DiscoverRect { get; }
+        internal Rect KeycapRect { get; }
         internal bool IsValid => StripRect.width > 1f && StripRect.height > 1f;
     }
 
-    /// <summary>
-    /// The tutorial's only instruction surface. It occupies a reserved band
-    /// between the Work headers and the pawn rows, so it sits next to every
-    /// anchor it points at and keeps the same position and shape whether the
-    /// colony has ten pawns or a hundred.
-    /// </summary>
     internal static class BWTTutorialStrip
     {
-        // Small-font text needs about 22px of line box, so the band has to clear
-        // that plus its padding or the instruction is clipped at both ends.
-        internal const float RowHeight = 48f;
-
-        // Angled header labels hang their stems slightly past the header lane.
-        // Starting the band flush with the lane bottom clipped those stems right
-        // where they end, so the leader lines stopped short of their column. This
-        // gap keeps them terminating in clear space, as they do with no band.
-        private const float TopGap = 6f;
-        private const float Padding = 5f;
+        internal const float RowHeight = 40f;
+        private const float Padding = 12f;
         private const float ButtonGap = 6f;
         private const float ButtonHeight = 22f;
         private const float ProgressWidth = 44f;
@@ -108,79 +98,17 @@ namespace Better_Work_Tab.Features.Tutorial
             BWTUiPalette.TutorFill.b,
             0.28f);
 
-        // The reserved height feeds Work-tab layout, so it must stay constant for
-        // a whole frame. Visibility is therefore latched once per Work-tab pass
-        // rather than re-derived from tutorial policy inside geometry code.
-        private static bool reserved;
-
-        /// <summary>
-        /// The clearance above the band.
-        ///
-        /// <see cref="TopGap"/> exists to give angled header stems somewhere to
-        /// terminate below the header lane. In a sub-work drilldown the global
-        /// priority row is already sitting in that space and drawing its own
-        /// separator, so adding the gap on top of it stacked two dividers and
-        /// left a band of dead pixels between the row and the band.
-        /// </summary>
-        private static float CurrentTopGap =>
-            WorkGridLayoutMetrics.SubWorkPinnedHeight > 0.5f ? 0f : TopGap;
-
-        internal static float ReservedHeight => reserved ? RowHeight + CurrentTopGap : 0f;
-
-        internal static bool IsReserved => reserved;
-
-        /// <summary>
-        /// Latches whether the band exists this frame. Call once per Work-tab
-        /// pass before any layout geometry is derived.
-        /// </summary>
-        internal static void RefreshReservation(bool visible)
-        {
-            reserved = visible;
-        }
-
-        /// <summary>
-        /// The vertical lane the band occupies, including the stem gap above it.
-        /// Column-wide chrome drawn before the band — hover highlights, target
-        /// tints — can use this span when it needs to part around the band. Row
-        /// overlays drawn afterwards may still paint over it like any divider.
-        /// </summary>
-        internal static bool TryGetBandSpan(
-            IWorkTabLayoutController layout,
-            out float top,
-            out float bottom)
-        {
-            top = 0f;
-            bottom = 0f;
-            if (!reserved || layout == null)
-            {
-                return false;
-            }
-
-            top = WorkGridLayoutMetrics.GetSubWorkBandTop(layout) +
-                WorkGridLayoutMetrics.SubWorkPinnedHeight;
-            bottom = top + CurrentTopGap + RowHeight;
-            return true;
-        }
-
         internal static BWTTutorialStripLayout BuildLayout(
-            IWorkTabLayoutController layout,
+            Rect strip,
             BWTTutorialStripContent content)
         {
-            if (!reserved || layout == null || content.Mode == BWTTutorialStripMode.Hidden)
+            if (strip.width <= 1f || strip.height < RowHeight ||
+                content.Mode == BWTTutorialStripMode.Hidden)
             {
                 return default(BWTTutorialStripLayout);
             }
 
-            // Sit in the pinned band directly under the header lane, below any
-            // schedule or sub-work band that already claimed space there.
-            float top = WorkGridLayoutMetrics.GetSubWorkBandTop(layout) +
-                WorkGridLayoutMetrics.SubWorkPinnedHeight +
-                CurrentTopGap;
-            float width = Mathf.Max(
-                layout.Table != null ? layout.Table.Size.x - 16f : 0f,
-                1f);
-            Rect strip = new Rect(layout.TableOrigin.x, top, width, RowHeight);
-            Rect inner = strip.ContractedBy(Padding);
+            Rect inner = new Rect(strip.x + Padding, strip.y + 4f, strip.width - Padding * 2f, strip.height - 8f);
             if (inner.width <= 1f)
             {
                 return new BWTTutorialStripLayout(strip, Rect.zero, inner, Rect.zero, Rect.zero);
@@ -198,7 +126,7 @@ namespace Better_Work_Tab.Features.Tutorial
                 rightEdge = exit.xMin - ButtonGap;
             }
 
-            if (content.Mode != BWTTutorialStripMode.Browse)
+            if (content.Mode == BWTTutorialStripMode.Lesson || content.Mode == BWTTutorialStripMode.Complete)
             {
                 float skipWidth = MeasureButtonWidth(SkipLabel(content.Mode));
                 skip = new Rect(rightEdge - skipWidth, buttonTop, skipWidth, ButtonHeight);
@@ -209,7 +137,8 @@ namespace Better_Work_Tab.Features.Tutorial
             // do one thing, and a second call to action next to it competes
             // with the instruction the band exists to carry.
             Rect discover = Rect.zero;
-            if (content.OffersDiscovery && content.Mode == BWTTutorialStripMode.Browse)
+            if (content.Mode == BWTTutorialStripMode.Lesson ||
+                (content.OffersDiscovery && content.Mode == BWTTutorialStripMode.Browse))
             {
                 float discoverWidth = MeasureButtonWidth(DiscoverLabel(content));
                 discover = new Rect(rightEdge - discoverWidth, buttonTop, discoverWidth, ButtonHeight);
@@ -222,6 +151,14 @@ namespace Better_Work_Tab.Features.Tutorial
             {
                 progress = new Rect(inner.x, inner.y, ProgressWidth, inner.height);
                 instructionLeft = progress.xMax + Padding;
+            }
+
+            Rect keycap = Rect.zero;
+            if (!string.IsNullOrEmpty(content.Keycap))
+            {
+                float keycapWidth = MeasureButtonWidth(content.Keycap);
+                keycap = new Rect(instructionLeft, buttonTop, keycapWidth, ButtonHeight);
+                instructionLeft = keycap.xMax + 8f;
             }
 
             Rect instruction = new Rect(
@@ -244,7 +181,7 @@ namespace Better_Work_Tab.Features.Tutorial
                     inner.height);
             }
 
-            return new BWTTutorialStripLayout(strip, progress, instruction, skip, exit, discover);
+            return new BWTTutorialStripLayout(strip, progress, instruction, skip, exit, discover, keycap);
         }
 
         internal static void Draw(BWTTutorialStripLayout layout, BWTTutorialStripContent content)
@@ -262,7 +199,16 @@ namespace Better_Work_Tab.Features.Tutorial
             Text.Font = GameFont.Small;
 
             bool complete = content.Mode == BWTTutorialStripMode.Complete;
-            DrawBandSurface(layout.StripRect);
+            bool paused = content.Mode == BWTTutorialStripMode.Paused;
+            DrawBandSurface(layout.StripRect, paused);
+            if (layout.KeycapRect.width > 1f)
+            {
+                Widgets.DrawBoxSolid(layout.KeycapRect, new Color(0.07f, 0.08f, 0.09f));
+                GUI.color = BWTUiPalette.TutorAccent;
+                Widgets.DrawBox(layout.KeycapRect, 1);
+                Text.Anchor = TextAnchor.MiddleCenter;
+                Widgets.Label(layout.KeycapRect, content.Keycap);
+            }
 
             if (layout.ProgressRect.width > 1f)
             {
@@ -270,7 +216,7 @@ namespace Better_Work_Tab.Features.Tutorial
             }
 
             Text.Anchor = TextAnchor.MiddleLeft;
-            GUI.color = Color.white;
+            GUI.color = paused ? new Color(0.74f, 0.74f, 0.74f) : Color.white;
             string instruction = complete
                 ? "✓  " + content.Instruction
                 : content.Instruction;
@@ -313,7 +259,8 @@ namespace Better_Work_Tab.Features.Tutorial
                 // Naming every switched-off feature means walking the catalog
                 // and translating each label, so it is built only for the frames
                 // where somebody is actually pointing at the button.
-                if (layout.DiscoverRect.Contains(Event.current?.mousePosition ?? new Vector2(-1f, -1f)))
+                if (content.Mode == BWTTutorialStripMode.Browse &&
+                    layout.DiscoverRect.Contains(Event.current?.mousePosition ?? new Vector2(-1f, -1f)))
                 {
                     TooltipHandler.TipRegion(
                         layout.DiscoverRect,
@@ -328,41 +275,17 @@ namespace Better_Work_Tab.Features.Tutorial
             Text.WordWrap = oldWordWrap;
         }
 
-        /// <summary>
-        /// Paints the band out of the same material as the sub-work global row,
-        /// which is the Work tab's other pinned band.
-        ///
-        /// <see cref="Widgets.DrawWindowBackgroundTutor"/> was the obvious choice
-        /// and the wrong one: it draws a RimWorld *window*, an opaque saturated
-        /// slab with a hard border on all four sides. A window is a thing that
-        /// floats above the tab, so painting one into a lane between the headers
-        /// and the pawn rows read as pasted on rather than built in. The dark
-        /// translucent wash below is what every other band in this tab is made
-        /// of, so the band now sits in the table instead of on top of it, and the
-        /// tutor palette survives where it carries meaning — as a tint and the
-        /// separator — instead of as the whole surface.
-        /// </summary>
-        private static void DrawBandSurface(Rect rect)
+        private static void DrawBandSurface(Rect rect, bool paused)
         {
             Color oldColor = GUI.color;
-
             Widgets.DrawBoxSolid(rect, SubWorkBandFill);
-            Widgets.DrawBoxSolid(rect, TutorTint);
+            if (!paused)
+            {
+                Widgets.DrawBoxSolid(rect, TutorTint);
+            }
 
-            // Mirrors the sub-work band's separator placement so consecutive
-            // bands rule off at the same inset and read as one system.
-            GUI.color = new Color(
-                BWTUiPalette.TutorAccent.r,
-                BWTUiPalette.TutorAccent.g,
-                BWTUiPalette.TutorAccent.b,
-                0.55f);
-            Widgets.DrawLineHorizontal(rect.xMin, rect.yMax - 3f, rect.width);
-
-            // A single faint rule along the top seats the band under the header
-            // lane. Anything heavier rebuilds the boxed-in look this replaced.
-            GUI.color = new Color(1f, 1f, 1f, 0.10f);
-            Widgets.DrawLineHorizontal(rect.xMin, rect.yMin, rect.width);
-
+            GUI.color = paused ? new Color(1f, 1f, 1f, 0.20f) : BWTUiPalette.TutorAccent;
+            Widgets.DrawLineHorizontal(rect.xMin, rect.yMax - 1f, rect.width);
             GUI.color = oldColor;
         }
 
@@ -404,6 +327,11 @@ namespace Better_Work_Tab.Features.Tutorial
 
         private static string ExitLabel(BWTTutorialStripMode mode)
         {
+            if (mode == BWTTutorialStripMode.Paused)
+            {
+                return T("BWT_Tutorial_Resume");
+            }
+
             return mode == BWTTutorialStripMode.Lesson
                 ? T("BWT_Tutorial_BackToMap")
                 : T("BWT_Tutorial_SkipForNow");
@@ -431,7 +359,9 @@ namespace Better_Work_Tab.Features.Tutorial
         /// </summary>
         private static string DiscoverLabel(BWTTutorialStripContent content)
         {
-            return "BWT_Tutorial_Discover_Button".Translate(content.DisabledFeatureCount);
+            return content.Mode == BWTTutorialStripMode.Lesson
+                ? T("BWT_Tutorial_Pause")
+                : "BWT_Tutorial_Discover_Button".Translate(content.DisabledFeatureCount);
         }
 
         private static float MeasureButtonWidth(string label)

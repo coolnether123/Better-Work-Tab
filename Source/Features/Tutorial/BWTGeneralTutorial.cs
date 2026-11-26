@@ -115,6 +115,9 @@ namespace Better_Work_Tab.Features.Tutorial
         private static float bandActiveSince = -1f;
         private static bool bandWasActive;
         private static bool tourWasDisplayed;
+        private static BetterWorkTabSettings pausedSettings;
+        private static Rect dockedStrip;
+        private static Vector2 workTabContentOrigin;
 
         internal static bool OwnsCurrentPointer => ownsCurrentPointer;
 
@@ -138,6 +141,7 @@ namespace Better_Work_Tab.Features.Tutorial
                 return;
             }
 
+            pausedSettings = null;
             settings.tutorialWelcomeCompleted = false;
             settings.activeTutorialLessonId = string.Empty;
             settings.tutorialLessonPhase = 0;
@@ -167,17 +171,18 @@ namespace Better_Work_Tab.Features.Tutorial
             get
             {
                 BetterWorkTabSettings settings = BetterWorkTabMod.Settings;
-                return settings != null &&
-                       !WorkTabEffectiveStateRuntime.IsPreviewActive &&
-                       TutorialVisibilityPolicy.AllowsWorkTabTutorial(
-                           Find.WindowStack?.IsOpen<Dialog_ModSettings>() == true) &&
-                       Find.WindowStack?.IsOpen<Window_BWTFluffyTutorial>() != true &&
-                       FluffyWorkTabPromptPolicy.AllowsTutorial(
-                           FluffyWorkTabMigrationPrompt.BlocksTutorialPresentation ||
-                           BWT20UpgradePrompt.BlocksTutorialPresentation) &&
+                return settings != null && MayShowTutorial &&
                        TutorialOwnershipPolicy.MainOwnsWorkTab(settings.showGeneralTutorial, legacyBetaFlag: false);
             }
         }
+
+        private static bool MayShowTutorial =>
+            !WorkTabEffectiveStateRuntime.IsPreviewActive &&
+            TutorialVisibilityPolicy.AllowsWorkTabTutorial(Find.WindowStack?.IsOpen<Dialog_ModSettings>() == true) &&
+            Find.WindowStack?.IsOpen<Window_BWTFluffyTutorial>() != true &&
+            FluffyWorkTabPromptPolicy.AllowsTutorial(
+                FluffyWorkTabMigrationPrompt.BlocksTutorialPresentation ||
+                BWT20UpgradePrompt.BlocksTutorialPresentation);
 
         private static TutorialPresentation Presentation
         {
@@ -261,7 +266,7 @@ namespace Better_Work_Tab.Features.Tutorial
 
             BetterWorkTabSettings settings = BetterWorkTabMod.Settings;
             report.AppendLine("active=" + IsActive);
-            if (!IsActive || settings == null)
+            if (settings == null || (!IsActive && !ReferenceEquals(pausedSettings, settings)))
             {
                 return;
             }
@@ -289,7 +294,7 @@ namespace Better_Work_Tab.Features.Tutorial
             report.AppendLine("bandMode=" + content.Mode);
             report.AppendLine("bandProgress=" + content.CompletedCount + "/" + content.TotalCount);
             report.AppendLine("bandInstruction=" + content.Instruction);
-            BWTTutorialStripLayout stripLayout = BWTTutorialStrip.BuildLayout(layout, content);
+            BWTTutorialStripLayout stripLayout = BWTTutorialStrip.BuildLayout(OffsetRect(dockedStrip, -workTabContentOrigin), content);
             report.AppendLine("bandValid=" + stripLayout.IsValid);
             report.AppendLine("bandRect=" + Describe(stripLayout.StripRect));
             report.AppendLine("bandSkipRect=" + Describe(stripLayout.SkipRect));
@@ -450,7 +455,7 @@ namespace Better_Work_Tab.Features.Tutorial
                                : Selector.TrySelectAnchorAt(anchors, point));
 
                 case BWTTutorialSurface.Band:
-                    return TryHandleStripClick(layout, point);
+                    return TryHandleStripClick(OffsetRect(dockedStrip, -workTabContentOrigin), point);
 
                 default:
                     return false;
@@ -482,12 +487,12 @@ namespace Better_Work_Tab.Features.Tutorial
             }
             else if (presentation == TutorialPresentation.Lesson)
             {
-                overSurface = StripContainsPointer(layout, pointer);
+                overSurface = OffsetRect(dockedStrip, -workTabContentOrigin).Contains(pointer);
             }
             else
             {
                 List<BWTTutorialAnchor> anchors = BWTTutorialGeometry.BuildInitialAnchors(inRect, layout);
-                overSurface = StripContainsPointer(layout, pointer) ||
+                overSurface = OffsetRect(dockedStrip, -workTabContentOrigin).Contains(pointer) ||
                     Selector.ContainsPointer(
                         GetWorkTabAttachmentBounds(inRect, Vector2.zero),
                         anchors,
@@ -538,8 +543,6 @@ namespace Better_Work_Tab.Features.Tutorial
             List<BWTTutorialAnchor> anchors = BWTTutorialGeometry.BuildInitialAnchors(inRect, layout);
             if (presentation == TutorialPresentation.Selector)
             {
-                // The band itself has already been drawn with the Work tab's
-                // other pinned bands; only the anchor overlay belongs up here.
                 DrawSelectorSurface(inRect, anchors, settings);
                 return;
             }
@@ -565,25 +568,54 @@ namespace Better_Work_Tab.Features.Tutorial
                 settings.tutorialLessonPhase);
         }
 
-        /// <summary>
-        /// Latches whether the tutorial band claims Work-tab height this frame.
-        /// </summary>
-        internal static void RefreshStripReservation()
+        internal static void DrawDockedStrip(Rect workTabRect, float margin)
         {
             BetterWorkTabSettings settings = BetterWorkTabMod.Settings;
             bool active = IsActive;
-            ObserveBandActivation(active && settings != null);
-            if (!active || settings == null)
+            bool paused = settings != null && !settings.showGeneralTutorial &&
+                          ReferenceEquals(pausedSettings, settings) && MayShowTutorial;
+            dockedStrip = Rect.zero;
+            if (!active && !paused)
             {
-                BWTTutorialStrip.RefreshReservation(false);
+                ObserveBandActivation(false);
                 return;
             }
 
-            EnsureState(settings);
-            TutorialPresentation presentation = Presentation;
-            BWTTutorialStrip.RefreshReservation(
-                presentation == TutorialPresentation.Lesson ||
-                presentation == TutorialPresentation.Selector);
+            if (active)
+            {
+                EnsureState(settings);
+            }
+
+            BWTTutorialStripContent content = BuildStripContent(settings, Presentation);
+            bool visible = content.Mode != BWTTutorialStripMode.Hidden;
+            ObserveBandActivation(visible);
+            if (!visible)
+            {
+                return;
+            }
+
+            dockedStrip = BWTTutorialDock.Above(workTabRect,
+                new Vector2(Verse.UI.screenWidth, Verse.UI.screenHeight),
+                workTabRect.width, BWTTutorialStrip.RowHeight);
+            workTabContentOrigin = workTabRect.position + new Vector2(margin, margin);
+            if (dockedStrip.height < BWTTutorialStrip.RowHeight)
+            {
+                dockedStrip = Rect.zero;
+                return;
+            }
+
+            Rect local = new Rect(0f, 0f, dockedStrip.width, dockedStrip.height);
+            Find.WindowStack.ImmediateWindow(17092132, dockedStrip, WindowLayer.Super, () =>
+            {
+                Event evt = Event.current;
+                if (evt.type == EventType.MouseDown && evt.button == 0 &&
+                    TryHandleStripClick(local, evt.mousePosition))
+                {
+                    evt.Use();
+                }
+
+                BWTTutorialStrip.Draw(BWTTutorialStrip.BuildLayout(local, content), content);
+            }, doBackground: false, absorbInputAroundWindow: false, shadowAlpha: 0.25f);
         }
 
         private static BWTTutorialStripContent BuildStripContent(
@@ -591,6 +623,18 @@ namespace Better_Work_Tab.Features.Tutorial
             TutorialPresentation presentation)
         {
             if (settings == null)
+            {
+                return default(BWTTutorialStripContent);
+            }
+
+            if (!settings.showGeneralTutorial && ReferenceEquals(pausedSettings, settings))
+            {
+                return new BWTTutorialStripContent(BWTTutorialStripMode.Paused,
+                    T("BWT_Tutorial_Paused"), 0, 0);
+            }
+
+            if (!settings.showGeneralTutorial ||
+                (presentation != TutorialPresentation.Lesson && presentation != TutorialPresentation.Selector))
             {
                 return default(BWTTutorialStripContent);
             }
@@ -604,7 +648,10 @@ namespace Better_Work_Tab.Features.Tutorial
                     complete ? BWTTutorialStripMode.Complete : BWTTutorialStripMode.Lesson,
                     GetLessonBody(lessonId, settings.tutorialLessonPhase),
                     completed,
-                    total);
+                    total,
+                    keycap: lessonId == PrioritySkillLesson && settings.tutorialLessonPhase == 0
+                        ? T("BWT_Tutorial_Gesture_HoldShift")
+                        : null);
             }
 
             if (presentation == TutorialPresentation.Selector)
@@ -645,32 +692,6 @@ namespace Better_Work_Tab.Features.Tutorial
             }
         }
 
-        /// <summary>
-        /// Draws the tutorial band in the Work tab's pinned lane. Called from the
-        /// band draw phase so anything the grid paints afterwards — drag guides,
-        /// row overlays — lands on top of it, as it would over any divider.
-        /// </summary>
-        internal static void DrawBand(IWorkTabLayoutController layout)
-        {
-            if (!BWTTutorialStrip.IsReserved || !IsActive)
-            {
-                return;
-            }
-
-            BetterWorkTabSettings settings = BetterWorkTabMod.Settings;
-            if (settings == null)
-            {
-                return;
-            }
-
-            BWTTutorialStripContent content = BuildStripContent(settings, Presentation);
-            BWTTutorialStrip.Draw(BWTTutorialStrip.BuildLayout(layout, content), content);
-        }
-
-        /// <summary>
-        /// The band claims clicks anywhere inside itself, not just on its buttons,
-        /// so a stray click never falls through to the grid underneath it.
-        /// </summary>
         private static void ObserveBandActivation(bool active)
         {
             if (active && !bandWasActive)
@@ -685,16 +706,11 @@ namespace Better_Work_Tab.Features.Tutorial
             bandActiveSince >= 0f &&
             Time.realtimeSinceStartup - bandActiveSince >= BandInputSettleSeconds;
 
-        private static bool TryHandleStripClick(IWorkTabLayoutController layout, Vector2 point)
+        private static bool TryHandleStripClick(Rect strip, Vector2 point)
         {
-            if (!BWTTutorialStrip.IsReserved)
-            {
-                return false;
-            }
-
             BetterWorkTabSettings settings = BetterWorkTabMod.Settings;
             BWTTutorialStripContent content = BuildStripContent(settings, Presentation);
-            BWTTutorialStripLayout stripLayout = BWTTutorialStrip.BuildLayout(layout, content);
+            BWTTutorialStripLayout stripLayout = BWTTutorialStrip.BuildLayout(strip, content);
             if (!stripLayout.IsValid || !stripLayout.StripRect.Contains(point))
             {
                 return false;
@@ -711,7 +727,14 @@ namespace Better_Work_Tab.Features.Tutorial
 
             if (stripLayout.DiscoverRect.width > 1f && stripLayout.DiscoverRect.Contains(point))
             {
-                OpenDisabledFeatureSettings(settings);
+                if (content.Mode == BWTTutorialStripMode.Lesson)
+                {
+                    Pause();
+                }
+                else
+                {
+                    OpenDisabledFeatureSettings(settings);
+                }
             }
             else if (stripLayout.SkipRect.width > 1f && stripLayout.SkipRect.Contains(point))
             {
@@ -729,6 +752,13 @@ namespace Better_Work_Tab.Features.Tutorial
                 if (content.Mode == BWTTutorialStripMode.Lesson)
                 {
                     ReturnToSelection();
+                }
+                else if (content.Mode == BWTTutorialStripMode.Paused)
+                {
+                    pausedSettings = null;
+                    settings.showGeneralTutorial = true;
+                    settings.Write();
+                    PlayTutorialSound("Tick_High");
                 }
                 else
                 {
@@ -762,19 +792,6 @@ namespace Better_Work_Tab.Features.Tutorial
             BWTSettingsContextFocus.Request(request);
             BetterWorkTabSettingsWindowService.Open(toggleExisting: false);
             PlayTutorialSound("Tick_High");
-        }
-
-        private static bool StripContainsPointer(IWorkTabLayoutController layout, Vector2 pointer)
-        {
-            if (!BWTTutorialStrip.IsReserved)
-            {
-                return false;
-            }
-
-            BWTTutorialStripLayout stripLayout = BWTTutorialStrip.BuildLayout(
-                layout,
-                BuildStripContent(BetterWorkTabMod.Settings, Presentation));
-            return stripLayout.IsValid && stripLayout.StripRect.Contains(pointer);
         }
 
         internal static void ObserveInteraction(BWTTutorialInteraction interaction)
@@ -1717,11 +1734,12 @@ namespace Better_Work_Tab.Features.Tutorial
         {
             BetterWorkTabSettings settings = BetterWorkTabMod.Settings;
             settings.showGeneralTutorial = false;
+            pausedSettings = settings;
             settings.Write();
             WelcomeBody.Reset();
             BWTTutorialGestureDemo.Reset();
             Selector.Reset();
-            ShowTourExit("BWT_Tutorial_ResumeInSettings");
+            tourWasDisplayed = false;
             PlayTutorialSound("Tick_Low");
         }
 
@@ -1733,6 +1751,7 @@ namespace Better_Work_Tab.Features.Tutorial
 
         internal static void NotifyTutorialSettingChanged(BetterWorkTabSettings settings)
         {
+            pausedSettings = null;
             if (!settings.showGeneralTutorial && tourWasDisplayed)
             {
                 ShowTourExit("BWT_Tutorial_ResumeInSettings");
@@ -1754,6 +1773,7 @@ namespace Better_Work_Tab.Features.Tutorial
 
         internal static void ChooseCourse(BetterWorkTabSettings settings)
         {
+            pausedSettings = null;
             settings.showGeneralTutorial = true;
             settings.tutorialWelcomeCompleted = false;
             WelcomeBody.Reset();
