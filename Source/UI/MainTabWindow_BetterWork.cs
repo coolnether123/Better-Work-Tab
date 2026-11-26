@@ -875,6 +875,7 @@ namespace Better_Work_Tab.UI
             }
 
             base.WindowOnGUI();
+            BWTGeneralTutorial.DrawWelcomeCard(windowRect);
         }
 
         public override void OnCancelKeyPressed()

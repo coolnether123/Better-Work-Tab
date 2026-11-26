@@ -75,17 +75,7 @@ namespace Better_Work_Tab.Features.Tutorial
         internal const string FluffyCoexistenceLesson = BWTTutorialLessonCatalog.FluffyCoexistence;
 
         private static readonly BWTTutorialSelector Selector = new BWTTutorialSelector();
-        private static readonly TutorialOverlayController WelcomeOverlay = new TutorialOverlayController(
-            new TutorialOverlayStyle
-            {
-                CardWidth = 408f,
-                CardPadding = 10f,
-                DimColor = new Color(0f, 0f, 0f, 0.10f),
-                LayoutAnimationSeconds = 0f
-            });
-        private static readonly List<Rect> NoWelcomeFocusRects = new List<Rect>();
-        private static readonly List<TutorialOverlayShortcutHint> NoWelcomeShortcutHints =
-            new List<TutorialOverlayShortcutHint>();
+        private static readonly TutorialTextViewport WelcomeBody = new TutorialTextViewport();
         private static BWTTutorialAnchor lessonAnchor;
         private static int initialScheduleEditRevision;
         private static int initialDividerCount;
@@ -169,7 +159,7 @@ namespace Better_Work_Tab.Features.Tutorial
 
             lessonAnchor = default(BWTTutorialAnchor);
             lessonAnchorIsLive = false;
-            WelcomeOverlay.ResetAnimation();
+            WelcomeBody.Reset();
         }
 
         internal static bool IsActive
@@ -213,15 +203,7 @@ namespace Better_Work_Tab.Features.Tutorial
             TutorialPresentation presentation = Presentation;
             if (presentation == TutorialPresentation.Welcome)
             {
-                return WelcomeOverlay.TryHandleInput(
-                    GetWelcomeBounds(inRect),
-                    BuildWelcomeContent(),
-                    NoWelcomeFocusRects,
-                    evt,
-                    StartRecommendedCourse,
-                    StartOtherCourse,
-                    null,
-                    DismissWelcome);
+                return false;
             }
 
             // Clicks go through the one ordered walk shared with the harness, so
@@ -496,11 +478,7 @@ namespace Better_Work_Tab.Features.Tutorial
             bool overSurface;
             if (presentation == TutorialPresentation.Welcome)
             {
-                overSurface = WelcomeOverlay.ContainsPointer(
-                    GetWelcomeBounds(inRect),
-                    BuildWelcomeContent(),
-                    NoWelcomeFocusRects,
-                    pointer);
+                overSurface = false;
             }
             else if (presentation == TutorialPresentation.Lesson)
             {
@@ -534,7 +512,7 @@ namespace Better_Work_Tab.Features.Tutorial
             EnsureState(settings);
             if (Presentation == TutorialPresentation.Welcome)
             {
-                return WelcomeOverlay.TryHandleAcceptKey(BuildWelcomeContent(), StartRecommendedCourse);
+                StartCourse(settings, BWTTutorialCourse.Full);
             }
 
             Event.current?.Use();
@@ -554,15 +532,6 @@ namespace Better_Work_Tab.Features.Tutorial
             TutorialPresentation presentation = Presentation;
             if (presentation == TutorialPresentation.Welcome)
             {
-                WelcomeOverlay.Draw(
-                    GetWelcomeBounds(inRect),
-                    BuildWelcomeContent(),
-                    NoWelcomeFocusRects,
-                    NoWelcomeShortcutHints,
-                    StartRecommendedCourse,
-                    StartOtherCourse,
-                    null,
-                    DismissWelcome);
                 return;
             }
 
@@ -1646,13 +1615,6 @@ namespace Better_Work_Tab.Features.Tutorial
             return new Rect(rect.x + offset.x, rect.y + offset.y, rect.width, rect.height);
         }
 
-        private static Rect GetWelcomeBounds(Rect inRect)
-        {
-            const float bottomBarClearance = 70f;
-            inRect.height = Mathf.Max(1f, inRect.height - bottomBarClearance);
-            return inRect;
-        }
-
         private static Rect GetWorkTabAttachmentBounds(Rect inRect, Vector2 rootOffset)
         {
             Rect root = OffsetRect(inRect, rootOffset);
@@ -1756,7 +1718,7 @@ namespace Better_Work_Tab.Features.Tutorial
             BetterWorkTabSettings settings = BetterWorkTabMod.Settings;
             settings.showGeneralTutorial = false;
             settings.Write();
-            WelcomeOverlay.ResetAnimation();
+            WelcomeBody.Reset();
             BWTTutorialGestureDemo.Reset();
             Selector.Reset();
             ShowTourExit("BWT_Tutorial_ResumeInSettings");
@@ -1794,20 +1756,86 @@ namespace Better_Work_Tab.Features.Tutorial
         {
             settings.showGeneralTutorial = true;
             settings.tutorialWelcomeCompleted = false;
-            WelcomeOverlay.ResetAnimation();
+            WelcomeBody.Reset();
             NotifyWorkloadPresentationOpened();
             settings.Write();
         }
 
-        private static TutorialOverlayContent BuildWelcomeContent()
+        internal static void DrawWelcomeCard(Rect workTabRect)
         {
-            BWTTutorialCourse recommended = ResolveWelcomeCourse();
-            return new TutorialOverlayContent(
-                T("BWT_Tutorial_Welcome_Title"),
-                T("BWT_Tutorial_Welcome_Body"),
-                primaryButton: WelcomeCourseLabel(recommended, recommended),
-                dismissButton: T("BWT_Tutorial_NotNow"),
-                secondaryButton: WelcomeCourseLabel(OtherCourse(recommended), recommended));
+            // ImmediateWindow owns the clip and input outside the Work tab's GUI group.
+            if (!IsActive)
+            {
+                return;
+            }
+
+            BetterWorkTabSettings settings = BetterWorkTabMod.Settings;
+            EnsureState(settings);
+            if (Presentation != TutorialPresentation.Welcome)
+            {
+                return;
+            }
+
+            const float padding = 12f;
+            const float titleHeight = 30f;
+            const float buttonHeight = 32f;
+            const float buttonGap = 6f;
+            const float bodyGap = 12f;
+            string body = T("BWT_Tutorial_Welcome_Body");
+            float screenWidth = Verse.UI.screenWidth;
+            float screenHeight = Verse.UI.screenHeight;
+            float width = Mathf.Min(420f, screenWidth - padding * 2f);
+            float innerWidth = width - padding * 2f;
+            GameFont previousFont = Text.Font;
+            bool previousWrap = Text.WordWrap;
+            Text.Font = GameFont.Small;
+            Text.WordWrap = true;
+            float bodyHeight = Mathf.Ceil(Text.CalcHeight(body, innerWidth));
+            Text.Font = previousFont;
+            Text.WordWrap = previousWrap;
+
+            float chromeHeight = padding * 2f + titleHeight + bodyGap + buttonHeight * 2f + buttonGap;
+            Rect card = BWTTutorialDock.Above(workTabRect, new Vector2(screenWidth, screenHeight),
+                width, chromeHeight + bodyHeight);
+            if (card.height < chromeHeight || innerWidth <= 0f)
+            {
+                return;
+            }
+
+            Find.WindowStack.ImmediateWindow(17092131, card, WindowLayer.Super, () =>
+            {
+                Widgets.DrawWindowBackgroundTutor(new Rect(0f, 0f, card.width, card.height));
+                GameFont oldFont = Text.Font;
+                TextAnchor oldAnchor = Text.Anchor;
+                Text.Anchor = TextAnchor.UpperLeft;
+                Text.Font = GameFont.Medium;
+                Widgets.Label(new Rect(padding, padding, innerWidth, titleHeight), T("BWT_Tutorial_Welcome_Title"));
+                WelcomeBody.Draw(new Rect(padding, padding + titleHeight, innerWidth, card.height - chromeHeight), body);
+                Text.Font = GameFont.Small;
+
+                float actionsY = card.height - padding - buttonHeight * 2f - buttonGap;
+                if (Widgets.ButtonText(new Rect(padding, actionsY, innerWidth, buttonHeight),
+                        WelcomeCourseLabel(BWTTutorialCourse.Full, BWTTutorialCourse.Full)))
+                {
+                    StartCourse(settings, BWTTutorialCourse.Full);
+                }
+
+                float secondaryWidth = (innerWidth - buttonGap) / 2f;
+                float secondaryY = actionsY + buttonHeight + buttonGap;
+                if (Widgets.ButtonText(new Rect(padding, secondaryY, secondaryWidth, buttonHeight),
+                        WelcomeCourseLabel(BWTTutorialCourse.WhatsNew20, BWTTutorialCourse.Full)))
+                {
+                    StartCourse(settings, BWTTutorialCourse.WhatsNew20);
+                }
+                else if (Widgets.ButtonText(new Rect(padding + secondaryWidth + buttonGap, secondaryY, secondaryWidth, buttonHeight),
+                             T("BWT_Tutorial_NotNow")))
+                {
+                    DismissWelcome();
+                }
+
+                Text.Anchor = oldAnchor;
+                Text.Font = oldFont;
+            }, doBackground: false, absorbInputAroundWindow: false, shadowAlpha: 0.35f);
         }
 
         internal static string WelcomeCourseLabel(BWTTutorialCourse course, BWTTutorialCourse recommended)
@@ -1818,26 +1846,6 @@ namespace Better_Work_Tab.Features.Tutorial
             return course == recommended
                 ? "BWT_Tutorial_Course_Recommended".Translate(label).ToString()
                 : label;
-        }
-
-        private static void StartRecommendedCourse()
-        {
-            StartCourse(BetterWorkTabMod.Settings, ResolveWelcomeCourse());
-        }
-
-        private static void StartOtherCourse()
-        {
-            StartCourse(BetterWorkTabMod.Settings, OtherCourse(ResolveWelcomeCourse()));
-        }
-
-        private static BWTTutorialCourse OtherCourse(BWTTutorialCourse course) =>
-            course == BWTTutorialCourse.WhatsNew20 ? BWTTutorialCourse.Full : BWTTutorialCourse.WhatsNew20;
-
-        private static BWTTutorialCourse ResolveWelcomeCourse()
-        {
-            return BetterWorkTabMod.Settings?.tutorialMigratedFromPublic105 == true
-                ? BWTTutorialCourse.WhatsNew20
-                : BWTTutorialCourse.Full;
         }
 
         private static void StartCourse(BetterWorkTabSettings settings, BWTTutorialCourse course)
@@ -1854,7 +1862,7 @@ namespace Better_Work_Tab.Features.Tutorial
             settings.tutorialWelcomeCompleted = true;
             settings.showGeneralTutorial = true;
             settings.tutorialFlowVersion = CurrentFlowVersion;
-            WelcomeOverlay.ResetAnimation();
+            WelcomeBody.Reset();
             Selector.Reset();
             settings.Write();
             PlayTutorialSound("Tick_High");
@@ -1901,7 +1909,7 @@ namespace Better_Work_Tab.Features.Tutorial
                 ref settings.showGeneralTutorial,
                 continueWalkthrough: false);
             settings.tutorialFlowVersion = CurrentFlowVersion;
-            WelcomeOverlay.ResetAnimation();
+            WelcomeBody.Reset();
             Selector.Reset();
             settings.Write();
             ShowTourExit("BWT_Tutorial_ResumeInSettings");

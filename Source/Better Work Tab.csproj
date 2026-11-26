@@ -246,6 +246,7 @@
     <Compile Include="Features\Tutorial\BWTTutorialAnchor.cs" />
     <Compile Include="Features\Tutorial\BWTTutorialSelector.cs" />
     <Compile Include="Features\Tutorial\BWTTutorialStrip.cs" />
+    <Compile Include="Features\Tutorial\BWTTutorialDock.cs" />
     <Compile Include="UI\BWTUiPalette.cs" />
     <Compile Include="Features\Tutorial\BWTTutorialLessonCatalog.cs" />
     <Compile Include="Features\Tutorial\BWTTutorialFeatureDiscovery.cs" />

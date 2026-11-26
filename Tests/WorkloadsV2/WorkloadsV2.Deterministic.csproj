@@ -85,6 +85,8 @@
     <Compile Include="Stubs\TutorialSelectorStubs.cs" />
     <Compile Include="Stubs\TutorialUpgradeStubs.cs" />
     <Compile Include="TutorialUpgradeTests.cs" />
+    <Compile Include="TutorialDockTests.cs" />
+    <Compile Include="..\..\Source\Features\Tutorial\BWTTutorialDock.cs" Link="Production\BWTTutorialDock.cs" />
     <Compile Include="Stubs\MultiplayerApiStubs.cs" />
     <Compile Include="Stubs\UnityGuiStubs.cs" />
     <Compile Include="TestAssert.cs" />
