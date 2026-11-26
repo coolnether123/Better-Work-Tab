@@ -322,6 +322,23 @@ namespace Better_Work_Tab.UI.Settings
             return false;
         }
 
+        private static bool DrawLegacyWorkloadsToggle(
+            Rect rect,
+            string label,
+            string tooltip,
+            object settingsObject,
+            bool disabled)
+        {
+            if (!(settingsObject is BetterWorkTabSettings settings))
+            {
+                return false;
+            }
+
+            bool useLegacy = BWTWorkloadSettingsOwnershipPolicy.ResolveLegacyMode(settings);
+            return SettingWidgets.DrawBool(rect, label, ref useLegacy, tooltip, disabled) &&
+                BWTWorkloadSettingsOwnershipPolicy.HandleLegacyWorkloadModeChanged(settings, useLegacy);
+        }
+
         private static bool DrawSubWorkTransitionMode(
             Rect rect,
             string label,
@@ -567,9 +584,16 @@ namespace Better_Work_Tab.UI.Settings
                 .FormattedAs("{0}%");
 
             schema.Root.Under(FeaturesWorkloads)
-                .Toggle(AdvancedWorkloadsLegacy, settings => settings.useLegacyWorkloads, "Use legacy Workloads (1.0.5)",
+                .Field(AdvancedWorkloadsLegacy, settings => settings.useLegacyWorkloads, SettingType.Custom, "Use legacy Workloads (1.0.5)",
                         tooltip: "Use the original Workloads behavior from Better Work Tab 1.0.5 instead of the modern Workloads implementation.",
-                        onChanged: settings => BWTWorkloadSettingsOwnershipPolicy.HandleLegacyWorkloadModeChanged(settings))
+                        configure: definition =>
+                        {
+                            definition.CustomDrawer = DrawLegacyWorkloadsToggle;
+                            definition.CustomHasNonDefaultValue = settings =>
+                                BWTWorkloadSettingsOwnershipPolicy.ResolveLegacyMode((BetterWorkTabSettings)settings) != DefaultSettings.useLegacyWorkloads;
+                            definition.CustomReset = settings =>
+                                BWTWorkloadSettingsOwnershipPolicy.HandleLegacyWorkloadModeChanged((BetterWorkTabSettings)settings, DefaultSettings.useLegacyWorkloads);
+                        })
                 .DefaultTo(DefaultSettings.useLegacyWorkloads)
                 .SearchableBy(new[] { "legacy workloads", "classic workloads", "Workloads 1.0.5", "compatibility", "workload version" })
                 .Ordered(2)

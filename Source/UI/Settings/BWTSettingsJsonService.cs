@@ -247,8 +247,11 @@ namespace Better_Work_Tab.UI.Settings
                     previousPreferenceValues.Add(definition.FieldName, field.GetValue(destination));
                 }
 
-                bool importedLegacyMode = BWTWorkloadSettingsOwnershipPolicy.ResolveLegacyMode(data.Settings);
-                if (importedLegacyMode != BWTWorkloadSettingsOwnershipPolicy.ResolveLegacyMode(destination))
+                bool effectiveLegacyMode = BWTWorkloadSettingsOwnershipPolicy.ResolveLegacyMode(destination);
+                bool importedLegacyMode = data.Settings.workloadBackendChoiceMade
+                    ? data.Settings.useLegacyWorkloads
+                    : effectiveLegacyMode;
+                if (importedLegacyMode != effectiveLegacyMode)
                 {
                     if (!BWTWorkloadSettingsOwnershipPolicy.TryTransitionMode(
                             importedLegacyMode,
@@ -265,6 +268,11 @@ namespace Better_Work_Tab.UI.Settings
                 }
 
                 TransferLoadedSettingsState(data.Settings, destination);
+                if (!data.Settings.workloadBackendChoiceMade)
+                {
+                    destination.useLegacyWorkloads = previousLegacyMode;
+                    destination.workloadBackendChoiceMade = previousWorkloadBackendChoice;
+                }
                 if (destination.viewedSettingIds != null)
                 {
                     for (int i = 0; i < destination.viewedSettingIds.Count; i++)

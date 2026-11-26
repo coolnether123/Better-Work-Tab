@@ -34,7 +34,7 @@ if ($Case -in 'All','WorkRework') {
 
 if ($Case -in 'All','Legacy') {
     Assert-Source 'Source/UI/Settings/BWTSettingsRegistry.cs' 'DrawLegacyWorkloadsToggle[\s\S]*?bool useLegacy = BWTWorkloadSettingsOwnershipPolicy\.ResolveLegacyMode\(settings\)' 'The legacy checkbox displays the stored flag rather than the active backend.'
-    Assert-Source 'Source/UI/Settings/BWTWorkTabContextSettingsRouter.cs' '_legacyModeBeforeInteraction = ResolveLegacyMode\(settings\)' 'The legacy toggle captures the stored flag rather than the active backend.'
+    Assert-Source 'Source/UI/Settings/BWTWorkTabContextSettingsRouter.cs' 'previousLegacy = ResolveLegacyMode\(settings\)' 'The legacy toggle captures the stored flag rather than the active backend.'
     Assert-Source 'Source/UI/Settings/BWTSettingsJsonService.cs' 'importedLegacyMode = data\.Settings\.workloadBackendChoiceMade\s*\? data\.Settings\.useLegacyWorkloads\s*:\s*effectiveLegacyMode' 'An unmarked JSON import does not explicitly keep the current backend.'
 }
 

@@ -43,11 +43,8 @@ namespace Better_Work_Tab.UI
                     drawer.AllSettingsFilterLabel = "BWT_Settings_UI_AllSettings".Translate();
                     drawer.IndentPerLevel = 20f;
                     drawer.OnSettingTooltipViewed = MarkSettingViewed;
-                    drawer.OnSettingInteracted = (definition, settingsObject) =>
+                    drawer.OnSettingInteracted = (definition, _) =>
                     {
-                        BWTWorkloadSettingsOwnershipPolicy.CaptureBeforeSettingInteraction(
-                            definition,
-                            settingsObject);
                         if (!BWTWorkloadSettingsOwnershipPolicy.IsPreviewActive)
                         {
                             BWTSettingsAdaptiveSearchAliases.ConfirmInteraction(

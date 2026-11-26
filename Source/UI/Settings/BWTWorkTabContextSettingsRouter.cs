@@ -906,10 +906,6 @@ namespace Better_Work_Tab.UI.Settings
         private static string _observedPreviewIdentity = string.Empty;
         private static long _snapshotSettingsRevision = long.MinValue;
         private static bool _snapshotValid;
-        private static bool _legacyModeBeforeInteraction;
-        private static bool _legacyModeBeforeInteractionCaptured;
-        private static bool _lastObservedLegacyMode;
-        private static bool _lastObservedLegacyModeValid;
         private static bool _suppressNextGlobalSettingsWrite;
         [ThreadStatic]
         private static int _authorizedGlobalSettingsWriteDepth;
@@ -1136,86 +1132,44 @@ namespace Better_Work_Tab.UI.Settings
             _snapshotValid = true;
             _snapshotSettingsRevision = WorkTabPresentationRevision.Current;
 
-            BetterWorkTabSettings settings = BetterWorkTabMod.Settings;
-            if (settings != null)
-            {
-                // Reset icons mutate the field directly and do not raise the
-                // drawer's OnSettingInteracted callback. Keep the last drawn
-                // value so that a reset still crosses the same gateway as a
-                // normal toggle.
-                _lastObservedLegacyMode = settings.useLegacyWorkloads;
-                _lastObservedLegacyModeValid = true;
-            }
         }
 
-        internal static void CaptureBeforeSettingInteraction(
-            SettingDefinition definition,
-            object settingsObject)
-        {
-            if (definition?.Id != AdvancedWorkloadsLegacy ||
-                !(settingsObject is BetterWorkTabSettings settings))
-            {
-                return;
-            }
-
-            _legacyModeBeforeInteraction = settings.useLegacyWorkloads;
-            _legacyModeBeforeInteractionCaptured = true;
-            _lastObservedLegacyMode = settings.useLegacyWorkloads;
-            _lastObservedLegacyModeValid = true;
-        }
-
-        internal static void HandleLegacyWorkloadModeChanged(
-            BetterWorkTabSettings settings)
+        internal static bool HandleLegacyWorkloadModeChanged(
+            BetterWorkTabSettings settings,
+            bool requestedLegacy)
         {
             if (settings == null)
             {
-                return;
+                return false;
             }
 
-            bool requestedLegacy = settings.useLegacyWorkloads;
-            bool previousLegacy = _legacyModeBeforeInteractionCaptured
-                ? _legacyModeBeforeInteraction
-                : _lastObservedLegacyModeValid
-                    ? _lastObservedLegacyMode
-                    : requestedLegacy;
-            _legacyModeBeforeInteractionCaptured = false;
-
+            bool previousLegacy = ResolveLegacyMode(settings);
             if (requestedLegacy == previousLegacy)
             {
-                return;
+                return false;
             }
 
-            // The shared drawer writes the bool before invoking OnChanged.
-            // Restore the source value before asking the optional backend
-            // adapter to perform the transition.
-            settings.useLegacyWorkloads = previousLegacy;
             if (IsPreviewActive)
             {
-                _lastObservedLegacyMode = previousLegacy;
-                _lastObservedLegacyModeValid = true;
                 Messages.Message(
                     "BWT_Settings_WorkloadMode_PreviewBlocked".Translate(),
                     MessageTypeDefOf.RejectInput,
                     false);
-                return;
+                return false;
             }
 
             if (TryTransitionMode(requestedLegacy, persist: true, out string reason))
             {
-                _lastObservedLegacyMode = requestedLegacy;
-                _lastObservedLegacyModeValid = true;
-                return;
+                return true;
             }
 
-            settings.useLegacyWorkloads = previousLegacy;
-            _lastObservedLegacyMode = previousLegacy;
-            _lastObservedLegacyModeValid = true;
             Messages.Message(
                 string.IsNullOrEmpty(reason)
                     ? "Couldn't change workload mode."
                     : reason,
                 MessageTypeDefOf.RejectInput,
                 false);
+            return false;
         }
 
         internal static void RegisterPresentationModeTransition(
