@@ -58,6 +58,10 @@ namespace Better_Work_Tab.UI.Settings
             return AccessTools.Method(
                 typeof(SettingWidgets),
                 "DrawSectionHeader",
+                new[] { typeof(Rect), typeof(Rect), typeof(string), typeof(Color?), typeof(bool), typeof(bool) })
+                ?? AccessTools.Method(
+                typeof(SettingWidgets),
+                "DrawSectionHeader",
                 new[] { typeof(Rect), typeof(Rect), typeof(string), typeof(Color?), typeof(bool) })
                 ?? AccessTools.Method(
                 typeof(SettingWidgets),
@@ -68,7 +72,7 @@ namespace Better_Work_Tab.UI.Settings
         [HarmonyPrefix]
         private static void Prefix(ref Rect labelBounds)
         {
-            // Both Spine signatures inset the label by 10px. Cancel that inset
+            // The Spine signatures inset the label by 10px. Cancel that inset
             // while leaving the original method in charge of heading style.
             labelBounds.x -= 10f;
             labelBounds.width += 10f;

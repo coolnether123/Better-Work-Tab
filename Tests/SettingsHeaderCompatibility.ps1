@@ -16,15 +16,15 @@ function Read-HeaderMethod([string]$root, [int]$parameterCount) {
     $source = Get-Content -Raw -LiteralPath (Join-Path $root 'Source\Spine\UI\SettingsFramework\SettingWidgets.cs')
     $match = [regex]::Match($source, '(?s)private static void DrawSectionHeader\(.*?(?=\s*public static void DrawHeader)')
     if (-not $match.Success) { throw "Section header method not found under $root" }
-    $hasLightStyle = $match.Value.Contains('bool lightStyle')
-    if ($hasLightStyle -ne ($parameterCount -eq 5)) { throw "Unexpected header ABI under $root" }
+    $parameters = 4 + [int]$match.Value.Contains('bool lightStyle') + [int]$match.Value.Contains('bool treeHeading')
+    if ($parameters -ne $parameterCount) { throw "Unexpected header ABI under $root" }
     return $match.Value
 }
 
 $headerMethods = @()
-if ($Signature -ne 'Legacy') { $headerMethods += Read-HeaderMethod $BwtRoot 5 }
+if ($Signature -ne 'Legacy') { $headerMethods += Read-HeaderMethod $BwtRoot 6 }
 if ($Signature -ne 'Embedded') { $headerMethods += Read-HeaderMethod $LegacySpineRoot 4 }
-$expectedParameters = if ($Signature -eq 'Legacy') { 4 } else { 5 }
+$expectedParameters = if ($Signature -eq 'Legacy') { 4 } else { 6 }
 $patch = Get-Content -Raw -LiteralPath (Join-Path $BwtRoot 'Source\UI\Settings\BWTSettingsLabelAlignment.cs')
 $patch = $patch.Substring($patch.IndexOf('namespace Better_Work_Tab.UI.Settings'))
 [void][Reflection.Assembly]::LoadFrom($HarmonyAssemblyPath)
@@ -51,6 +51,7 @@ namespace UnityEngine
         public float r, g, b, a;
         public Color(float r, float g, float b, float a = 1f)
         { this.r = r; this.g = g; this.b = b; this.a = a; }
+        public static Color white { get { return new Color(1f, 1f, 1f); } }
         public static Color Lerp(Color from, Color to, float t)
         { return new Color(from.r + (to.r-from.r)*t, from.g + (to.g-from.g)*t,
             from.b + (to.b-from.b)*t, from.a + (to.a-from.a)*t); }
@@ -92,17 +93,17 @@ public static class HeaderCompatibilityContract
         Type patch = typeof(Better_Work_Tab.UI.Settings.Patch_SettingsSectionHeader_Aligned);
         MethodInfo target = (MethodInfo)AccessTools.Method(patch, "TargetMethod").Invoke(null, null);
         Require(target != null, "Header target must resolve before Harmony installation");
-        Require(target.GetParameters().Length == expectedParameters, "Prefer five arguments; fall back to four");
+        Require(target.GetParameters().Length == expectedParameters, "Prefer the current ABI; fall back for legacy Spine");
         var harmony = new Harmony("bwt.tests.settings-header-compatibility");
-        var cases = new object[8][];
-        var before = new object[8][];
+        var cases = new object[expectedParameters == 6 ? 16 : 8][];
+        var before = new object[cases.Length][];
         for (int i = 0; i < cases.Length; i++)
         {
             var rect = new Rect(5f, 20f, 200f, 28f);
             var bounds = new Rect(45f, 999f, (i & 4) == 0 ? 120f : 0f, 999f);
             Color? accent = (i & 2) == 0 ? (Color?)null : new Color(0.2f, 0.4f, 0.6f, 0.8f);
-            cases[i] = expectedParameters == 5
-                ? new object[] { rect, bounds, "Heading", accent, (i & 1) != 0 }
+            cases[i] = expectedParameters == 6
+                ? new object[] { rect, bounds, "Heading", accent, (i & 1) != 0, (i & 8) != 0 }
                 : new object[] { rect, bounds, "Heading", accent };
             before[i] = Draw(target, cases[i]);
         }
