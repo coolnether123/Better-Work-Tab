@@ -42,6 +42,9 @@ namespace Better_Work_Tab.ModSupport.Mods.FluffyWorkTab
     internal static class FluffyWorkTabMigration
     {
         private const int MigrationVersion = 1;
+        private const string RemovedFluffyComponents =
+            "game/components/li[@Class='WorkTab.FavouriteManager' or @Class='WorkTab.PriorityManager'] | " +
+            "game/maps/li/components/li[@Class='WorkTab.MapComponent_TimeKeeper']";
 
         private static string _lastLoadingSaveName;
         private static bool _hasPendingSaveLoad;
@@ -398,6 +401,23 @@ namespace Better_Work_Tab.ModSupport.Mods.FluffyWorkTab
             key = keyProperty.GetValue(entry, null);
             value = valueProperty.GetValue(entry, null);
             return true;
+        }
+
+        [HarmonyPatch(typeof(ScribeLoader), nameof(ScribeLoader.InitLoading), new[] { typeof(string) })]
+        private static class SkipUnavailableFluffyComponents
+        {
+            private static void Postfix(ScribeLoader __instance, string filePath)
+            {
+                XmlNode root = __instance.curXmlParent;
+                if (root?.Name != "savegame" ||
+                    !string.Equals(Path.GetExtension(filePath), ".rws", StringComparison.OrdinalIgnoreCase) ||
+                    FluffyWorkTabCoexistence.IsFluffyWorkTabPresent)
+                    return;
+
+                foreach (XmlElement node in root.SelectNodes(RemovedFluffyComponents).OfType<XmlElement>().ToArray())
+                    if (GenTypes.GetTypeInAnyAssembly(node.GetAttribute("Class")) == null)
+                        node.ParentNode.RemoveChild(node);
+            }
         }
 
         [HarmonyPatch(typeof(GameDataSaveLoader), nameof(GameDataSaveLoader.LoadGame), new[] { typeof(string) })]
