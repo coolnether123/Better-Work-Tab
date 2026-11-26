@@ -48,11 +48,14 @@ namespace Better_Work_Tab.ModSupport.Mods.FluffyWorkTab
 
         private static string _lastLoadingSaveName;
         private static bool _hasPendingSaveLoad;
+        private static (string SavePath, FluffyWorkTabSaveEvidence Evidence, XmlNode Manager, bool HasBwtState)?
+            _loadedSaveEvidence;
 
         internal static void RecordLoadingSave(string saveFileName)
         {
             _lastLoadingSaveName = saveFileName;
             _hasPendingSaveLoad = true;
+            _loadedSaveEvidence = null;
         }
 
         internal static FluffyWorkTabMigrationResult MigrateIfNeeded(
@@ -77,13 +80,15 @@ namespace Better_Work_Tab.ModSupport.Mods.FluffyWorkTab
             // mistaken for the previously loaded save.
             _hasPendingSaveLoad = false;
             _lastLoadingSaveName = null;
+            var loadedSaveEvidence = _loadedSaveEvidence;
+            _loadedSaveEvidence = null;
 
             bool needsSavedState =
                 migration.ExternalPriorityVersion < MigrationVersion ||
                 migration.CompatibilityPromptVersion <
                     FluffyWorkTabPromptPolicy.CurrentPromptVersion;
             SavedFluffyState savedState = needsSavedState
-                ? ReadSavedFluffyState(saveName)
+                ? ReadSavedFluffyState(saveName, loadedSaveEvidence)
                 : new SavedFluffyState(default, null);
             bool choseFluffy = FluffyWorkTabGateway.PriorityDataAuthorityRequestsFluffy;
             if (migration.ExternalPriorityVersion < MigrationVersion &&
@@ -205,7 +210,9 @@ namespace Better_Work_Tab.ModSupport.Mods.FluffyWorkTab
             return records;
         }
 
-        private static SavedFluffyState ReadSavedFluffyState(string saveName)
+        private static SavedFluffyState ReadSavedFluffyState(
+            string saveName,
+            (string SavePath, FluffyWorkTabSaveEvidence Evidence, XmlNode Manager, bool HasBwtState)? loadedSaveEvidence)
         {
             var records = new List<ExternalPawnWorkGiverPriorityRecord>();
             if (saveName.NullOrEmpty())
@@ -223,15 +230,31 @@ namespace Better_Work_Tab.ModSupport.Mods.FluffyWorkTab
                 return new SavedFluffyState(default, records);
             }
 
-            if (path.NullOrEmpty() || !File.Exists(path))
+            if (path.NullOrEmpty())
             {
                 return new SavedFluffyState(default, records);
             }
 
             try
             {
-                FluffyWorkTabSaveEvidence evidence = FluffyWorkTabSaveDetector.Detect(
-                    path, WorkTabWorldSaveIdentity.ComponentClassName, out XmlNode managerNode, out bool hasBwtState);
+                FluffyWorkTabSaveEvidence evidence;
+                XmlNode managerNode;
+                bool hasBwtState;
+                if (loadedSaveEvidence is { } captured &&
+                    string.Equals(path, captured.SavePath, StringComparison.Ordinal))
+                {
+                    evidence = captured.Evidence;
+                    managerNode = captured.Manager;
+                    hasBwtState = captured.HasBwtState;
+                }
+                else
+                {
+                    if (!File.Exists(path))
+                        return new SavedFluffyState(default, records);
+
+                    evidence = FluffyWorkTabSaveDetector.Detect(
+                        path, WorkTabWorldSaveIdentity.ComponentClassName, out managerNode, out hasBwtState);
+                }
                 if (managerNode == null)
                 {
                     return new SavedFluffyState(evidence, records);
@@ -410,8 +433,17 @@ namespace Better_Work_Tab.ModSupport.Mods.FluffyWorkTab
             {
                 XmlNode root = __instance.curXmlParent;
                 if (root?.Name != "savegame" ||
-                    !string.Equals(Path.GetExtension(filePath), ".rws", StringComparison.OrdinalIgnoreCase) ||
-                    FluffyWorkTabCoexistence.IsFluffyWorkTabPresent)
+                    !string.Equals(Path.GetExtension(filePath), ".rws", StringComparison.OrdinalIgnoreCase))
+                    return;
+
+                if (_hasPendingSaveLoad)
+                {
+                    FluffyWorkTabSaveEvidence evidence = FluffyWorkTabSaveDetector.Detect(
+                        root, WorkTabWorldSaveIdentity.ComponentClassName, out XmlNode manager, out bool hasBwtState);
+                    _loadedSaveEvidence = (filePath, evidence, manager, hasBwtState);
+                }
+
+                if (FluffyWorkTabCoexistence.IsFluffyWorkTabPresent)
                     return;
 
                 foreach (XmlElement node in root.SelectNodes(RemovedFluffyComponents).OfType<XmlElement>().ToArray())

@@ -33,6 +33,42 @@ namespace Better_Work_Tab.ModSupport.Mods.FluffyWorkTab
         internal const string FavouriteManagerClass = "WorkTab.FavouriteManager";
 
         internal static FluffyWorkTabSaveEvidence Detect(
+            XmlNode root,
+            string bwtComponentClass,
+            out XmlNode priorityManager,
+            out bool hasBwtState)
+        {
+            priorityManager = null;
+            hasBwtState = false;
+            bool hasFavouriteManager = false;
+            bool listedInModMetadata = false;
+            foreach (XmlNode node in root.SelectNodes("game/components/li"))
+            {
+                string component = node.Attributes?["Class"]?.Value;
+                if (component == PriorityManagerClass && priorityManager == null)
+                {
+                    // Detach the import payload so it cannot keep the full save DOM alive.
+                    priorityManager = new XmlDocument().ImportNode(node, deep: true);
+                }
+                else if (component == FavouriteManagerClass)
+                    hasFavouriteManager = true;
+                else if (component == bwtComponentClass)
+                    hasBwtState = true;
+            }
+
+            foreach (XmlNode node in root.SelectNodes("meta/modIds/li"))
+            {
+                string packageId = node.InnerText;
+                listedInModMetadata |= FluffyWorkTabIdentity.IsKnownPackageId(packageId);
+                hasBwtState |= string.Equals(FluffyWorkTabIdentity.NormalizePackageId(packageId),
+                    "coolnether123.betterworktab", StringComparison.OrdinalIgnoreCase);
+            }
+
+            return new FluffyWorkTabSaveEvidence(
+                priorityManager != null, hasFavouriteManager, listedInModMetadata);
+        }
+
+        internal static FluffyWorkTabSaveEvidence Detect(
             string path,
             string bwtComponentClass,
             out XmlNode priorityManager,
