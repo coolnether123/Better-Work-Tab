@@ -39,7 +39,7 @@ if ($Case -in 'All','Legacy') {
 }
 
 if ($Case -in 'All','DisabledClear') {
-    Assert-Source 'Source/Features/Patches/Patch_Pawn_WorkSettings_SetPriority.cs' 'priority != 0 && pawn\?\.WorkTypeIsDisabled\(w\) == true' 'Disabled work skips cache invalidation even on a zero clear.'
+    Assert-Source 'Source/Features/Patches/Patch_Pawn_WorkSettings_SetPriority.cs' '__state != 0 && pawn\?\.WorkTypeIsDisabled\(w\) == true' 'Disabled work skips cache invalidation even on a zero clear.'
 }
 
 if ($Case -in 'All','Vse') {
