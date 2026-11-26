@@ -115,6 +115,7 @@ namespace Better_Work_Tab.UI.Settings
         public const string OverlayNumbersMode = "overlay.numbersMode";
         public const string PriorityHeader = "priority.header";
         public const string PriorityModeSetting = "priority.mode";
+        public const string AutoPriorityActiveRange = "priority.autoActiveRange";
         public const string UiAutoDisabledPriorityMode = "ui.autoDisabledPriorityMode";
         public const string UiAutoDisabledPriorityFixedValue = "ui.autoDisabledPriorityFixedValue";
         public const string SubWorkGlobalVanillaPriorityBoxes = "subWorkJobs.globalVanillaPriorityBoxes";

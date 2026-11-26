@@ -13,6 +13,51 @@
     <BWT_Settings_UI_CurrentSelection>Currently selected</BWT_Settings_UI_CurrentSelection>
     <BWT_Settings_UI_PreviewingOption>Previewing option</BWT_Settings_UI_PreviewingOption>
 
+    <!-- Dropdown option labels -->
+    <BWT_Enum_SubWorkDrilldownModifier_Ctrl>Ctrl</BWT_Enum_SubWorkDrilldownModifier_Ctrl>
+    <BWT_Enum_SubWorkDrilldownModifier_Shift>Shift</BWT_Enum_SubWorkDrilldownModifier_Shift>
+    <BWT_Enum_SubWorkDrilldownButton_Left>Left mouse button</BWT_Enum_SubWorkDrilldownButton_Left>
+    <BWT_Enum_SubWorkDrilldownButton_Right>Right mouse button</BWT_Enum_SubWorkDrilldownButton_Right>
+    <BWT_Enum_SubWorkDrilldownStyle_NotChosen>Ask when opened</BWT_Enum_SubWorkDrilldownStyle_NotChosen>
+    <BWT_Enum_SubWorkDrilldownStyle_FocusView>Focused view</BWT_Enum_SubWorkDrilldownStyle_FocusView>
+    <BWT_Enum_SubWorkDrilldownStyle_ExpandBeside>Expand beside the column</BWT_Enum_SubWorkDrilldownStyle_ExpandBeside>
+    <BWT_Enum_SubWorkTransitionStyle_ClassicGlideFlash>Classic glide</BWT_Enum_SubWorkTransitionStyle_ClassicGlideFlash>
+    <BWT_Enum_SubWorkTransitionStyle_PixelWaveFlip>Pixel wave reveal</BWT_Enum_SubWorkTransitionStyle_PixelWaveFlip>
+    <BWT_Enum_SubWorkDisabledParentMode_ParentWorkDisablesSubWork>Turn off specific jobs</BWT_Enum_SubWorkDisabledParentMode_ParentWorkDisablesSubWork>
+    <BWT_Enum_SubWorkDisabledParentMode_LockedSubWorkOverridesParent>Keep locked jobs active</BWT_Enum_SubWorkDisabledParentMode_LockedSubWorkOverridesParent>
+    <BWT_Enum_PriorityMode_Vanilla>Vanilla</BWT_Enum_PriorityMode_Vanilla>
+    <BWT_Enum_PriorityMode_Auto>Auto</BWT_Enum_PriorityMode_Auto>
+    <BWT_Enum_PriorityMode_ExternalProvider>External provider</BWT_Enum_PriorityMode_ExternalProvider>
+    <BWT_Enum_PriorityMode_BetterWorkTab>Better Work Tab</BWT_Enum_PriorityMode_BetterWorkTab>
+    <BWT_Enum_AutoDisabledPriorityMode_EveryMultipleOfFour>Next multiple of four</BWT_Enum_AutoDisabledPriorityMode_EveryMultipleOfFour>
+    <BWT_Enum_AutoDisabledPriorityMode_FixedPriority>Fixed priority</BWT_Enum_AutoDisabledPriorityMode_FixedPriority>
+    <BWT_Enum_ShowUIMode_Always>Always</BWT_Enum_ShowUIMode_Always>
+    <BWT_Enum_ShowUIMode_Never>Never</BWT_Enum_ShowUIMode_Never>
+    <BWT_Enum_ShowUIMode_Shifted>While holding Shift</BWT_Enum_ShowUIMode_Shifted>
+    <BWT_Enum_ShowUIMode_Unshifted>Unless holding Shift</BWT_Enum_ShowUIMode_Unshifted>
+    <BWT_Enum_SkillViewHoverMode_Standard>Priority focused</BWT_Enum_SkillViewHoverMode_Standard>
+    <BWT_Enum_SkillViewHoverMode_SkillFocused>Skill focused</BWT_Enum_SkillViewHoverMode_SkillFocused>
+    <BWT_Enum_SkillViewHoverMode_None>Off</BWT_Enum_SkillViewHoverMode_None>
+    <BWT_Enum_PriorityDataAuthorityPreference_Automatic>Automatic</BWT_Enum_PriorityDataAuthorityPreference_Automatic>
+    <BWT_Enum_PriorityDataAuthorityPreference_BetterWorkTab>Better Work Tab</BWT_Enum_PriorityDataAuthorityPreference_BetterWorkTab>
+    <BWT_Enum_PriorityDataAuthorityPreference_FluffyWorkTab>Fluffy Work Tab</BWT_Enum_PriorityDataAuthorityPreference_FluffyWorkTab>
+    <BWT_Enum_PriorityDataAuthorityPreference_FluffyUnavailable>Fluffy Work Tab (unavailable)</BWT_Enum_PriorityDataAuthorityPreference_FluffyUnavailable>
+    <BWT_Enum_MpConflictMode_PlayerPriority>Prefer player settings</BWT_Enum_MpConflictMode_PlayerPriority>
+    <BWT_Enum_MpConflictMode_HostPriority>Prefer host settings</BWT_Enum_MpConflictMode_HostPriority>
+    <BWT_Enum_MpConflictMode_AskPlayer>Ask the player</BWT_Enum_MpConflictMode_AskPlayer>
+    <BWT_Enum_DebugFeature_General>General</BWT_Enum_DebugFeature_General>
+    <BWT_Enum_DebugFeature_DragDrop>Drag and drop</BWT_Enum_DebugFeature_DragDrop>
+    <BWT_Enum_DebugFeature_Layout>Layout</BWT_Enum_DebugFeature_Layout>
+    <BWT_Enum_DebugFeature_SkillOverlay>Skill overlay</BWT_Enum_DebugFeature_SkillOverlay>
+    <BWT_Enum_DebugFeature_Rules>Rules</BWT_Enum_DebugFeature_Rules>
+    <BWT_Enum_DebugFeature_Workloads>Workloads</BWT_Enum_DebugFeature_Workloads>
+    <BWT_Enum_DebugFeature_Performance>Performance</BWT_Enum_DebugFeature_Performance>
+    <BWT_Enum_DebugFeature_ModSupport>Mod support</BWT_Enum_DebugFeature_ModSupport>
+    <BWT_Enum_DebugFeature_SubWork>Specific jobs</BWT_Enum_DebugFeature_SubWork>
+    <BWT_Enum_DebugFeature_AngledHeaders>Angled headers</BWT_Enum_DebugFeature_AngledHeaders>
+    <BWT_Enum_SettingsViewMode_Simple>Simple</BWT_Enum_SettingsViewMode_Simple>
+    <BWT_Enum_SettingsViewMode_Advanced>Advanced</BWT_Enum_SettingsViewMode_Advanced>
+
     <!-- Dropdown option descriptions -->
     <BWT_Enum_SubWorkDrilldownModifier_Ctrl_Description>Hold Ctrl with the configured mouse button to enter or leave the specific-job view.</BWT_Enum_SubWorkDrilldownModifier_Ctrl_Description>
     <BWT_Enum_SubWorkDrilldownModifier_Shift_Description>Use Shift plus the configured mouse button for specific jobs. This may conflict with skill displays and column grouping.</BWT_Enum_SubWorkDrilldownModifier_Shift_Description>
@@ -85,7 +130,7 @@
     <BWT_Sleek_SettingsShortcut>{0} for settings</BWT_Sleek_SettingsShortcut>
     <BWT_Sleek_SettingsHint_Tooltip>Open Better Work Tab settings without leaving Sleek's Work tab.</BWT_Sleek_SettingsHint_Tooltip>
     <BWT_Sleek_FooterShortcut>Right-click colonist names to organize them. {0} for Better Work Tab settings.</BWT_Sleek_FooterShortcut>
-    <BWT_Settings_UI_PinnedSettings>★ Pinned settings</BWT_Settings_UI_PinnedSettings>
+    <BWT_Settings_UI_PinnedSettings>â˜… Pinned settings</BWT_Settings_UI_PinnedSettings>
 
     <!-- Settings, dialogs, and Work tab -->
     <BWT_Settings_UI_ColorPreviewTooltip>Hover here, or adjust the picker to preview this color on the Work tab.</BWT_Settings_UI_ColorPreviewTooltip>
@@ -419,7 +464,7 @@
     <BWT_Settings_subWorkJobs.autoExpandColumns_Tooltip>Use empty table width for specific-job columns so long labels fit without changing the pawn-name column.</BWT_Settings_subWorkJobs.autoExpandColumns_Tooltip>
     <BWT_Settings_subWorkJobs.evenlyExpandColumns>Use equal expanded widths</BWT_Settings_subWorkJobs.evenlyExpandColumns>
     <BWT_Settings_subWorkJobs.evenlyExpandColumns_Tooltip>Give expanded specific-job columns equal widths. Turning this off widens only columns whose labels need more room.</BWT_Settings_subWorkJobs.evenlyExpandColumns_Tooltip>
-    <BWT_Settings_features.uiElements>Work tab</BWT_Settings_features.uiElements>
+    <BWT_Settings_features.uiElements>Work tab display</BWT_Settings_features.uiElements>
     <BWT_Settings_features.uiElements_Tooltip>General Work tab size, spacing, controls, and display options.</BWT_Settings_features.uiElements_Tooltip>
     <BWT_Settings_features.clicks>Mouse &amp; shortcuts</BWT_Settings_features.clicks>
     <BWT_Settings_features.clicks_Tooltip>Mouse and shortcut behavior for the Work tab.</BWT_Settings_features.clicks_Tooltip>
@@ -427,8 +472,11 @@
     <BWT_Settings_priority.header_Tooltip>Controls which mod owns the manual priority range.</BWT_Settings_priority.header_Tooltip>
     <BWT_Settings_priority.mode>Priority mode</BWT_Settings_priority.mode>
     <BWT_Settings_priority.mode_Tooltip>Auto keeps RimWorld&apos;s normal 1-4 range unless another compatible mod or existing higher priorities require more. Better Work Tab lets BWT manage the expanded range.</BWT_Settings_priority.mode_Tooltip>
-    <BWT_Settings_ui.maxPriority>Maximum priority</BWT_Settings_ui.maxPriority>
-    <BWT_Settings_ui.maxPriority_Tooltip>Highest manual priority available when Better Work Tab manages the priority range.</BWT_Settings_ui.maxPriority_Tooltip>
+    <BWT_Settings_priority.autoActiveRange>Active priorities</BWT_Settings_priority.autoActiveRange>
+    <BWT_Settings_priority.autoActiveRange_Tooltip>Auto starts with RimWorld&apos;s 1–4 range and expands when another compatible mod or higher priorities require it.</BWT_Settings_priority.autoActiveRange_Tooltip>
+    <BWT_Settings_PriorityRangeFormat>1–{0}</BWT_Settings_PriorityRangeFormat>
+    <BWT_Settings_ui.maxPriority>Priority expansion limit</BWT_Settings_ui.maxPriority>
+    <BWT_Settings_ui.maxPriority_Tooltip>Caps the expanded priority range. Auto uses this limit when it needs to expand.</BWT_Settings_ui.maxPriority_Tooltip>
     <BWT_Settings_ui.autoDisabledPriorityMode>Priority when re-enabling work</BWT_Settings_ui.autoDisabledPriorityMode>
     <BWT_Settings_ui.autoDisabledPriorityMode_Tooltip>Choose the priority assigned when you click disabled work back on in Auto priority mode.</BWT_Settings_ui.autoDisabledPriorityMode_Tooltip>
     <BWT_Settings_ui.timePrioritySchedules>Priorities by hour</BWT_Settings_ui.timePrioritySchedules>
@@ -604,7 +652,7 @@
     <BWT_Settings_headers.underlineColor>Work-header underline color</BWT_Settings_headers.underlineColor>
     <BWT_Settings_headers.underlineColor_Tooltip>Colors the line beneath angled Work names and the stem used by vanilla-style Work headers.</BWT_Settings_headers.underlineColor_Tooltip>
     <BWT_Settings_headers.horizontalOffset>Horizontal offset</BWT_Settings_headers.horizontalOffset>
-    <BWT_Settings_headers.horizontalOffset_Tooltip>Adjust the horizontal position of angled headers. 0 is centered, and 10 is the default. At -90°, the offset is automatically set to 0 for alignment.</BWT_Settings_headers.horizontalOffset_Tooltip>
+    <BWT_Settings_headers.horizontalOffset_Tooltip>Adjust the horizontal position of angled headers. 0 is centered, and 10 is the default. At -90Â°, the offset is automatically set to 0 for alignment.</BWT_Settings_headers.horizontalOffset_Tooltip>
     <BWT_Settings_compat.chronosPointer.header>Chronos Pointer integration (2 settings)</BWT_Settings_compat.chronosPointer.header>
     <BWT_Settings_compat.chronosPointer.header_Tooltip>Optional Work-tab time-bar integration for Chronos Pointer.</BWT_Settings_compat.chronosPointer.header_Tooltip>
     <BWT_Settings_ui.chronosPointerTimePriority>Chronos Pointer time bar</BWT_Settings_ui.chronosPointerTimePriority>
