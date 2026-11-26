@@ -109,10 +109,10 @@ namespace Better_Work_Tab.Transpilers.BwtExactProfile
             foreach (var instruction in instructions) result.Add(CloneInstruction(instruction));
             return result;
         }
-        internal static CodeInstruction CloneInstruction(CodeInstruction instruction)
+        internal static CodeInstruction CloneInstruction(CodeInstruction instruction, OpCode? opcode = null)
         {
             if (instruction == null) return null;
-            var clone = new CodeInstruction(instruction.opcode, CloneOperand(instruction.operand));
+            var clone = new CodeInstruction(opcode ?? instruction.opcode, CloneOperand(instruction.operand));
             clone.labels = instruction.labels == null
                 ? new List<Label>()
                 : new List<Label>(instruction.labels);

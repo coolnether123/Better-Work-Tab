@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Reflection;
 using System.Reflection.Emit;
 using HarmonyLib;
@@ -11,6 +12,17 @@ namespace Better_Work_Tab.Features.Patches.Profiles
 {
     internal static class BwtHeaderCompiler
     {
+        private static readonly Dictionary<OpCode, OpCode> LongBranches = new Dictionary<OpCode, OpCode>
+        {
+            { OpCodes.Br_S, OpCodes.Br }, { OpCodes.Brfalse_S, OpCodes.Brfalse },
+            { OpCodes.Brtrue_S, OpCodes.Brtrue }, { OpCodes.Beq_S, OpCodes.Beq },
+            { OpCodes.Bne_Un_S, OpCodes.Bne_Un }, { OpCodes.Bge_S, OpCodes.Bge },
+            { OpCodes.Bge_Un_S, OpCodes.Bge_Un }, { OpCodes.Bgt_S, OpCodes.Bgt },
+            { OpCodes.Bgt_Un_S, OpCodes.Bgt_Un }, { OpCodes.Ble_S, OpCodes.Ble },
+            { OpCodes.Ble_Un_S, OpCodes.Ble_Un }, { OpCodes.Blt_S, OpCodes.Blt },
+            { OpCodes.Blt_Un_S, OpCodes.Blt_Un }, { OpCodes.Leave_S, OpCodes.Leave }
+        };
+
         internal static IEnumerable<CodeInstruction> ApplyDisableHighlight(
             IEnumerable<CodeInstruction> instructions, ILGenerator generator, MethodBase original)
         {
@@ -38,6 +50,18 @@ namespace Better_Work_Tab.Features.Patches.Profiles
                     instructions, original, profile.Id, PatchDiagnosticCode.UnsupportedSignature,
                     "The profile binding contract was rejected: " + bindingError + ".");
 
+            List<CodeInstruction> code = IlInstructionSnapshot.Capture(instructions, original).CloneInstructions();
+            bool numbersWrapped = code.Any(instruction => instruction?.opcode == OpCodes.Call &&
+                NumbersPresentation.IsWordWrapCall(instruction.operand as MethodInfo));
+            if (numbersWrapped)
+            {
+                for (int index = 0; index < code.Count; index++)
+                    if (code[index] != null && LongBranches.TryGetValue(code[index].opcode, out OpCode longBranch))
+                        code[index] = IlInstructionSnapshot.CloneInstruction(code[index], longBranch);
+            }
+            OpCode headerFalseBranch = numbersWrapped ? OpCodes.Brfalse : OpCodes.Brfalse_S;
+            IlInstructionSnapshot snapshot = IlInstructionSnapshot.Capture(code, original);
+
             IlAnchor marker = IlAnchor.Sequence(
                 profile.Id + ".HighlightGuard", MatchMode.ExactlyOne,
                 IlPredicate.AllOf(IlPredicate.Opcode(OpCodes.Ldsfld),
@@ -54,11 +78,8 @@ namespace Better_Work_Tab.Features.Patches.Profiles
                 IlPredicate.AllOf(IlPredicate.Opcode(OpCodes.Isinst),
                     IlPredicate.OperandEquals(profile.WorkPriorityWorkerType)),
                 IlPredicate.Opcode(OpCodes.Brtrue)).WithSequenceMatcher(
-                    (codes, start) => MatchesGuardMarker(codes, start, profile));
-
-            IlInstructionSnapshot snapshot = IlInstructionSnapshot.Capture(instructions, original);
-            List<CodeInstruction> code = snapshot.CloneInstructions();
-            IlAnchor boundary = CreateRealHeaderBoundary(profile);
+                    (codes, start) => MatchesGuardMarker(codes, start, profile, headerFalseBranch));
+            IlAnchor boundary = CreateRealHeaderBoundary(profile, headerFalseBranch);
             List<IlMatch> markerShape = marker.Resolve(code, enforceMatcher: false);
             if (markerShape.Count > 1)
                 return BwtExactProfileExecutor.Reject(code, original, profile.Id,
@@ -105,7 +126,7 @@ namespace Better_Work_Tab.Features.Patches.Profiles
             };
         }
 
-        private static IlAnchor CreateRealHeaderBoundary(BwtHeaderProfile profile)
+        private static IlAnchor CreateRealHeaderBoundary(BwtHeaderProfile profile, OpCode headerFalseBranch)
         {
             MethodInfo getInteractableHeaderRect = AccessTools.Method(
                 typeof(PawnColumnWorker), "GetInteractableHeaderRect",
@@ -123,17 +144,17 @@ namespace Better_Work_Tab.Features.Patches.Profiles
                 IlPredicate.LocalLoad(),
                 IlPredicate.AllOf(IlPredicate.Opcode(OpCodes.Call),
                     IlPredicate.Call(isOver, includeCallvirt: false)),
-                IlPredicate.Opcode(OpCodes.Brfalse_S),
+                IlPredicate.Opcode(headerFalseBranch),
                 IlPredicate.LocalLoad(),
                 IlPredicate.AllOf(IlPredicate.Opcode(OpCodes.Call),
                     IlPredicate.Call(profile.HighlightCall, includeCallvirt: false)))
                 .WithSequenceMatcher((codes, start) => MatchesRealHeaderBoundary(
-                    codes, start, getInteractableHeaderRect, isOver, profile.HighlightCall));
+                    codes, start, getInteractableHeaderRect, isOver, profile.HighlightCall, headerFalseBranch));
         }
 
         private static bool MatchesRealHeaderBoundary(
             IList<CodeInstruction> instructions, int start, MethodInfo getInteractableHeaderRect,
-            MethodInfo isOver, MethodInfo highlightCall)
+            MethodInfo isOver, MethodInfo highlightCall, OpCode headerFalseBranch)
         {
             const int boundaryLength = 10;
             if (instructions == null || start < 0 || start + boundaryLength > instructions.Count ||
@@ -145,7 +166,7 @@ namespace Better_Work_Tab.Features.Patches.Profiles
                 !MatchesInstruction(instructions[start + 3], OpCodes.Callvirt,
                     getInteractableHeaderRect) ||
                 !MatchesInstruction(instructions[start + 6], OpCodes.Call, isOver) ||
-                !MatchesOpcode(instructions[start + 7], OpCodes.Brfalse_S) ||
+                !MatchesOpcode(instructions[start + 7], headerFalseBranch) ||
                 !MatchesInstruction(instructions[start + 9], OpCodes.Call, highlightCall))
                 return false;
 
@@ -154,7 +175,7 @@ namespace Better_Work_Tab.Features.Patches.Profiles
                 return false;
 
             Label continuation;
-            if (!TryGetBranchTarget(instructions[start + 7], OpCodes.Brfalse_S, out continuation))
+            if (!TryGetBranchTarget(instructions[start + 7], headerFalseBranch, out continuation))
                 return false;
             int continuationIndex;
             // The false branch may skip later header-tip instructions before resuming.
@@ -163,7 +184,7 @@ namespace Better_Work_Tab.Features.Patches.Profiles
         }
 
         private static bool MatchesGuardMarker(
-            IList<CodeInstruction> instructions, int start, BwtHeaderProfile profile)
+            IList<CodeInstruction> instructions, int start, BwtHeaderProfile profile, OpCode headerFalseBranch)
         {
             const int guardLength = 10;
             if (instructions == null || start < 0 || start + guardLength >= instructions.Count ||
@@ -195,7 +216,7 @@ namespace Better_Work_Tab.Features.Patches.Profiles
             int originalBoundary = start + guardLength;
             int highlightCall;
             if (!MatchesRealHeaderBoundaryAt(
-                instructions, originalBoundary, profile, out highlightCall))
+                instructions, originalBoundary, profile, headerFalseBranch, out highlightCall))
                 return false;
 
             if (fallbackTarget != originalBoundary)
@@ -207,7 +228,7 @@ namespace Better_Work_Tab.Features.Patches.Profiles
         }
 
         private static bool MatchesRealHeaderBoundaryAt(
-            IList<CodeInstruction> instructions, int start, BwtHeaderProfile profile,
+            IList<CodeInstruction> instructions, int start, BwtHeaderProfile profile, OpCode headerFalseBranch,
             out int callIndex)
         {
             MethodInfo getInteractableHeaderRect = AccessTools.Method(
@@ -217,7 +238,7 @@ namespace Better_Work_Tab.Features.Patches.Profiles
                 typeof(Mouse), nameof(Mouse.IsOver), new[] { typeof(UnityEngine.Rect) });
             callIndex = start + 9;
             return MatchesRealHeaderBoundary(
-                instructions, start, getInteractableHeaderRect, isOver, profile.HighlightCall);
+                instructions, start, getInteractableHeaderRect, isOver, profile.HighlightCall, headerFalseBranch);
         }
 
         private static bool SameLocal(CodeInstruction store, CodeInstruction firstLoad)

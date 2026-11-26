@@ -5,6 +5,7 @@ using System.Linq;
 using System.Reflection;
 using System.Reflection.Emit;
 using HarmonyLib;
+using Better_Work_Tab.Features.Patches.Profiles;
 using Better_Work_Tab.Transpilers.BwtExactProfile;
 using RimWorld;
 using UnityEngine;
@@ -44,16 +45,19 @@ namespace Better_Work_Tab.Features.RaisedPriorityMaximum
         internal BwtRaisedPriorityPatchDefinition(
             string id,
             MethodBase target,
-            MethodInfo transpiler)
+            MethodInfo transpiler,
+            string afterOwner = null)
         {
             Id = id;
             Target = target;
             Transpiler = transpiler;
+            AfterOwner = afterOwner;
         }
 
         internal string Id { get; private set; }
         internal MethodBase Target { get; private set; }
         internal MethodInfo Transpiler { get; private set; }
+        internal string AfterOwner { get; private set; }
     }
 
     internal sealed class BwtRaisedPriorityPatchAttempt
@@ -498,8 +502,11 @@ namespace Better_Work_Tab.Features.RaisedPriorityMaximum
         {
             foreach (BwtRaisedPriorityPatchDefinition definition in _definitions)
             {
+                var transpiler = new HarmonyMethod(definition.Transpiler);
+                if (definition.AfterOwner != null)
+                    transpiler.after = new[] { definition.AfterOwner };
                 harmony.CreateProcessor(definition.Target)
-                    .AddTranspiler(new HarmonyMethod(definition.Transpiler))
+                    .AddTranspiler(transpiler)
                     .Patch();
             }
         }
@@ -915,13 +922,13 @@ namespace Better_Work_Tab.Features.RaisedPriorityMaximum
                         new[] { typeof(Rect), typeof(PawnTable) }),
                     AccessTools.Method(
                         typeof(Better_Work_Tab.UI.Headers.Patch_PawnColumnWorker_DoHeader_DisableHighlight),
-                        "Transpiler")),
+                        "Transpiler"), NumbersPresentation.HarmonyOwner),
                 new BwtRaisedPriorityPatchDefinition(
                     BwtRaisedPriorityPatchIds.LabelDoCell,
                     AccessTools.Method(typeof(PawnColumnWorker_Label), nameof(PawnColumnWorker_Label.DoCell)),
                     AccessTools.Method(
                         typeof(Better_Work_Tab.Patches.Patch_PawnColumnWorker_Label_DoCell_Transpiler),
-                        "Transpiler"))
+                        "Transpiler"), NumbersPresentation.HarmonyOwner)
             });
         }
 
