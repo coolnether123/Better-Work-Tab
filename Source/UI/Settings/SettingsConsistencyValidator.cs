@@ -47,6 +47,7 @@ namespace Better_Work_Tab.UI.Settings
             nameof(BetterWorkTabSettings.v2UpgradePromptPending),
             nameof(BetterWorkTabSettings.fluffyWorkTabActivePromptVersion),
             nameof(BetterWorkTabSettings.workTabOwnerSelectionMade),
+            nameof(BetterWorkTabSettings.workloadBackendChoiceMade),
             nameof(BetterWorkTabSettings.sleekWorkTabChoicePromptDismissed),
             nameof(BetterWorkTabSettings.sleekWorkTabUseMixedByDefault),
 
