@@ -45,7 +45,7 @@ namespace Better_Work_Tab.Features.Patches
             }
 
             Pawn pawn = WorkPrioritySystem.GetPawn(__instance);
-            if (pawn?.WorkTypeIsDisabled(w) == true)
+            if (priority != 0 && pawn?.WorkTypeIsDisabled(w) == true)
             {
                 return;
             }
