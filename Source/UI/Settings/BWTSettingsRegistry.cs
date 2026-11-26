@@ -1723,7 +1723,7 @@ namespace Better_Work_Tab.UI.Settings
 
             schema.Root.Under(HeadersAngled)
                 .NumericInt("headers.horizontalOffset", settings => settings.angledHeaderHorizontalOffset, "Horizontal offset",
-                            tooltip: "Adjust the horizontal position of angled headers. 0 is centered; 10 is the default. At -90Â°, the offset is automatically set to 0 for alignment.", onChanged: s => HeaderDrawingCoordinator.NotifyAngledHeadersChanged())
+                            tooltip: "Adjust the horizontal position of angled headers. 0 is centered; 10 is the default. At -90°, the offset is automatically set to 0 for alignment.", onChanged: s => HeaderDrawingCoordinator.NotifyAngledHeadersChanged())
                 .DefaultTo(DefaultSettings.angledHeaderHorizontalOffset)
                 .SearchableBy(WorkHeaderSearchKeywords)
                 .Ordered(508)
