@@ -72,7 +72,7 @@ public static class NavigationMappingContract {
         Require(filters.Where(f => parents(f).Contains(priorities.Id)).Select(f => f.Id).SequenceEqual(new[] {
             "system.priorities", "system.timePriority" }), "Priorities subsection order and IDs.");
         Require(filters.Where(f => parents(f).Contains("")).Select(f => f.Id).SequenceEqual(new[] {
-            "system.subwork", "system.fluffyStyle", "system.workloads", "system.rules", "system.highlights", "system.animations" }),
+            "system.skills", "system.subwork", "system.fluffyStyle", "system.workloads", "system.rules", "system.highlights", "system.animations" }),
             "All settings lists only the systems no named parent owns.");
         Require(filters.Where(f => f.Category == "systems").All(f => parents(f).Length == 1), "Each system is listed under exactly one tree parent.");
         Require(filters.Where(f => f.Category != "systems").All(f => parents(f).Length == 0), "Versions, states, presets and parents remain toolbar-only or top-level.");

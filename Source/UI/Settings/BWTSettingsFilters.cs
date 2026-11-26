@@ -34,6 +34,7 @@ namespace Better_Work_Tab.UI.Settings
                 BuildVersionFilter("version.1.1", "BWT v1.1", IsV11Setting),
                 BuildVersionFilter("version.1.0.5", "BWT v1.0.5", IsV105Setting),
                 BuildVersionFilter("version.1.0", "BWT v1.0", IsV10Setting),
+                BuildSystemFilter("system.skills", FeaturesOverlay),
                 BuildSystemFilter("system.subwork", FeaturesSubWorkJobs),
                 BuildSystemFilter("system.headers", HeadersHeader),
                 BuildSystemFilter("system.dividers", FeaturesDividers),
