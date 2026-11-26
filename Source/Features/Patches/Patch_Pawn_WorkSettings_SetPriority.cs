@@ -44,9 +44,14 @@ namespace Better_Work_Tab.Features.Patches
                 return;
             }
 
+            Pawn pawn = WorkPrioritySystem.GetPawn(__instance);
+            if (pawn?.WorkTypeIsDisabled(w) == true)
+            {
+                return;
+            }
+
             if (!WorkTabApplication.OwnsCurrentParentPrioritySetter)
             {
-                Pawn pawn = WorkPrioritySystem.GetPawn(__instance);
                 if (pawn != null)
                 {
                     UI.WorkGrid.Invalidation.WorkTabInvalidationHub.InvalidatePriority(
