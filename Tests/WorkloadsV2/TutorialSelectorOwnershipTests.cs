@@ -46,9 +46,12 @@ namespace BetterWorkTab.WorkloadsV2.Deterministic
                 !workTab.Contains("_tutorialInteractionController.TryHandleCancelKey()") &&
                 workTab.Contains("base.OnCancelKeyPressed();"),
                 "Escape must use the native Work tab close path and leave the tutorial enabled");
-            TestAssert.True(tutorial.Contains("if (tourWasDisplayed && settings?.showGeneralTutorial == true)") &&
+            TestAssert.True(tutorial.Contains("bool showPause = tourWasDisplayed && settings?.showGeneralTutorial == true &&") &&
+                tutorial.Contains("!string.IsNullOrEmpty(settings.activeTutorialLessonId) &&") &&
+                tutorial.Contains("!IsCompletionPhase(settings.tutorialLessonPhase);") &&
+                tutorial.Replace("\r\n", "\n").Contains("tourWasDisplayed = false;\n            if (showPause)") &&
                 tutorial.Contains("ShowTourExit(\"BWT_Tutorial_ResumeOnWorkTab\")"),
-                "closing the Work tab must notify once and preserve the enabled tour");
+                "closing the Work tab must notify once, only for an unfinished lesson, and preserve the enabled tour");
             TestAssert.True(registry.Contains("BWTGeneralTutorial.RestartTour") &&
                 registry.Contains("BWTGeneralTutorial.ChooseCourse"),
                 "Mod Settings must expose both restart and course selection");
