@@ -58,9 +58,11 @@ namespace BetterWorkTab.WorkloadsV2.Deterministic
 
             string fluffyPrompt = System.IO.File.ReadAllText(System.IO.Path.Combine(
                 root, "Source", "Mod Support", "Mods", "Fluffy WorkTab", "FluffyWorkTabMigrationPrompt.cs"));
-            TestAssert.True(tutorial.Contains("GetWelcomeBounds(inRect)") &&
-                fluffyPrompt.Contains("Text.CalcHeight(body,"),
-                "the welcome must reserve room at the bottom and the Fluffy prompt must measure its text");
+            TestAssert.True(workTab.Contains("BWTGeneralTutorial.DrawWelcomeCard(windowRect)") &&
+                tutorial.Contains("BWTTutorialDock.Above(workTabRect,"),
+                "the welcome must dock against the Work window's outer rectangle");
+            TestAssert.Contains(fluffyPrompt, "Text.CalcHeight(body,",
+                "the Fluffy prompt must measure its text");
 
             var pawnAnchor = new BWTTutorialAnchor(
                 TutorialHubAnchor.PawnName,

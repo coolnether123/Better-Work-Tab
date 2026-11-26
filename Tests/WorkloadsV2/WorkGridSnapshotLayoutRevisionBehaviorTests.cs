@@ -85,10 +85,9 @@ namespace BetterWorkTab.WorkloadsV2.Deterministic
                 rebuild,
                 "PublishGeometrySnapshot();",
                 "the rebuilt layout must publish geometry for that same revision");
-            TestAssert.Contains(
-                advance,
-                "BWTWorkTabTutorial.RefreshStripReservation();",
-                "tutorial reservation must be latched before layout preparation");
+            TestAssert.False(
+                advance.Contains("BWTWorkTabTutorial.RefreshStripReservation()"),
+                "the external tutorial dock must leave layout preparation unchanged");
         }
 
         private static void RendererOnlyConsumesMatchingPassState(string renderer)

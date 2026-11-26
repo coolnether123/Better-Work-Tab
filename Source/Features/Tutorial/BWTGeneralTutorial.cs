@@ -386,7 +386,9 @@ namespace Better_Work_Tab.Features.Tutorial
         {
             if (!IsActive)
             {
-                return false;
+                return dockedStrip.height > 0f && MayShowTutorial &&
+                       ReferenceEquals(pausedSettings, BetterWorkTabMod.Settings) &&
+                       TryHandleStripClick(OffsetRect(dockedStrip, -workTabContentOrigin), point);
             }
 
             BetterWorkTabSettings settings = BetterWorkTabMod.Settings;

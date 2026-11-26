@@ -180,6 +180,16 @@ namespace BetterWorkTab.WorkloadsV2.Deterministic
             string active = MethodBody(tutorial, "internal static bool IsActive");
             TestAssert.Contains(
                 active,
+                "MayShowTutorial",
+                "the active tutorial must use the common visibility policy");
+            string paused = MethodBody(tutorial, "internal static void DrawDockedStrip(");
+            TestAssert.Contains(
+                paused,
+                "ReferenceEquals(pausedSettings, settings) && MayShowTutorial",
+                "the paused tutorial must also use the common visibility policy");
+            TestAssert.Contains(
+                tutorial,
+                "private static bool MayShowTutorial =>\n            " +
                 "!WorkTabEffectiveStateRuntime.IsPreviewActive",
                 "a workload presentation must temporarily suppress tutorial drawing and input");
 
