@@ -40,7 +40,7 @@ namespace Better_Work_Tab.UI.WorkGrid.Rendering
     {
         private const float MinimumPawnRenderHeight = 30f;
         private const float HorizontalCullBuffer = 64f;
-        private const float RowCullBuffer = 60f;
+        internal const float RowCullBuffer = 60f;
 
         private readonly WorkTabViewportController _viewportController;
         private readonly MainTabWindow_BetterWork _window;

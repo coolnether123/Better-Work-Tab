@@ -144,18 +144,31 @@ namespace Better_Work_Tab.UI.WorkGrid.Snapshots
                 out float bufferedViewportMinY,
                 out float bufferedViewportMaxY);
 
-            int first = Rows.Count;
-            int last = -1;
-            for (int i = 0; i < Rows.Count; i++)
+            // Layout publishes rows in increasing Y order, with nonnegative heights.
+            Vector2 scroll = new Vector2(0f, verticalScroll);
+            int low = 0;
+            int high = Rows.Count;
+            while (low < high)
             {
-                Rect rect = GetRowScreenRect(i, new Vector2(0f, verticalScroll));
-                if (rect.yMax >= bufferedViewportMinY && rect.yMin <= bufferedViewportMaxY)
-                {
-                    if (first == Rows.Count) first = i;
-                    last = i;
-                }
+                int middle = low + (high - low) / 2;
+                if (GetRowScreenRect(middle, scroll).yMax < bufferedViewportMinY)
+                    low = middle + 1;
+                else
+                    high = middle;
             }
-            return last < first ? new WorkGridIndexRange(0, 0) : new WorkGridIndexRange(first, last - first + 1);
+
+            int first = low;
+            high = Rows.Count;
+            while (low < high)
+            {
+                int middle = low + (high - low) / 2;
+                if (GetRowScreenRect(middle, scroll).yMin <= bufferedViewportMaxY)
+                    low = middle + 1;
+                else
+                    high = middle;
+            }
+
+            return low == first ? default : new WorkGridIndexRange(first, low - first);
         }
 
         public WorkGridIndexRange GetVisibleColumnRange(Rect viewport, float horizontalScroll)

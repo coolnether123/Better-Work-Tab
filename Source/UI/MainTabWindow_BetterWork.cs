@@ -533,14 +533,16 @@ namespace Better_Work_Tab.UI
                         () => presentationSnapshot = _workGridSnapshots.Prepare(
                             organizer?.Layout,
                             table,
-                            invalidationVersion));
+                            invalidationVersion,
+                            workGridRect));
                 }
                 else
                 {
                     presentationSnapshot = _workGridSnapshots.Prepare(
                         organizer?.Layout,
                         table,
-                        invalidationVersion);
+                        invalidationVersion,
+                        workGridRect);
                 }
             }
             catch (Exception exception)

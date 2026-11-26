@@ -57,6 +57,7 @@ namespace Better_Work_Tab.UI.WorkGrid.Snapshots
         private int _preparedCapacityBytes;
         private WorkTabEffectiveStateRevision _effectiveStateRevision;
         private bool _hasEffectiveStateRevision;
+        private WorkGridIndexRange _preparedRowRange;
 
         internal WorkGridSnapshotProvider()
         {
@@ -81,7 +82,8 @@ namespace Better_Work_Tab.UI.WorkGrid.Snapshots
         internal WorkGridSnapshot Prepare(
             IWorkTabLayoutController layout,
             PawnTable table,
-            WorkTabInvalidationVersion versions)
+            WorkTabInvalidationVersion versions,
+            Rect windowRect)
         {
             WorkTabEffectiveStateRevision effectiveStateRevision =
                 WorkTabEffectiveStateRuntime.BeginRenderPass();
@@ -100,6 +102,18 @@ namespace Better_Work_Tab.UI.WorkGrid.Snapshots
             }
 
             WorkGridRevisionSet current = versions.CategoryRevisions;
+            WorkGridGeometrySnapshot geometry = layout.GeometrySnapshot;
+            // The body scroll view lies between BodyTop and the window bottom.
+            // Include the body cull margin and keep another margin for scrolling.
+            Rect bodyBounds = Rect.MinMaxRect(windowRect.xMin, geometry.BodyTop,
+                windowRect.xMax, Mathf.Max(geometry.BodyTop, windowRect.yMax));
+            float scrollY = table.scrollPosition.y;
+            WorkGridIndexRange visibleRows = geometry.GetVisibleRowRange(
+                bodyBounds, scrollY, WorkTabBodyRenderer.RowCullBuffer);
+            bool preparedRowsCoverViewport =
+                visibleRows.Count == 0 ||
+                (visibleRows.Start >= _preparedRowRange.Start &&
+                 visibleRows.EndExclusive <= _preparedRowRange.EndExclusive);
             PawnColumnWorker_Label labelWorker = ReferenceEquals(_layout, layout) &&
                 _labelWorkerLayoutRevision == layout.LayoutRevision
                     ? _labelWorker
@@ -113,6 +127,7 @@ namespace Better_Work_Tab.UI.WorkGrid.Snapshots
                 _effectiveStateRevision == effectiveStateRevision;
             if (ReferenceEquals(_layout, layout) &&
                 HasMatchingCurrentLayoutRevision(layout) &&
+                preparedRowsCoverViewport &&
                 _pawnLabelPresentationMode == pawnLabelPresentationMode &&
                 effectiveStateCurrent &&
                 EqualConsumedRevisions(_revisions, current))
@@ -122,7 +137,8 @@ namespace Better_Work_Tab.UI.WorkGrid.Snapshots
 
             int layoutSignature = ComputeLayoutSignature(layout);
             var timer = Stopwatch.StartNew();
-            if (_pawnLabelPresentationMode == pawnLabelPresentationMode &&
+            if (preparedRowsCoverViewport &&
+                _pawnLabelPresentationMode == pawnLabelPresentationMode &&
                 CanApplySparsePriorityUpdate(
                     layout,
                     current,
@@ -151,6 +167,7 @@ namespace Better_Work_Tab.UI.WorkGrid.Snapshots
             }
 
             if (HasMatchingCurrentLayoutRevision(layout) &&
+                preparedRowsCoverViewport &&
                 _hasLayoutSignature &&
                 _layoutSignature == layoutSignature &&
                 _pawnLabelPresentationMode == pawnLabelPresentationMode &&
@@ -169,7 +186,8 @@ namespace Better_Work_Tab.UI.WorkGrid.Snapshots
                 effectiveStateRevision,
                 versions.PriorityDirtyKeys,
                 labelWorker,
-                pawnLabelPresentationMode);
+                pawnLabelPresentationMode,
+                geometry.GetVisibleRowRange(bodyBounds, scrollY, 2f * WorkTabBodyRenderer.RowCullBuffer));
             timer.Stop();
             WorkTabInvalidationHub.ClearConsumedPriorityKeys();
             WorkGridSnapshot snapshot = _slot.Current;
@@ -473,6 +491,7 @@ namespace Better_Work_Tab.UI.WorkGrid.Snapshots
             _labelWorker = null;
             _labelWorkerLayoutRevision = int.MinValue;
             _preparedCapacityBytes = 0;
+            _preparedRowRange = default;
             WorkGridRendererDiagnostics.RecordSnapshotCleared();
         }
 
@@ -484,7 +503,8 @@ namespace Better_Work_Tab.UI.WorkGrid.Snapshots
             WorkTabEffectiveStateRevision effectiveStateRevision,
             IReadOnlyList<WorkGridPriorityKey> priorityDirtyKeys,
             PawnColumnWorker_Label labelWorker,
-            int pawnLabelPresentationMode)
+            int pawnLabelPresentationMode,
+            WorkGridIndexRange preparedRowRange)
         {
             WorkGridSnapshot previous = _slot.Current;
             bool canReuseRosterCells = CanReuseRosterCellVisuals(
@@ -509,7 +529,8 @@ namespace Better_Work_Tab.UI.WorkGrid.Snapshots
                 layoutColumns,
                 canSnapshotVanillaPriorityCells,
                 out Dictionary<ushort, PawnColumnWorker_WorkPriority> priorityWorkers,
-                out Dictionary<ushort, WorkTypeDef> priorityWorkTypes);
+                out Dictionary<ushort, WorkTypeDef> priorityWorkTypes,
+                out var cellColumns);
 
             bool sameSnapshotColumns = canReuseRosterCells &&
                 HaveSameSnapshotColumns(previous, _columns);
@@ -528,11 +549,11 @@ namespace Better_Work_Tab.UI.WorkGrid.Snapshots
             uint cellRevision = unchecked((uint)(_snapshotRevision + 1));
             BuildCells(
                 layoutRows,
-                layoutColumns,
-                canSnapshotVanillaPriorityCells,
+                cellColumns,
                 sameSnapshotColumns,
                 previous,
-                bestPawnIds);
+                bestPawnIds,
+                preparedRowRange);
 
             BuildCellIndexes();
             BuildPawnLabels(
@@ -541,6 +562,7 @@ namespace Better_Work_Tab.UI.WorkGrid.Snapshots
                 layout.GeometrySnapshot,
                 labelWorker,
                 previous,
+                preparedRowRange,
                 new PreparedPawnLabelMetricKey(
                     Mathf.RoundToInt(Prefs.UIScale * 1000f),
                     revisions.SettingsThemeLanguageScale));
@@ -554,6 +576,7 @@ namespace Better_Work_Tab.UI.WorkGrid.Snapshots
                 labelWorker,
                 pawnLabelPresentationMode,
                 bestPawnIds);
+            _preparedRowRange = preparedRowRange;
         }
 
         private Dictionary<ushort, int> ResolveBestPawnIds(
@@ -592,6 +615,7 @@ namespace Better_Work_Tab.UI.WorkGrid.Snapshots
             WorkGridGeometrySnapshot geometry,
             PawnColumnWorker_Label labelWorker,
             WorkGridSnapshot previous,
+            WorkGridIndexRange preparedRowRange,
             PreparedPawnLabelMetricKey metricKey)
         {
             bool canPreparePawnLabels = CanPrepareLabelWorker(labelWorker);
@@ -617,7 +641,8 @@ namespace Better_Work_Tab.UI.WorkGrid.Snapshots
                 bool hasGeometry = labelColumnIndex >= 0 &&
                     labelColumnIndex < geometry.Columns.Count &&
                     rowIndex < geometry.Rows.Count;
-                if (!canPreparePawnLabels || pawn == null || !hasGeometry)
+                if (!canPreparePawnLabels || pawn == null || !hasGeometry ||
+                    rowIndex < preparedRowRange.Start || rowIndex >= preparedRowRange.EndExclusive)
                 {
                     _pawnLabels.Add(default);
                     continue;
@@ -775,10 +800,12 @@ namespace Better_Work_Tab.UI.WorkGrid.Snapshots
             IReadOnlyList<WorkTabLayoutColumn> layoutColumns,
             bool canSnapshotVanillaPriorityCells,
             out Dictionary<ushort, PawnColumnWorker_WorkPriority> priorityWorkers,
-            out Dictionary<ushort, WorkTypeDef> priorityWorkTypes)
+            out Dictionary<ushort, WorkTypeDef> priorityWorkTypes,
+            out List<(ushort Index, WorkTypeDef WorkType, WorkTypeDef ParentVisualWorkType, WorkGiver WorkGiver)> cellColumns)
         {
             priorityWorkers = new Dictionary<ushort, PawnColumnWorker_WorkPriority>();
             priorityWorkTypes = new Dictionary<ushort, WorkTypeDef>();
+            cellColumns = new List<(ushort, WorkTypeDef, WorkTypeDef, WorkGiver)>(layoutColumns.Count);
             for (int i = 0; i < layoutColumns.Count; i++)
             {
                 WorkTabLayoutColumn column = layoutColumns[i];
@@ -796,15 +823,16 @@ namespace Better_Work_Tab.UI.WorkGrid.Snapshots
                 }
                 object worker = def?.Worker;
                 bool externalFluffyWorkGiver = FluffyWorkTabGateway.IsFluffyWorkGiverColumn(def);
+                bool canPrepareParent = canSnapshotVanillaPriorityCells &&
+                    !externalFluffyWorkGiver &&
+                    WorkGridVanillaCompatibilityPolicy.CanSnapshotPriorityColumn(def);
                 bool canPrepareCopyPaste =
                     WorkGridVanillaCompatibilityPolicy.CanPrepareCopyPasteWorkPriorities(def);
                 WorkGridColumnWorkerKind workerKind = workGiver != null
                     ? WorkGridColumnWorkerKind.SubWorkPriority
                     : canPrepareCopyPaste
                         ? WorkGridColumnWorkerKind.CopyPasteWorkPriorities
-                        : canSnapshotVanillaPriorityCells &&
-                          WorkGridVanillaCompatibilityPolicy.CanSnapshotPriorityColumn(def) &&
-                          !externalFluffyWorkGiver
+                        : canPrepareParent
                             ? WorkGridColumnWorkerKind.WorkPriority
                             : worker is PawnColumnWorker_Label
                                 ? WorkGridColumnWorkerKind.PawnLabel
@@ -818,11 +846,17 @@ namespace Better_Work_Tab.UI.WorkGrid.Snapshots
                     worker?.GetType().FullName,
                     workerKind,
                     column.IsExpandBesideChild));
+                WorkTypeDef cellWorkType = resolvedParentWorkType ?? sourceWorkType;
+                if (cellWorkType != null && !externalFluffyWorkGiver &&
+                    (workGiver != null || canPrepareParent))
+                {
+                    cellColumns.Add(((ushort)i, cellWorkType,
+                        column.IsExpandBesideChild ? null : sourceWorkType, workGiver));
+                }
+
                 if (!column.IsExpandBesideChild &&
-                    !externalFluffyWorkGiver &&
                     sourceWorkType != null &&
-                    canSnapshotVanillaPriorityCells &&
-                    WorkGridVanillaCompatibilityPolicy.CanSnapshotPriorityColumn(def) &&
+                    canPrepareParent &&
                     worker is PawnColumnWorker_WorkPriority priorityWorker &&
                     !priorityWorkers.ContainsKey(sourceWorkType.shortHash))
                 {
@@ -834,11 +868,11 @@ namespace Better_Work_Tab.UI.WorkGrid.Snapshots
 
         private void BuildCells(
             IReadOnlyList<WorkTabLayoutRow> layoutRows,
-            IReadOnlyList<WorkTabLayoutColumn> layoutColumns,
-            bool canSnapshotVanillaPriorityCells,
+            List<(ushort Index, WorkTypeDef WorkType, WorkTypeDef ParentVisualWorkType, WorkGiver WorkGiver)> cellColumns,
             bool sameSnapshotColumns,
             WorkGridSnapshot previous,
-            Dictionary<ushort, int> bestPawnIds)
+            Dictionary<ushort, int> bestPawnIds,
+            WorkGridIndexRange preparedRowRange)
         {
             var reusableCells = new Dictionary<long, WorkCellVisualState>();
             if (sameSnapshotColumns)
@@ -850,7 +884,7 @@ namespace Better_Work_Tab.UI.WorkGrid.Snapshots
                 }
             }
 
-            for (int rowIndex = 0; rowIndex < layoutRows.Count; rowIndex++)
+            for (int rowIndex = preparedRowRange.Start; rowIndex < preparedRowRange.EndExclusive; rowIndex++)
             {
                 Pawn pawn = layoutRows[rowIndex].Pawn;
                 if (pawn == null)
@@ -858,41 +892,22 @@ namespace Better_Work_Tab.UI.WorkGrid.Snapshots
                     continue;
                 }
 
-                for (int columnIndex = 0; columnIndex < layoutColumns.Count; columnIndex++)
+                foreach (var column in cellColumns)
                 {
-                    WorkTabLayoutColumn column = layoutColumns[columnIndex];
-                    WorkGridColumnEntry snapshotColumn = _columns[columnIndex];
-                    TryResolveSubWorkColumn(
-                        column,
-                        out WorkGiver subWorkGiver,
-                        out WorkTypeDef subWorkParent);
-                    WorkTypeDef workType = subWorkParent ?? column.Column?.workType;
-                    WorkTypeDef parentVisualWorkType = column.IsExpandBesideChild
-                        ? null
-                        : column.Column?.workType;
-                    if (workType == null ||
-                        FluffyWorkTabGateway.IsFluffyWorkGiverColumn(column.Column) ||
-                        (subWorkGiver == null &&
-                         (!canSnapshotVanillaPriorityCells ||
-                          !WorkGridVanillaCompatibilityPolicy.CanSnapshotPriorityColumn(column.Column))))
-                    {
-                        continue;
-                    }
-
+                    WorkTypeDef parentVisualWorkType = column.ParentVisualWorkType;
                     int bestPawnId = parentVisualWorkType != null &&
                         bestPawnIds.TryGetValue(parentVisualWorkType.shortHash, out int resolvedBestPawnId)
                         ? resolvedBestPawnId
                         : -1;
-                    ushort snapshotColumnIndex = (ushort)columnIndex;
-                    if (subWorkGiver == null &&
+                    if (column.WorkGiver == null &&
                         reusableCells.TryGetValue(
-                            ComposeCellKey(pawn.thingIDNumber, snapshotColumnIndex),
+                            ComposeCellKey(pawn.thingIDNumber, column.Index),
                             out WorkCellVisualState reusable) &&
                         TryReuseParentCell(
                             reusable,
                             pawn,
-                            workType,
-                            snapshotColumnIndex,
+                            column.WorkType,
+                            column.Index,
                             bestPawnId,
                             out WorkCellVisualState reused))
                     {
@@ -902,10 +917,10 @@ namespace Better_Work_Tab.UI.WorkGrid.Snapshots
                     {
                         _cells.Add(BuildCell(
                             pawn,
-                            workType,
+                            column.WorkType,
                             parentVisualWorkType,
-                            subWorkGiver,
-                            snapshotColumnIndex,
+                            column.WorkGiver,
+                            column.Index,
                             bestPawnId));
                     }
                 }
