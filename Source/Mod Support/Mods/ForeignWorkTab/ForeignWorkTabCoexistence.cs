@@ -45,6 +45,7 @@ namespace Better_Work_Tab.ModSupport.Mods.ForeignWorkTab
                 WorkGridVanillaCompatibilityPolicy.BindWorkTypeEditor();
                 Patch_JobGiver_Work_PawnCanUseWorkGiver.DetectMiscRobots();
                 DetectVanillaWorkControls();
+                PartnerWorkDispatch.Bind();
                 FluffyWorkTabCoexistence.ApplyDesiredOwner();
             }
         }
@@ -103,7 +104,14 @@ namespace Better_Work_Tab.ModSupport.Mods.ForeignWorkTab
         {
             var workDraw = AccessTools.Method(typeof(MainTabWindow_Work), nameof(MainTabWindow_Work.DoWindowContents));
             var patches = Harmony.GetPatchInfo(workDraw);
-            hasVanillaWorkControls = patches != null && patches.Postfixes.Any(postfix =>
+            if (patches == null)
+                return;
+
+            hasVanillaWorkControls = patches.Transpilers.Any(patch =>
+                patch.PatchMethod.DeclaringType?.Assembly.GetName().Name == "GW_WorkManager" &&
+                patch.PatchMethod.DeclaringType.FullName ==
+                    "GW_WorkManager.GW_WorkManager_MainTabWindow_Work_MovePriorityLegend") ||
+                patches.Postfixes.Any(postfix =>
             {
                 Type patch = postfix.PatchMethod.DeclaringType;
                 string assembly = patch?.Assembly.GetName().Name;

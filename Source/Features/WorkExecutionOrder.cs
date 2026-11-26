@@ -230,9 +230,22 @@ namespace Better_Work_Tab.Features
 
         private static bool CanUseWorkGiverNow(Pawn pawn, WorkTypeDef workType, WorkGiverDef workGiver, int parentPriority)
         {
+            return GetEffectiveWorkGiverPriority(pawn, workType, workGiver, parentPriority) >
+                WorkPrioritySystem.DisabledPriority;
+        }
+
+        internal static int GetEffectiveWorkGiverPriority(Pawn_WorkSettings settings, WorkGiverDef workGiver)
+        {
+            Pawn pawn = WorkPrioritySystem.GetPawn(settings);
+            WorkTypeDef target = WorkGiverReassignmentManager.GetTargetWorkType(workGiver);
+            return GetEffectiveWorkGiverPriority(pawn, target, workGiver, GetPriority(settings, pawn, target));
+        }
+
+        private static int GetEffectiveWorkGiverPriority(
+            Pawn pawn, WorkTypeDef workType, WorkGiverDef workGiver, int parentPriority)
+        {
             int workGiverPriority = WorkGiverReassignmentManager.GetWorkGiverPriority(pawn, workGiver, parentPriority);
-            workGiverPriority = TimePriorityService.GetEffectiveWorkGiverPriority(pawn, workType, workGiver, workGiverPriority);
-            return workGiverPriority > WorkPrioritySystem.DisabledPriority;
+            return TimePriorityService.GetEffectiveWorkGiverPriority(pawn, workType, workGiver, workGiverPriority);
         }
 
         /// <summary>

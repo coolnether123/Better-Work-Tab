@@ -29,6 +29,15 @@ namespace BetterWorkTab.WorkloadsV2.Deterministic
                 "native controls must remain reachable without a foreign Work button owner");
             TestAssert.Contains(foreign, "tab.GetType() != temporaryWindowType",
                 "the native controls window must restore ownership when it closes");
+            string dispatch = Read(root, "Mod Support/Mods/ForeignWorkTab/PartnerWorkDispatch.cs");
+            TestAssert.Contains(dispatch, "RunGrimOrdering() => !PriorityAuthorityBroker.ShouldRunBetterWorkTabOrdering",
+                "GrimWorks may sort the native cache but must leave BWT's rebuilt cache intact");
+            TestAssert.Contains(dispatch, "if (reads.Count != 3)",
+                "ONI Priority must use a single priority scale for all candidates or leave its hook intact");
+            TestAssert.Contains(dispatch, "WorkExecutionOrder.GetEffectiveWorkGiverPriority(settings, giver)",
+                "ONI Priority must use the effective giver priority when BWT orders the work cache");
+            TestAssert.Contains(dispatch, "settings.GetPriority(giver.workType)",
+                "ONI Priority must use its original priority read when BWT ordering is inactive");
             TestAssert.True(fluffy.IndexOf("ForeignWorkTabCoexistence.Capture(work);", StringComparison.Ordinal) <
                             fluffy.IndexOf("work.tabWindowClass = desired;", StringComparison.Ordinal),
                 "capture the foreign class before replacing the Work button");
