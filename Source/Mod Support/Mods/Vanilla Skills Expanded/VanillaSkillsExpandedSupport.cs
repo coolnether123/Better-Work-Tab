@@ -94,7 +94,7 @@ namespace Better_Work_Tab.ModSupport
             initialized = true;
             passionOptions = BuildVanillaPassions();
 
-            if (ModLister.GetActiveModWithIdentifier(VanillaSkillsExpandedPackageId) == null)
+            if (ModLister.GetActiveModWithIdentifier(VanillaSkillsExpandedPackageId, ignorePostfix: true) == null)
             {
                 return;
             }
