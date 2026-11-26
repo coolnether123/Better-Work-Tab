@@ -160,7 +160,7 @@ namespace Spine.UI.SettingsFramework
 
         internal SettingsDocument Document { get; private set; }
 
-        internal bool Matches(IReadOnlyList<SettingDefinition> rows, object settings,
+        internal bool Matches(List<SettingDefinition> rows, object settings,
             IReadOnlyList<SettingsFilterDefinition> filters, SettingsFilterDefinition activeFilter,
             string query, SettingsViewMode view, float width, float scale)
         {
