@@ -178,7 +178,8 @@ namespace Spine.UI.SettingsFramework
             Color? headerColor,
             string tooltip,
             bool disabled,
-            bool lightStyle)
+            bool lightStyle,
+            bool treeHeading = false)
         {
             bool original = value;
             const float checkboxSize = 24f;
@@ -193,7 +194,7 @@ namespace Spine.UI.SettingsFramework
                 Mathf.Max(0f, checkboxRect.x - rect.x - 8f),
                 rect.height);
 
-            DrawSectionHeader(rect, labelRect, label, headerColor, lightStyle);
+            DrawSectionHeader(rect, labelRect, label, headerColor, lightStyle, treeHeading);
             Widgets.Checkbox(checkboxRect.x, checkboxRect.y, ref value, checkboxSize, disabled);
             if (!disabled && Widgets.ButtonInvisible(labelRect))
             {
@@ -339,31 +340,14 @@ namespace Spine.UI.SettingsFramework
             bool disabled = false,
             float step = 0f)
         {
-            const float ReadoutWidth = 54f;
             const float SliderHeight = 18f;
 
             Rect labelRect;
             Rect rightRect;
             GetControlRects(rect, 0.48f, out labelRect, out rightRect);
-            Rect readoutRect = new Rect(
-                rightRect.xMax - ReadoutWidth,
-                rect.y,
-                ReadoutWidth,
-                rect.height);
-            Rect sliderRect = new Rect(
-                rightRect.x,
-                rect.y + (rect.height - SliderHeight) * 0.5f,
-                Mathf.Max(24f, rightRect.width - ReadoutWidth - 6f),
-                SliderHeight);
-
             DrawSettingLabel(labelRect, label, disabled);
-
-            TextAnchor previousAnchor = Text.Anchor;
-            Text.Anchor = TextAnchor.MiddleRight;
-            Widgets.Label(
-                readoutRect,
-                valueLabel ?? value.ToString("0.00"));
-            Text.Anchor = previousAnchor;
+            DrawSliderReadout(ref rightRect, valueLabel ?? value.ToString("0.00"));
+            Rect sliderRect = CenteredControlRect(rightRect, SliderHeight);
 
             bool previousEnabled = GUI.enabled;
             Color previousColor = GUI.color;
@@ -491,8 +475,9 @@ namespace Spine.UI.SettingsFramework
         private static void DrawSliderReadout(ref Rect track, string value)
         {
             Rect readout = track;
-            readout.xMin = Mathf.Max(track.x, track.xMax - 54f);
-            track.xMax = Mathf.Max(track.x, readout.x - 6f);
+            float valueWidth = Mathf.Min(54f, Mathf.Ceil(Text.CalcSize(value).x) + 2f);
+            readout.xMin = Mathf.Max(track.x, track.xMax - valueWidth);
+            track.xMax = Mathf.Max(track.x, readout.x - 11f);
             TextAnchor anchor = Text.Anchor;
             Text.Anchor = TextAnchor.MiddleRight;
             Widgets.Label(readout, value);
@@ -833,7 +818,8 @@ namespace Spine.UI.SettingsFramework
             Rect labelBounds,
             string label,
             Color? color,
-            bool lightStyle)
+            bool lightStyle,
+            bool treeHeading = false)
         {
             GameFont oldFont = Text.Font;
             TextAnchor oldAnchor = Text.Anchor;
@@ -841,7 +827,8 @@ namespace Spine.UI.SettingsFramework
             Text.Font = GameFont.Medium;
             Text.Anchor = TextAnchor.MiddleLeft;
             Color accent = ResolveSectionAccent(color);
-            GUI.color = lightStyle ? Color.Lerp(SettingLabelColor, accent, 0.5f) : accent;
+            GUI.color = treeHeading ? Color.white
+                : lightStyle ? Color.Lerp(SettingLabelColor, accent, 0.5f) : accent;
             Rect labelRect = new Rect(
                 labelBounds.x + 10f,
                 rect.y,
@@ -861,9 +848,9 @@ namespace Spine.UI.SettingsFramework
             DrawHeader(rect, label, color, false);
         }
 
-        internal static void DrawHeader(Rect rect, string label, Color? color, bool lightStyle)
+        internal static void DrawHeader(Rect rect, string label, Color? color, bool lightStyle, bool treeHeading = false)
         {
-            DrawSectionHeader(rect, rect, label, color, lightStyle);
+            DrawSectionHeader(rect, rect, label, color, lightStyle, treeHeading);
         }
 
         internal static void DrawSubheader(Rect rect, string label, Color? color = null)

@@ -71,6 +71,9 @@ namespace Spine.UI.SettingsFramework
 
     internal static class SettingsPresentationPolicy
     {
+        internal static int FooterRows(bool transferActions, bool contextualHint) =>
+            transferActions || contextualHint ? 1 : 0;
+
         internal const int MinimumSettingsForSearch = 5;
 
         internal static bool ShowSearch(int settingCount)

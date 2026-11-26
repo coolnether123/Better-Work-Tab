@@ -23,11 +23,19 @@ namespace Spine.UI.SettingsFramework
         /// An empty string identifies All settings. Null leaves the filter toolbar-only.
         /// </summary>
         public string[] NavigationParentIds;
+        public string NavigationLabel;
 
         public bool Matches(SettingDefinition definition, object settingsObject)
         {
             return definition != null && Predicate != null && Predicate(definition, settingsObject);
         }
+    }
+
+    internal enum SettingsHeadingStyle
+    {
+        Standard,
+        Tree,
+        Inline
     }
 
     internal sealed class SettingsDocument
@@ -39,6 +47,9 @@ namespace Spine.UI.SettingsFramework
             internal readonly List<SettingDefinition> Rows = new List<SettingDefinition>();
             internal readonly string Label;
             internal bool HasGeneratedHeading;
+            internal bool HasHeading;
+            internal string HeadingLabel;
+            internal SettingsHeadingStyle Style;
             internal int Start;
 
             internal Section(SettingsFilterDefinition category, SettingsFilterDefinition child, string allSettingsLabel)
@@ -55,7 +66,7 @@ namespace Spine.UI.SettingsFramework
         internal SettingsDocument(IEnumerable<SettingDefinition> rows,
             IEnumerable<SettingsFilterDefinition> categories, IEnumerable<SettingsFilterDefinition> filters,
             Func<SettingDefinition, SettingsFilterDefinition, int> matchDistance,
-            string allSettingsLabel = "All settings", bool showRootHeading = true)
+            string allSettingsLabel = "All settings", bool searching = false)
         {
             var parents = categories.ToList();
             var sections = new List<Section> { new Section(null, null, allSettingsLabel) };
@@ -94,25 +105,39 @@ namespace Spine.UI.SettingsFramework
 
             var categoriesWithRows = new HashSet<SettingsFilterDefinition>(sections
                 .Where(section => section.Rows.Count > 0).Select(section => section.Category));
-            foreach (var section in sections)
+            // Place ungrouped rows after standalone sections so a real section opens the document.
+            foreach (var section in sections.OrderBy(section =>
+                section.Category != null ? 2 : section.Child == null ? 1 : 0))
             {
                 if (section.Rows.Count == 0 && (section.Child != null ||
-                    !categoriesWithRows.Contains(section.Category) && (section.Category != null || !showRootHeading)))
+                    !categoriesWithRows.Contains(section.Category) && (section.Category != null || searching)))
                     continue;
 
                 section.Start = Rows.Count;
                 var filter = section.Child ?? section.Category;
                 var first = section.Rows.FirstOrDefault();
-                section.HasGeneratedHeading = !StartsSection(first) || filter == null || matchDistance(first, filter) != 0;
+                section.HasHeading = filter != null &&
+                    (!searching || section.Child != null || section.Rows.Count > 0);
+                section.HasGeneratedHeading = section.HasHeading &&
+                    (!StartsSection(first) || matchDistance(first, filter) != 0);
+                bool breadcrumb = searching && section.Category != null && section.Child != null &&
+                    parentSections.Exists(parent => parent.Category == section.Category && parent.Rows.Count == 0);
+                section.Style = breadcrumb ? SettingsHeadingStyle.Inline : SettingsHeadingStyle.Tree;
+                section.HeadingLabel = breadcrumb ? section.Category.Label + " › " + section.Label : section.Label;
                 if (section.HasGeneratedHeading)
-                    Rows.Add(new SettingDefinition { Type = SettingType.Header, Label = section.Label });
+                    Rows.Add(new SettingDefinition { Type = SettingType.Header, Label = section.HeadingLabel });
                 Rows.AddRange(section.Rows);
                 Sections.Add(section);
             }
         }
 
         internal int Anchor(SettingsFilterDefinition category, SettingsFilterDefinition child) =>
+            category == null && child == null && Rows.Count > 0 ? 0 :
             Sections.Find(entry => ReferenceEquals(entry.Category, category) && ReferenceEquals(entry.Child, child))?.Start ?? -1;
+
+        internal static SettingsHeadingStyle HeadingStyle(bool tree, Section heading, int depth) =>
+            tree ? heading?.Style ?? SettingsHeadingStyle.Inline
+                 : depth == 0 ? SettingsHeadingStyle.Standard : SettingsHeadingStyle.Inline;
 
         internal static bool StartsSection(SettingDefinition definition) =>
             definition != null &&
@@ -120,6 +145,75 @@ namespace Spine.UI.SettingsFramework
              definition.Type == SettingType.Bool && (definition.EmphasizeAsHeader || definition.ControlsChildVisibility));
 
         internal Section SectionAt(int rowIndex) => Sections.FindLast(section => section.Start <= rowIndex);
+    }
+
+    internal sealed class SettingsDocumentCache
+    {
+        private readonly List<SettingDefinition> _rows = new List<SettingDefinition>();
+        private object _settings;
+        private IReadOnlyList<SettingsFilterDefinition> _filters;
+        private SettingsFilterDefinition _activeFilter;
+        private string _query;
+        private SettingsViewMode _view;
+        private float _width;
+        private float _scale;
+
+        internal SettingsDocument Document { get; private set; }
+
+        internal bool Matches(IReadOnlyList<SettingDefinition> rows, object settings,
+            IReadOnlyList<SettingsFilterDefinition> filters, SettingsFilterDefinition activeFilter,
+            string query, SettingsViewMode view, float width, float scale)
+        {
+            if (Document == null || _rows.Count != rows.Count || !ReferenceEquals(_settings, settings) ||
+                !ReferenceEquals(_filters, filters) || !ReferenceEquals(_activeFilter, activeFilter) ||
+                _query != query || _view != view || _width != width || _scale != scale)
+                return false;
+
+            for (int i = 0; i < rows.Count; i++)
+                if (!ReferenceEquals(_rows[i], rows[i])) return false;
+            return true;
+        }
+
+        internal void Store(SettingsDocument document, List<SettingDefinition> rows, object settings,
+            IReadOnlyList<SettingsFilterDefinition> filters, SettingsFilterDefinition activeFilter,
+            string query, SettingsViewMode view, float width, float scale)
+        {
+            Document = document;
+            _rows.Clear();
+            _rows.AddRange(rows);
+            _settings = settings;
+            _filters = filters;
+            _activeFilter = activeFilter;
+            _query = query;
+            _view = view;
+            _width = width;
+            _scale = scale;
+        }
+
+        internal void Invalidate() => Document = null;
+    }
+
+    internal static class SettingsPinLayout
+    {
+        internal static void Partition(List<SettingDefinition> visible, List<SettingDefinition> top,
+            List<SettingDefinition> bottom, List<SettingDefinition> scrolling)
+        {
+            top.Clear();
+            bottom.Clear();
+            scrolling.Clear();
+            foreach (var setting in visible)
+            {
+                switch (setting.Pin)
+                {
+                    case SettingPin.Top: top.Add(setting); break;
+                    case SettingPin.Bottom: bottom.Add(setting); break;
+                    default: scrolling.Add(setting); break;
+                }
+            }
+        }
+
+        internal static bool Fits(float top, float bottom, float gap, float total) =>
+            top + bottom + (top > 0f ? gap : 0f) + (bottom > 0f ? gap : 0f) <= total * 0.5f;
     }
 
     internal struct SettingsSearchPosition
@@ -231,9 +325,11 @@ namespace Spine.UI.SettingsFramework
             });
         }
 
+        internal static float RailDividerWidth(float scale) => 1f / scale;
+
         internal static float SidebarWidth(float availableWidth)
         {
-            float width = Math.Max(150f, Math.Min(240f, availableWidth * 0.25f));
+            float width = Math.Max(178f, Math.Min(268f, availableWidth * 0.25f + 28f));
             return availableWidth - width - 8f >= 440f ? width : 0f;
         }
     }
