@@ -861,6 +861,7 @@ namespace Better_Work_Tab.UI
                 PawnOrganizerSystem.Instance?.Layout?.LayoutRevision ?? -1);
             WorkTabUsageState.NotifyOpen(true);
             BWT20UpgradePrompt.ShowIfNeeded(BetterWorkTabMod.Settings);
+            ModSupport.Mods.ForeignWorkTab.ForeignWorkTabCoexistence.OfferChoice();
         }
 
         public override void WindowOnGUI()

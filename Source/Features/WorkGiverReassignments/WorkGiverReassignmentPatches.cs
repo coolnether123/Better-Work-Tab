@@ -12,10 +12,32 @@ namespace Better_Work_Tab.Features.WorkGiverReassignments
     [HarmonyPatch(typeof(JobGiver_Work), "PawnCanUseWorkGiver")]
     internal static class Patch_JobGiver_Work_PawnCanUseWorkGiver
     {
+        private static Type partnerRobotType;
+
+        internal static void DetectMiscRobots()
+        {
+            var eligibility = AccessTools.Method(typeof(JobGiver_Work), "PawnCanUseWorkGiver");
+            var patches = Harmony.GetPatchInfo(eligibility);
+            if (patches == null)
+                return;
+
+            foreach (Patch patch in patches.Prefixes)
+            {
+                Type source = patch.PatchMethod.DeclaringType;
+                if (source?.FullName == "MiscRobotsWorkTabSupport.JobGiver_Work_PawnCanUseWorkGiver" &&
+                    source.Assembly.GetName().Name == "MiscRobotsWorkTabSupport")
+                {
+                    partnerRobotType = AccessTools.TypeByName("AIRobot.X2_AIRobot");
+                    return;
+                }
+            }
+        }
+
         public static bool Prefix(Pawn pawn, WorkGiver giver, ref bool __result, out bool __state)
         {
             __state = false;
-            if (!PriorityAuthorityBroker.ShouldRunBetterWorkTabOrdering)
+            if (partnerRobotType?.IsInstanceOfType(pawn) == true ||
+                !PriorityAuthorityBroker.ShouldRunBetterWorkTabOrdering)
             {
                 return true;
             }
@@ -37,7 +59,8 @@ namespace Better_Work_Tab.Features.WorkGiverReassignments
                 return;
             }
 
-            if (!PriorityAuthorityBroker.ShouldRunBetterWorkTabOrdering)
+            if (partnerRobotType?.IsInstanceOfType(pawn) == true ||
+                !PriorityAuthorityBroker.ShouldRunBetterWorkTabOrdering)
             {
                 return;
             }

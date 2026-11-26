@@ -28,6 +28,7 @@ namespace Better_Work_Tab.Features.RaisedPriorityMaximum
         /// owns the priority data, because Fluffy then drives work-giver order through its own patches.
         /// </summary>
         internal static bool ShouldRunBetterWorkTabOrdering =>
+            !ModSupport.Mods.ForeignWorkTab.ForeignWorkTabCoexistence.OwnsWorkTab &&
             PriorityAuthorityTransitionService.IsBetterWorkTabAuthority &&
             (WorkGiverReassignmentManager.HasActiveData ||
              TimePriorityService.IsRuntimeActive ||

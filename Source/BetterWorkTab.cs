@@ -136,7 +136,6 @@ namespace Better_Work_Tab
                 LongEventHandler.ExecuteWhenFinished(PriorityProviderRegistry.NotifyAvailabilityChanged);
                 ClockworkCompatibility.Initialize(harmony);
                 SleekWorkTabGateway.Initialize();
-                FluffyWorkTabGateway.ApplyDesiredOwner();
                 DebugLog("Harmony patched successfully.");
             }
             catch (Exception ex)

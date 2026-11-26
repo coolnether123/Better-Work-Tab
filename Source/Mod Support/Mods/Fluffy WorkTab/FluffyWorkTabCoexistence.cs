@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using Better_Work_Tab.Features.RaisedPriorityMaximum;
+using Better_Work_Tab.ModSupport.Mods.ForeignWorkTab;
 using Better_Work_Tab.ModSupport.Mods.SleekWorkPriorities;
 using Better_Work_Tab.UI;
 using Better_Work_Tab.UI.Settings;
@@ -60,6 +61,7 @@ namespace Better_Work_Tab.ModSupport.Mods.FluffyWorkTab
         }
 
         internal static bool BetterWorkTabOwnsWorkTab =>
+            !ForeignWorkTabCoexistence.OwnsWorkTab &&
             (!IsFluffyWorkTabPresent ||
              EffectiveOwner != WorkTabOwnerPreference.FluffyWorkTab ||
              !TryGetFluffyWorkTabWindowType(out _)) &&
@@ -79,7 +81,8 @@ namespace Better_Work_Tab.ModSupport.Mods.FluffyWorkTab
             SleekWorkTabGateway.IsPresent &&
             EffectiveOwner == WorkTabOwnerPreference.BetterWorkTabWithSleekWorkPriorities;
 
-        internal static bool ExternalWorkTabOwnsWorkTab => FluffyOwnsWorkTab || SleekOwnsWorkTab;
+        internal static bool ExternalWorkTabOwnsWorkTab =>
+            ForeignWorkTabCoexistence.OwnsWorkTab || FluffyOwnsWorkTab || SleekOwnsWorkTab;
 
         internal static bool ShouldRunBetterWorkTabFeatures => BetterWorkTabOwnsWorkTab;
 
@@ -126,13 +129,14 @@ namespace Better_Work_Tab.ModSupport.Mods.FluffyWorkTab
                 return;
             }
 
-            Type desired = typeof(UI.MainTabWindow_BetterWork);
-            if (FluffyOwnsWorkTab &&
+            ForeignWorkTabCoexistence.Capture(work);
+            Type desired = ForeignWorkTabCoexistence.PreferredWindowType ?? typeof(MainTabWindow_BetterWork);
+            if (!ForeignWorkTabCoexistence.OwnsWorkTab && FluffyOwnsWorkTab &&
                 TryGetFluffyWorkTabWindowType(out Type fluffyType))
             {
                 desired = fluffyType;
             }
-            else if (SleekOwnsWorkTab)
+            else if (!ForeignWorkTabCoexistence.OwnsWorkTab && SleekOwnsWorkTab)
             {
                 // Sleek owns the vanilla MainTabWindow_Work and gates its full replacement on the
                 // same owner decision. BWT remains loaded for a reversible handoff and shared data.
@@ -323,6 +327,8 @@ namespace Better_Work_Tab.ModSupport.Mods.FluffyWorkTab
             _detected = false;
             _detectedPackageId = null;
             _fluffyWorkTabWindowType = AccessTools.TypeByName(FluffyMainTabWindowTypeName);
+            if (ForeignWorkTabCoexistence.IsReworkedWorkTab(_fluffyWorkTabWindowType))
+                _fluffyWorkTabWindowType = null;
 
             List<ModContentPack> mods = LoadedModManager.RunningModsListForReading;
             for (int i = 0; mods != null && i < mods.Count; i++)
@@ -336,7 +342,9 @@ namespace Better_Work_Tab.ModSupport.Mods.FluffyWorkTab
                 }
             }
 
-            if (_fluffyWorkTabWindowType != null || AccessTools.TypeByName(FluffyControllerTypeName) != null)
+            Type controller = AccessTools.TypeByName(FluffyControllerTypeName);
+            if (_fluffyWorkTabWindowType != null ||
+                (controller != null && !ForeignWorkTabCoexistence.IsReworkedWorkTab(controller)))
             {
                 _detected = true;
                 if (_detectedPackageId.NullOrEmpty())
@@ -363,7 +371,7 @@ namespace Better_Work_Tab.ModSupport.Mods.FluffyWorkTab
             [HarmonyPriority(Priority.Last)]
             private static void Postfix()
             {
-                ApplyDesiredOwner();
+                ApplyColumnVisibility();
             }
         }
     }

@@ -1,6 +1,7 @@
 using HarmonyLib;
 using Better_Work_Tab.Features.Application;
 using Better_Work_Tab.Features.RaisedPriorityMaximum;
+using Better_Work_Tab.ModSupport.Mods.FluffyWorkTab;
 using RimWorld;
 using Verse;
 
@@ -35,7 +36,7 @@ namespace Better_Work_Tab.Features.Patches
         [HarmonyPostfix]
         [HarmonyAfter(new[] { "fluffy.worktab" })]
         [HarmonyPriority(Priority.Last)]
-        public static void Postfix(Pawn_WorkSettings __instance, WorkTypeDef w, int __state)
+        public static void Postfix(Pawn_WorkSettings __instance, WorkTypeDef w, int __state, bool __runOriginal)
         {
             if (__instance?.priorities == null ||
                 w == null ||
@@ -75,12 +76,25 @@ namespace Better_Work_Tab.Features.Patches
             }
 
             int priority = PriorityAuthorityBroker.ClampPriorityForRequest(__state);
-            if (__instance.priorities[w] == priority)
+            if (__instance.priorities[w] == priority ||
+                __runOriginal || !FluffyWorkTabGateway.IsPresent)
             {
                 return;
             }
 
-            // Fluffy can skip the vanilla write even when BWT owns the priority data.
+            // Recover only Fluffy's skipped write. Other vetoing prefixes can
+            // protect a manual lock or forbid the edit entirely.
+            var setter = AccessTools.Method(typeof(Pawn_WorkSettings), nameof(Pawn_WorkSettings.SetPriority));
+            foreach (Patch prefix in Harmony.GetPatchInfo(setter).Prefixes)
+            {
+                if (prefix.PatchMethod.ReturnType == typeof(bool) &&
+                    prefix.owner != "fluffy.worktab" &&
+                    prefix.PatchMethod.DeclaringType != typeof(Patch_Pawn_WorkSettings_SetPriority))
+                {
+                    return;
+                }
+            }
+
             __instance.priorities[w] = priority;
             __instance.Notify_UseWorkPrioritiesChanged();
         }

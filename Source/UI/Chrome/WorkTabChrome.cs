@@ -605,6 +605,9 @@ namespace Better_Work_Tab.UI.Chrome
             IWorkTabLayoutController layout = view.Layout;
             Rect inRect = view.WindowRect;
             HeaderButtons.DrawBottomRightGrouped(inRect, gearRect);
+            HeaderButtons.BottomButtonRects buttonRects = HeaderButtons.GetBottomButtonRects(inRect, gearRect);
+            float footerRight = ModSupport.Mods.ForeignWorkTab.ForeignWorkTabCoexistence
+                .DrawOpenPartnerButton(buttonRects.LeftEdge, inRect.yMax);
             Text.Font = GameFont.Tiny;
             GUI.color = new Color(1f, 1f, 1f, 0.72f);
             Text.Anchor = TextAnchor.LowerLeft;
@@ -667,8 +670,7 @@ namespace Better_Work_Tab.UI.Chrome
 
                 if (hasOverlayInstruction || pointerKind != FooterPointerKind.None)
                 {
-                    HeaderButtons.BottomButtonRects buttonRects = HeaderButtons.GetBottomButtonRects(inRect, gearRect);
-                    float textRight = buttonRects.LeftEdge - 8f;
+                    float textRight = footerRight - 8f;
 
                     Rect textRect = new Rect(
                         inRect.x + 6f,

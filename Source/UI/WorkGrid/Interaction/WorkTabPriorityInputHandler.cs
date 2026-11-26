@@ -15,6 +15,7 @@ using Better_Work_Tab.UI;
 using Better_Work_Tab.UI.RuleBuilder;
 using Better_Work_Tab.UI.WorkGiverReassignments;
 using Better_Work_Tab.UI.WorkGrid.Commands;
+using Better_Work_Tab.UI.WorkGrid.Compatibility;
 using Better_Work_Tab.UI.WorkGrid.Contracts;
 using Better_Work_Tab.UI.WorkGrid.Layout;
 using Better_Work_Tab.UI.WorkGrid.Projection;
@@ -171,6 +172,10 @@ namespace Better_Work_Tab.UI.WorkGrid.Interaction
             {
                 return false;
             }
+
+            if (column.Column.Worker is PawnColumnWorker_WorkPriority &&
+                WorkGridVanillaCompatibilityPolicy.ShouldUsePartnerWorkBox(row.Pawn, evt))
+                return false;
 
             bool hostedDragSelect = dragSelectAvailable &&
                 !(column.Column.Worker is PawnColumnWorker_WorkPriority) &&

@@ -272,6 +272,9 @@ namespace Better_Work_Tab.Patches
             }
 
             Event priorityInput = Event.current;
+            if (UI.WorkGrid.Compatibility.WorkGridVanillaCompatibilityPolicy.ShouldUsePartnerWorkBox(pawn, priorityInput))
+                return true;
+
             if (priorityInput != null &&
                 (priorityInput.type == EventType.MouseDown ||
                  priorityInput.type == EventType.ScrollWheel) &&

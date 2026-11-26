@@ -133,6 +133,7 @@
     <Compile Include="PresentationBoundaryTests.cs" />
     <Compile Include="ExpandBesideOwnershipContractTests.cs" />
     <Compile Include="CompactWorkTabCoexistenceTests.cs" />
+    <Compile Include="ForeignWorkTabCoexistenceTests.cs" />
     <Compile Include="Program.cs" />
   </ItemGroup>
   <ItemGroup>

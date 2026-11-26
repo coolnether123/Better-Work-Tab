@@ -47,7 +47,8 @@ namespace BetterWorkTab.WorkloadsV2.Deterministic
             new TestCase("layout-history-transaction-contracts", LayoutHistoryTransactionTests.Run),
             new TestCase("presentation-boundary-contracts", PresentationBoundaryTests.Run),
             new TestCase("expand-beside-ownership-contracts", ExpandBesideOwnershipContractTests.Run),
-            new TestCase("compact-work-tab-coexistence", CompactWorkTabCoexistenceTests.Run)
+            new TestCase("compact-work-tab-coexistence", CompactWorkTabCoexistenceTests.Run),
+            new TestCase("foreign-work-tab-coexistence", ForeignWorkTabCoexistenceTests.Run)
         };
 
         private static int Main()

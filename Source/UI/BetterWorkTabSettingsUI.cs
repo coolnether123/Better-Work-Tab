@@ -85,6 +85,7 @@ namespace Better_Work_Tab.UI
                 PrepareContentRect = (rect, _) =>
                 {
                     FluffyWorkTabGateway.DrawSettingsBannerIfNeeded(ref rect);
+                    ModSupport.Mods.ForeignWorkTab.ForeignWorkTabCoexistence.DrawSettingsChoice(ref rect);
                     BWTWorkloadSettingsOwnershipPolicy.DrawPreviewBannerIfNeeded(ref rect);
                     return rect;
                 },

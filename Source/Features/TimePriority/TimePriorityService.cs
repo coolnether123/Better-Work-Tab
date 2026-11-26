@@ -784,8 +784,9 @@ namespace Better_Work_Tab.Features.TimePriority
         }
 
         internal static bool IsRuntimeEnabled =>
-            BetterWorkTabMod.Settings?.enableTimePrioritySchedules ??
-            DefaultSettings.enableTimePrioritySchedules;
+            !ModSupport.Mods.ForeignWorkTab.ForeignWorkTabCoexistence.OwnsWorkTab &&
+            (BetterWorkTabMod.Settings?.enableTimePrioritySchedules ??
+             DefaultSettings.enableTimePrioritySchedules);
 
         internal static bool TryGetDisabledByTime(
             Pawn pawn,

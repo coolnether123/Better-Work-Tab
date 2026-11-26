@@ -1,5 +1,10 @@
 <?xml version="1.0" encoding="utf-8" ?>
 <LanguageData>
+  <BWT_ForeignWorkTab_Title>Choose your Work tab</BWT_ForeignWorkTab_Title>
+  <BWT_ForeignWorkTab_Prompt>{0} also provides a Work tab. Which one should open when you click Work? You can change this in Better Work Tab settings.</BWT_ForeignWorkTab_Prompt>
+  <BWT_ForeignWorkTab_UsePartner>Use {0}</BWT_ForeignWorkTab_UsePartner>
+  <BWT_ForeignWorkTab_Current>Work tab: {0}</BWT_ForeignWorkTab_Current>
+  <BWT_ForeignWorkTab_Open>Open partner tab</BWT_ForeignWorkTab_Open>
 <BWTNotAssignedDoOnce>{0} Once</BWTNotAssignedDoOnce>
 <BWTNotAssignedAssignWork>Open {0} in Work tab</BWTNotAssignedAssignWork>
 <BWTManageWorkGivers>Open specific jobs for {0} ({1})</BWTManageWorkGivers>

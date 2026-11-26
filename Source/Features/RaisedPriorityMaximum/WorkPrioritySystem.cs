@@ -156,6 +156,9 @@ namespace Better_Work_Tab.Features.RaisedPriorityMaximum
         internal static bool TryCaptureBwtMutationAuthority(out long revision)
         {
             revision = 0L;
+            if (ModSupport.Mods.ForeignWorkTab.ForeignWorkTabCoexistence.OwnsWorkTab)
+                return false;
+
             PriorityAuthoritySnapshot snapshot = PriorityAuthorityResolver.Resolve();
             bool privilegedImport = ExternalPriorityMirror.IsSuspended &&
                 PriorityAuthorityBroker.CurrentAuthority == PriorityAuthorityOwner.BetterWorkTab;
@@ -175,6 +178,9 @@ namespace Better_Work_Tab.Features.RaisedPriorityMaximum
         /// </summary>
         internal static bool IsBwtMutationAuthorityCurrent(long revision)
         {
+            if (ModSupport.Mods.ForeignWorkTab.ForeignWorkTabCoexistence.OwnsWorkTab)
+                return false;
+
             PriorityAuthoritySnapshot snapshot = PriorityAuthorityResolver.Resolve();
             bool privilegedImport = ExternalPriorityMirror.IsSuspended &&
                 PriorityAuthorityBroker.CurrentAuthority == PriorityAuthorityOwner.BetterWorkTab;

@@ -48,7 +48,8 @@ namespace Better_Work_Tab.UI.Headers
             // Strict Sleek owns the complete Work-tab presentation. BWT's
             // header/height/hover hooks must not leak into its vanilla host;
             // mixed mode remains true because BWT is the host there.
-            if (SleekWorkTabGateway.SleekOwnsWorkTab)
+            if (SleekWorkTabGateway.SleekOwnsWorkTab ||
+                ModSupport.Mods.ForeignWorkTab.ForeignWorkTabCoexistence.OwnsWorkTab)
                 return false;
 
             if (BetterWorkTabMod.Settings == null) return false;

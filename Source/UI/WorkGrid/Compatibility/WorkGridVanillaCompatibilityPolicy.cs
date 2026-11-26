@@ -1,11 +1,13 @@
 using System;
 using System.Collections.Generic;
 using System.Reflection;
+using Better_Work_Tab.UI.WorkGrid.Projection;
 using Better_Work_Tab.ModSupport.Mods.FluffyWorkTab;
 using Better_Work_Tab.PawnOrganizer;
 using Better_Work_Tab.UI.WorkGrid.Snapshots;
 using HarmonyLib;
 using RimWorld;
+using UnityEngine;
 using Verse;
 
 namespace Better_Work_Tab.UI.WorkGrid.Compatibility
@@ -19,6 +21,10 @@ namespace Better_Work_Tab.UI.WorkGrid.Compatibility
         private static readonly Assembly BetterWorkTabAssembly = typeof(BetterWorkTabMod).Assembly;
         private const string FluffyHarmonyOwner = "fluffy.worktab";
         private const string DubsProfilerHarmonyOwner = "Dubwise.DubsProfiler";
+        private static bool prisonLaborWorkBoxes;
+        private static bool priorityGuardWorkBoxes;
+        private static bool recolorWorkBoxes;
+        private static bool shiftClickDisablesWork;
         private static readonly MethodBase[] ReplacedVanillaHooks =
         {
             AccessTools.Method(typeof(PawnColumnWorker_WorkPriority), nameof(PawnColumnWorker_WorkPriority.DoCell)),
@@ -64,6 +70,45 @@ namespace Better_Work_Tab.UI.WorkGrid.Compatibility
                 typeof(PawnColumnWorker_RemainingSpace),
                 nameof(PawnColumnWorker_RemainingSpace.DoCell))
         };
+
+        internal static void DetectPartnerWorkBoxes()
+        {
+            var workBox = AccessTools.Method(typeof(WidgetsWork), nameof(WidgetsWork.DrawWorkBoxFor));
+            var patches = Harmony.GetPatchInfo(workBox);
+            if (patches == null)
+                return;
+
+            foreach (Patch patch in patches.Transpilers)
+            {
+                Type source = patch.PatchMethod.DeclaringType;
+                if (source?.Assembly.GetName().Name == "PrisonLabor" && source.Name == "Patch_WorkDisable")
+                    prisonLaborWorkBoxes = true;
+                if (source?.Assembly.GetName().Name == "RecolorWorkPriorities")
+                    recolorWorkBoxes = true;
+            }
+
+            foreach (Patch patch in patches.Prefixes)
+            {
+                Type source = patch.PatchMethod.DeclaringType;
+                if (source?.Assembly.GetName().Name == "PriorityGuard" && source.Name == "WorkBoxPatch")
+                    priorityGuardWorkBoxes = true;
+                if (source?.Assembly.GetName().Name == "ShiftClickDisableWork" && source.Name == "DisableClickedWorkBox")
+                    shiftClickDisablesWork = true;
+            }
+        }
+
+        internal static bool ShouldUsePartnerWorkBox(Pawn pawn, Event evt)
+        {
+            if (evt == null || WorkTabEffectiveStateRuntime.IsPreviewActive)
+                return false;
+
+            return (prisonLaborWorkBoxes && pawn?.IsPrisoner == true) ||
+                   ((priorityGuardWorkBoxes || recolorWorkBoxes) && evt.type == EventType.Repaint) ||
+                   (priorityGuardWorkBoxes && evt.type == EventType.MouseDown &&
+                    (evt.button == 2 || (evt.button == 0 && evt.control))) ||
+                   (shiftClickDisablesWork && evt.type == EventType.MouseDown && evt.button == 0 &&
+                    evt.shift && Find.PlaySettings?.useWorkPriorities == true);
+        }
 
         internal static bool CanSnapshotVanillaPriorityCells()
         {

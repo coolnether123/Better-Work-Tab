@@ -326,6 +326,7 @@ namespace Better_Work_Tab
         // detected Sleek installation can prefer the mixed host without
         // overriding a deliberate owner choice later.
         public bool workTabOwnerSelectionMade;
+        internal string foreignWorkTabChoice;
         public bool sleekWorkTabChoicePromptDismissed;
         public bool sleekWorkTabUseMixedByDefault = true;
 
@@ -944,6 +945,7 @@ namespace Better_Work_Tab
             Scribe_Values.Look(ref v2UpgradePromptPending, "v2UpgradePromptPending", false);
             Scribe_Values.Look(ref fluffyWorkTabActivePromptVersion, "fluffyWorkTabActivePromptVersion", 0);
             Scribe_Values.Look(ref workTabOwnerSelectionMade, "workTabOwnerSelectionMade", false);
+            Scribe_Values.Look(ref foreignWorkTabChoice, "foreignWorkTabChoice");
             Scribe_Values.Look(ref workloadBackendChoiceMade, "workloadBackendChoiceMade", false);
             Scribe_Values.Look(ref sleekWorkTabChoicePromptDismissed, "sleekWorkTabChoicePromptDismissed", false);
             Scribe_Values.Look(ref sleekWorkTabUseMixedByDefault, "sleekWorkTabUseMixedByDefault", true);
@@ -1095,6 +1097,7 @@ namespace Better_Work_Tab
                 "v2UpgradePromptPending",
                 "fluffyWorkTabActivePromptVersion",
                 "workTabOwnerSelectionMade",
+                "foreignWorkTabChoice",
                 "sleekWorkTabChoicePromptDismissed",
                 "sleekWorkTabUseMixedByDefault",
                 "hiddenWorktypes",
@@ -1215,6 +1218,7 @@ namespace Better_Work_Tab
             priorityDataAuthority = DefaultSettings.priorityDataAuthority;
             showExternalWorkTabColumns = DefaultSettings.showExternalWorkTabColumns;
             workTabOwnerSelectionMade = false;
+            foreignWorkTabChoice = null;
             sleekWorkTabChoicePromptDismissed = false;
             sleekWorkTabUseMixedByDefault = true;
 
