@@ -281,7 +281,7 @@ namespace Better_Work_Tab.UI.Chrome
 
                 if (bedCount < pawnCount)
                 {
-                    GUI.color = new Color(0.8f, 0.1f, 0.1f);
+                    GUI.color = new Color(1f, 0.53f, 0.49f);
                 }
                 else
                 {
