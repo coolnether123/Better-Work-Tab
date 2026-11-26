@@ -31,6 +31,7 @@ namespace Better_Work_Tab.UI.WorkGrid.Rendering
         private int _failedRenderResourcesRevision = int.MinValue;
         private int _compositionCapabilityRevision = int.MinValue;
         private bool _compositionCapabilityAvailable;
+        private int _lastSurfaceAllocationFrame = -1;
 
         internal readonly struct Cell
         {
@@ -249,6 +250,7 @@ namespace Better_Work_Tab.UI.WorkGrid.Rendering
             }
             _entries.Clear();
             _estimatedSurfaceBytes = 0L;
+            _lastSurfaceAllocationFrame = -1;
             // Allocation and resource-readiness failures are scoped to the
             // generation whose surfaces just left this cache. The next open
             // must be allowed to retry. Keep _disabled untouched: only an
@@ -912,26 +914,32 @@ namespace Better_Work_Tab.UI.WorkGrid.Rendering
             out Entry entry)
         {
             bool existing = _entries.TryGetValue(key, out entry);
-            if (!existing)
-            {
-                entry = new Entry();
-            }
-
-            entry.LastUsedSequence = ++_accessSequence;
-            if (entry.Surface != null &&
+            if (existing && entry.Surface != null &&
                 entry.Surface.IsCreated() &&
                 entry.PixelWidth == pixelWidth &&
                 entry.PixelHeight == pixelHeight)
             {
+                entry.LastUsedSequence = ++_accessSequence;
                 return true;
             }
 
+            // Cold rows can paint directly while their retained surfaces are
+            // allocated on successive repaints. Existing surfaces stay usable.
+            int frame = Time.frameCount;
+            if (_lastSurfaceAllocationFrame == frame)
+            {
+                return false;
+            }
+
+            entry ??= new Entry();
+            entry.LastUsedSequence = ++_accessSequence;
             ReleaseSurface(entry);
             if (!EnsureCapacity(requestedBytes, existing ? 0 : 1, entry))
             {
                 return false;
             }
 
+            _lastSurfaceAllocationFrame = frame;
             entry.Surface = CreateSurface(pixelWidth, pixelHeight);
             if (entry.Surface == null)
             {
