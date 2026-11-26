@@ -929,7 +929,8 @@ namespace Spine.UI.SettingsFramework
             if (pixelScroll)
             {
                 float leadingSpace = _useLightSectionStyle ? LightSectionTopSpace : 0f;
-                float lastHeading = geometry.HeadingTop(document.Sections[document.Sections.Count - 1].Start, leadingSpace);
+                float lastHeading = _measuredRows.LastHeadingIndex < 0
+                    ? 0f : geometry.HeadingTop(_measuredRows.LastHeadingIndex, leadingSpace);
                 viewHeight = geometry.ContentHeight(listRect.height, lastHeading, clearFilterRowHeight);
                 if (_sectionJumpPending)
                 {
@@ -1020,7 +1021,8 @@ namespace Spine.UI.SettingsFramework
 
                     float top = pixelScroll ? geometry.Edges[i] : curY;
                     float height = pixelScroll ? geometry.RowHeight(i) : heights[i];
-                    Rect rowRect = new Rect(0f, top, viewRect.width, height);
+                    float topPadding = _measuredRows.TopPadding[i];
+                    Rect rowRect = new Rect(0f, top + topPadding, viewRect.width, height - topPadding);
                     Event evt = Event.current;
                     if (!generated && pointerInList && evt != null && evt.type == EventType.MouseDown && evt.button == 0 && rowRect.Contains(evt.mousePosition))
                         OnSettingInteracted?.Invoke(def, settingsObject);
@@ -1055,10 +1057,12 @@ namespace Spine.UI.SettingsFramework
         {
             internal readonly int[] Depths;
             internal readonly float[] Heights;
+            internal readonly float[] TopPadding;
             internal readonly float[] SuppressionHeights;
             internal readonly Color?[] SectionColors;
             internal readonly SettingsDocument.Section[] Headings;
             internal readonly SettingsScrollGeometry Geometry;
+            internal readonly int LastHeadingIndex;
             private readonly SettingsDocument _document;
             private readonly RowText[] _texts;
             private readonly bool _showReset;
@@ -1074,6 +1078,7 @@ namespace Spine.UI.SettingsFramework
                 _showReset = drawer.ShowResetIcons;
                 Depths = new int[rows.Count];
                 Heights = new float[rows.Count];
+                TopPadding = new float[rows.Count];
                 SuppressionHeights = new float[rows.Count];
                 SectionColors = new Color?[rows.Count];
                 Headings = document != null ? new SettingsDocument.Section[rows.Count] : null;
@@ -1081,6 +1086,7 @@ namespace Spine.UI.SettingsFramework
                 SettingDefinition activeHeading = null;
                 int headingDepth = 0;
                 int nextSection = 0;
+                LastHeadingIndex = -1;
                 for (int i = 0; i < rows.Count; i++)
                 {
                     while (document != null && nextSection < document.Sections.Count &&
@@ -1088,7 +1094,11 @@ namespace Spine.UI.SettingsFramework
                     {
                         activeHeading = null;
                         var section = document.Sections[nextSection++];
-                        if (section.HasHeading) Headings[i] = section;
+                        if (section.HasHeading)
+                        {
+                            Headings[i] = section;
+                            LastHeadingIndex = i;
+                        }
                     }
                     SettingsDocument.Section heading = Headings?[i];
                     SettingDefinition row = rows[i];
@@ -1101,8 +1111,14 @@ namespace Spine.UI.SettingsFramework
                     var text = new RowText(drawer, row, settingsObject, heading?.HeadingLabel);
                     if (_texts != null) _texts[i] = text;
                     SuppressionHeights[i] = drawer.MeasureSuppressionHeight(row, text);
+                    if (document != null && row.Type == SettingType.Button)
+                    {
+                        bool continuesButtonGroup = i > 0 && rows[i - 1].Type == SettingType.Button &&
+                            heading == null;
+                        TopPadding[i] = SettingsScrollGeometry.Snap(continuesButtonGroup ? 6f : 8f, Prefs.UIScale);
+                    }
                     Heights[i] = drawer.MeasureRowHeight(row, settingsObject,
-                        document == null ? depth : Depths[i], text.Label, style, SuppressionHeights[i]);
+                        document == null ? depth : Depths[i], text.Label, style, SuppressionHeights[i]) + TopPadding[i];
                     SectionColors[i] = activeHeading?.HeaderColor;
                     if (startsSection)
                     {
