@@ -12,6 +12,7 @@ using Better_Work_Tab.UI.RuleBuilder;
 using Better_Work_Tab.UI;
 using Better_Work_Tab.UI.Settings;
 using Better_Work_Tab.UI.WorkGiverReassignments;
+using Better_Work_Tab.UI.WorkGrid.Compatibility;
 using Better_Work_Tab.UI.WorkGrid.Contracts;
 using Better_Work_Tab.UI.WorkGrid.Invalidation;
 using Better_Work_Tab.UI.WorkGrid.Layout;
@@ -320,6 +321,7 @@ namespace Better_Work_Tab.UI.Headers
                         in pass.Presentation))
                 {
                     if (state.Column.Column.Worker is PawnColumnWorker_WorkPriority priorityWorker &&
+                        !WorkGridVanillaCompatibilityPolicy.PartnerHasWorkPriorityHeaderPatches &&
                         !SleekWorkTabGateway.BetterWorkTabHostsSleek)
                     {
                         if (!HeaderDrawingCoordinator.TryHandleWorkPriorityHeader(

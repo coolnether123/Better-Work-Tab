@@ -57,6 +57,11 @@ namespace BetterWorkTab.WorkloadsV2.Deterministic
                 "Shift Click Disable Work must receive the vanilla left-click event");
             TestAssert.Contains(boxes, "WorkTabEffectiveStateRuntime.IsPreviewActive",
                 "partner work boxes must never receive detached preview input");
+            TestAssert.Contains(boxes, "universalWorkTabWorkBoxes && pawn != null && pawn.skills == null",
+                "Universal Work Tab must supply its own skill fallback for pawns without a tracker");
+            TestAssert.Contains(Read(root, "UI/Headers/WorkTabHeaderRenderer.cs"),
+                "!WorkGridVanillaCompatibilityPolicy.PartnerHasWorkPriorityHeaderPatches",
+                "partner headers must go through the patched worker");
             TestAssert.Contains(Read(root, "UI/WorkGrid/Interaction/WorkTabPriorityInputHandler.cs"),
                 "ShouldUsePartnerWorkBox(row.Pawn, evt)",
                 "the root input router must leave partner gestures for the cell");
@@ -66,6 +71,9 @@ namespace BetterWorkTab.WorkloadsV2.Deterministic
             TestAssert.Contains(Read(root, "Features/WorkGiverReassignments/WorkGiverReassignmentPatches.cs"),
                 "partnerRobotType?.IsInstanceOfType(pawn) == true",
                 "MiscRobots must keep its robot eligibility path during BWT reassignment");
+            TestAssert.Contains(Read(root, "Features/WorkGiverReassignments/WorkGiverReassignmentPatches.cs"),
+                "[HarmonyAfter(\"xxiaoxie.restfuldowntime\")]",
+                "Restful Downtime's eligibility veto must run before reassignment can bypass vanilla");
         }
 
         private static string Read(string root, string path) =>

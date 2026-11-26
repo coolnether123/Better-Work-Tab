@@ -25,6 +25,8 @@ namespace Better_Work_Tab.UI.WorkGrid.Compatibility
         private static bool priorityGuardWorkBoxes;
         private static bool recolorWorkBoxes;
         private static bool shiftClickDisablesWork;
+        private static bool universalWorkTabWorkBoxes;
+        internal static bool PartnerHasWorkPriorityHeaderPatches { get; private set; }
         private static readonly MethodBase[] ReplacedVanillaHooks =
         {
             AccessTools.Method(typeof(PawnColumnWorker_WorkPriority), nameof(PawnColumnWorker_WorkPriority.DoCell)),
@@ -85,6 +87,9 @@ namespace Better_Work_Tab.UI.WorkGrid.Compatibility
                     prisonLaborWorkBoxes = true;
                 if (source?.Assembly.GetName().Name == "RecolorWorkPriorities")
                     recolorWorkBoxes = true;
+                if (source?.FullName == "Elosth.UniversalWorkTab.General.AverageOfRelevantSkillsFor_Patch2" &&
+                    source.Assembly.GetName().Name == "Elosth.UniversalWorkTab")
+                    universalWorkTabWorkBoxes = true;
             }
 
             foreach (Patch patch in patches.Prefixes)
@@ -97,12 +102,41 @@ namespace Better_Work_Tab.UI.WorkGrid.Compatibility
             }
         }
 
+        internal static void DetectPartnerHeaders()
+        {
+            var header = AccessTools.Method(typeof(PawnColumnWorker_WorkPriority),
+                nameof(PawnColumnWorker_WorkPriority.DoHeader));
+            var patches = Harmony.GetPatchInfo(header);
+            if (patches == null)
+                return;
+
+            foreach (Patch patch in patches.Prefixes)
+            {
+                if (IsPartnerHeaderPatch(patch))
+                    PartnerHasWorkPriorityHeaderPatches = true;
+            }
+
+            foreach (Patch patch in patches.Postfixes)
+            {
+                if (IsPartnerHeaderPatch(patch))
+                    PartnerHasWorkPriorityHeaderPatches = true;
+            }
+        }
+
+        private static bool IsPartnerHeaderPatch(Patch patch)
+        {
+            string assembly = patch.PatchMethod.DeclaringType?.Assembly.GetName().Name;
+            return assembly == "baku.WorkTypeTag" || assembly == "EverydayIcons" ||
+                   assembly == "WorkStudio" || assembly == "DivisionOfLabor";
+        }
+
         internal static bool ShouldUsePartnerWorkBox(Pawn pawn, Event evt)
         {
             if (evt == null || WorkTabEffectiveStateRuntime.IsPreviewActive)
                 return false;
 
             return (prisonLaborWorkBoxes && pawn?.IsPrisoner == true) ||
+                   (universalWorkTabWorkBoxes && pawn != null && pawn.skills == null) ||
                    ((priorityGuardWorkBoxes || recolorWorkBoxes) && evt.type == EventType.Repaint) ||
                    (priorityGuardWorkBoxes && evt.type == EventType.MouseDown &&
                     (evt.button == 2 || (evt.button == 0 && evt.control))) ||

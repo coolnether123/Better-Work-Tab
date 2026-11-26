@@ -33,6 +33,8 @@ namespace Better_Work_Tab.Features.WorkGiverReassignments
             }
         }
 
+        // Restful Downtime can veto a giver before BWT bypasses vanilla eligibility.
+        [HarmonyAfter("xxiaoxie.restfuldowntime")]
         public static bool Prefix(Pawn pawn, WorkGiver giver, ref bool __result, out bool __state)
         {
             __state = false;

@@ -39,6 +39,7 @@ namespace Better_Work_Tab.ModSupport.Mods.ForeignWorkTab
             private static void Postfix()
             {
                 WorkGridVanillaCompatibilityPolicy.DetectPartnerWorkBoxes();
+                WorkGridVanillaCompatibilityPolicy.DetectPartnerHeaders();
                 Patch_JobGiver_Work_PawnCanUseWorkGiver.DetectMiscRobots();
                 FluffyWorkTabCoexistence.ApplyDesiredOwner();
             }
