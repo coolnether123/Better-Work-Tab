@@ -9,7 +9,7 @@ if ($filters -notmatch 'Label = \("BWT_Settings_" \+ rootId\)\.Translate\(') {
 }
 $ids = Get-Content "$root/Source/UI/Settings/SettingIDs.cs" -Raw
 $systems = [regex]::Matches($filters, 'BuildSystemFilter\("(system\.[^"]+)", (\w+)\)')
-if ($systems.Count -ne 12) { throw "Expected 12 mapped system nodes, got $($systems.Count)." }
+if ($systems.Count -ne 13) { throw "Expected 13 mapped system nodes, got $($systems.Count)." }
 foreach ($system in $systems) {
     $constant = $system.Groups[2].Value
     $id = [regex]::Match($ids, 'const string ' + $constant + ' = "([^"]+)"').Groups[1].Value
@@ -20,4 +20,4 @@ if ($english.LanguageData.'BWT_Settings_features.dragdrop' -cne 'Reorder rows an
     $english.LanguageData.'BWT_Settings_features.uiElements' -cne 'Work tab display') {
     throw 'Reordering and display headings must keep their descriptive names.'
 }
-'PASS 12 system navigation labels share their heading translations.'
+'PASS 13 system navigation labels share their heading translations.'

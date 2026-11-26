@@ -51,7 +51,7 @@ public static class NavigationMappingContract {
     static void Require(bool condition, string message) { if (!condition) throw new Exception(message); }
     public static void Run(bool legacy) {
         var filters = Better_Work_Tab.UI.Settings.BWTSettingsFilters.Create();
-        Require(filters.Count == 25, "The existing filter catalog must not acquire duplicate navigation filters.");
+        Require(filters.Count == 26, "The filter catalog must include the Skill display branch.");
         Require(filters.Select(f => f.Id).Distinct().Count() == filters.Count, "Filter IDs must stay unique.");
         var work = filters.Single(f => f.Id == "BWT.Settings.Category.workTab");
         var priorities = filters.Single(f => f.Id == "BWT.Settings.Category.priorities");
