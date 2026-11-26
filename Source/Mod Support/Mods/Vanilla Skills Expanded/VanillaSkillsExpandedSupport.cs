@@ -5,7 +5,6 @@ using System.Collections;
 using System.Collections.Generic;
 using System.Linq;
 using System.Reflection;
-using System.Runtime.CompilerServices;
 using Verse;
 
 namespace Better_Work_Tab.ModSupport
@@ -32,7 +31,7 @@ namespace Better_Work_Tab.ModSupport
 
         public override void OnModsDetected()
         {
-            Refresh(force: true);
+            initialized = false;
         }
 
         public static IReadOnlyList<PassionOption> GetPassionOptions()
@@ -84,19 +83,14 @@ namespace Better_Work_Tab.ModSupport
 
         private static void EnsureInitialized()
         {
-            if (!initialized)
+            if (!initialized && PlayDataLoader.Loaded && !LongEventHandler.AnyEventNowOrWaiting)
             {
-                Refresh(force: false);
+                Refresh();
             }
         }
 
-        private static void Refresh(bool force)
+        private static void Refresh()
         {
-            if (initialized && !force)
-            {
-                return;
-            }
-
             initialized = true;
             passionOptions = BuildVanillaPassions();
 
@@ -112,12 +106,6 @@ namespace Better_Work_Tab.ModSupport
                 {
                     Log.Warning("[BWT][Vanilla Skills Expanded] PassionDef type not found; using vanilla passion options.");
                     return;
-                }
-
-                Type passionManagerType = AccessTools.TypeByName("VSE.Passions.PassionManager");
-                if (passionManagerType != null)
-                {
-                    RuntimeHelpers.RunClassConstructor(passionManagerType.TypeHandle);
                 }
 
                 Type closedDatabaseType = typeof(DefDatabase<>).MakeGenericType(passionDefType);
