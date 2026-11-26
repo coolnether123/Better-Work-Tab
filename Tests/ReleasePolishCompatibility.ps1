@@ -28,8 +28,8 @@ if ($Case -in 'All','Encoding') {
 if ($Case -in 'All','WorkRework') {
     Assert-Source 'Source/Features/RaisedPriorityMaximum/PriorityRangePolicy.cs' 'GetEditableMaximum\(int currentPriority\)[\s\S]*?WorkReworkPrioritySupport\.Maximum' 'Work Rework max is ignored during BWT click and wheel cycles.'
     Assert-Source 'Source/Features/RaisedPriorityMaximum/WorkPrioritySystem.cs' 'GetMaxPriority\(\)[\s\S]*?return WorkReworkPrioritySupport\.Maximum;[\s\S]*?ClampPriority\(int priority\)[\s\S]*?WorkReworkPrioritySupport\.Maximum' 'Work Rework max is ignored by color and writes.'
-    Assert-Source 'Source/Features/Patches/Patch_WorkPriority_DoCell_Unified.cs' 'TryHandleWorkPriorityScroll\([\s\S]*?using \(WorkReworkPrioritySupport\.EnterParentCommand\(\)\)[\s\S]*?TryHandleWorkPriorityInput\([\s\S]*?using \(WorkReworkPrioritySupport\.EnterParentCommand\(\)\)' 'BWT cell input bypasses the Work Rework parent command scope.'
-    Assert-Source 'Source/UI/Headers/Angled/AngledHeaderInteraction.cs' 'using \(WorkReworkPrioritySupport\.EnterParentCommand\(\)\)[\s\S]*?SubmitDisplayedParentPriorityBatch' 'BWT Shift-header input bypasses the Work Rework parent command scope.'
+    Assert-Source 'Source/Features/Application/WorkTabApplication.cs' 'SetDisplayedParentPriority\([\s\S]*?using \(WorkReworkPrioritySupport\.EnterParentCommand\(\)\)\s*\{\s*return ApplyParent' 'BWT cell input bypasses the Work Rework parent command scope.'
+    Assert-Source 'Source/Features/Application/WorkTabApplication.cs' 'SubmitDisplayedParentPriorityBatch\([\s\S]*?using \(WorkReworkPrioritySupport\.EnterParentCommand\(\)\)\s*\{\s*return ApplyAtomicMutationPlan' 'BWT Shift-header input bypasses the Work Rework parent command scope.'
 }
 
 if ($Case -in 'All','Legacy') {

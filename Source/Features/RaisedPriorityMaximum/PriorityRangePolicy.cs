@@ -17,7 +17,7 @@ namespace Better_Work_Tab.Features.RaisedPriorityMaximum
         {
             return BwtRaisedPriorityFeatureInstaller.IsFeatureActive
                 ? PriorityProviderSelector.GetSnapshot().MaxPriority
-                : PriorityConstants.VanillaMax;
+                : WorkReworkPrioritySupport.Maximum;
         }
 
         internal static int GetRequestableMaxPriority()
@@ -29,7 +29,7 @@ namespace Better_Work_Tab.Features.RaisedPriorityMaximum
         {
             return BwtRaisedPriorityFeatureInstaller.IsFeatureActive
                 ? PriorityProviderSelector.GetSnapshot().DefaultEnabledPriority
-                : PriorityConstants.VanillaDefaultEnabled;
+                : Math.Min(PriorityConstants.VanillaDefaultEnabled, WorkReworkPrioritySupport.Maximum);
         }
 
         internal static int GetBetterWorkTabConfiguredMaxPriority()
@@ -67,7 +67,7 @@ namespace Better_Work_Tab.Features.RaisedPriorityMaximum
                 PriorityConstants.Disabled,
                 BwtRaisedPriorityFeatureInstaller.IsFeatureActive
                     ? PriorityProviderSelector.GetRuntimePriorityMaximum(priority)
-                    : PriorityConstants.VanillaMax);
+                    : WorkReworkPrioritySupport.Maximum);
         }
 
         internal static int ClampStoredPriorityForRuntime(int priority)
@@ -82,6 +82,11 @@ namespace Better_Work_Tab.Features.RaisedPriorityMaximum
 
         internal static int GetDefaultManualPriorityForDisabledWork()
         {
+            if (WorkReworkPrioritySupport.IsAvailable)
+            {
+                return WorkReworkPrioritySupport.Maximum;
+            }
+
             BetterWorkTabSettings settings = BetterWorkTabMod.Settings;
             PriorityProviderSnapshot snapshot = BwtRaisedPriorityFeatureInstaller.IsFeatureActive
                 ? PriorityProviderSelector.GetSnapshot()
@@ -172,7 +177,7 @@ namespace Better_Work_Tab.Features.RaisedPriorityMaximum
         {
             return BwtRaisedPriorityFeatureInstaller.IsFeatureActive
                 ? PriorityProviderSelector.GetSnapshotForPriority(currentPriority).MaxPriority
-                : PriorityConstants.VanillaMax;
+                : WorkReworkPrioritySupport.Maximum;
         }
 
         internal static bool AutoProviderSelectionEnabled()

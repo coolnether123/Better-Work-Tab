@@ -288,7 +288,12 @@ namespace Better_Work_Tab.Features.Application
                 !TimePriorityService.TryCaptureLiveScheduleSnapshot(presentation.Target, fallback,
                     out TimePriorityLiveScheduleSnapshot schedule, out _) || !schedule.HadSchedule ||
                 !schedule.Schedule.IsPinned(presentation.Hour) || schedule.AuthorityRevision != expected.AuthorityRevision)
-                return ApplyParent(pawn, workType, priority, -1, expected);
+            {
+                using (WorkReworkPrioritySupport.EnterParentCommand())
+                {
+                    return ApplyParent(pawn, workType, priority, -1, expected);
+                }
+            }
 
             return ApplyParent(pawn, workType, priority, presentation.Hour,
                 new ParentPriorityCommandExpectation(schedule.AuthorityRevision, expected.StoredPriority,
@@ -342,7 +347,10 @@ namespace Better_Work_Tab.Features.Application
                 }
             }
 
-            return ApplyAtomicMutationPlan(mutation);
+            using (WorkReworkPrioritySupport.EnterParentCommand())
+            {
+                return ApplyAtomicMutationPlan(mutation);
+            }
         }
 
         internal WorkTabApplicationResult SubmitSchedule(

@@ -270,14 +270,7 @@ namespace Better_Work_Tab.Features.RaisedPriorityMaximum
         internal static BwtRaisedPriorityInstallReport InstallProduction(Harmony harmony)
         {
             return new BwtRaisedPriorityFeatureInstaller(CreateProductionDefinitions())
-                .Install(harmony, runPatchAll: true, priorityConflict: FindProductionPriorityConflict());
-        }
-
-        private static string FindProductionPriorityConflict()
-        {
-            return ModLister.GetActiveModWithIdentifier("diablood.workrework", ignorePostfix: true) == null ? null :
-                "Work Rework owns the work-box and header wrap, a separate 1–9 cap, and the grouped child priority resets. " +
-                "Better Work Tab leaves those patches intact and does not install its own raised range.";
+                .Install(harmony, runPatchAll: true, priorityConflict: WorkReworkPrioritySupport.InitializeConflict());
         }
 
         internal BwtRaisedPriorityInstallReport Install(Harmony harmony, bool runPatchAll, string priorityConflict = null)
