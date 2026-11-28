@@ -8,6 +8,7 @@ using Better_Work_Tab.ModSupport.Mods.Clockwork;
 using Better_Work_Tab.ModSupport.Mods.CompactWorkTab;
 using Better_Work_Tab.ModSupport.Mods.Spine;
 using Better_Work_Tab.PawnOrganizer;
+using Better_Work_Tab.UI.Settings;
 using HarmonyLib;
 using RimWorld;
 using Spine.Harmony.Infrastructure;
@@ -146,6 +147,11 @@ namespace Better_Work_Tab
 
 
             LongEventHandler.ExecuteWhenFinished(Settings.InitializeRulesets);
+            LongEventHandler.ExecuteWhenFinished(() =>
+            {
+                BWTSettingsRegistry.EnsureSchemaInitialized();
+                SettingsConsistencyValidator.ValidateAtStartup();
+            });
 
 
             // Initialize column order after the game finishes loading.

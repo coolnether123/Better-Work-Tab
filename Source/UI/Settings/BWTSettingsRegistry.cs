@@ -124,7 +124,7 @@ namespace Better_Work_Tab.UI.Settings
         {
             get
             {
-                EnsureInitialized();
+                EnsureSchemaInitialized();
                 return RegisteredSchema;
             }
         }
@@ -139,11 +139,7 @@ namespace Better_Work_Tab.UI.Settings
                 return;
             }
 
-            ModSupportManager.EnsureInitialized();
-            ComplexJobsCompatibility.RegisterSettings();
-            FluffyWorkTabGateway.RegisterSettings();
-            ChronosPointerSupport.RegisterSettings();
-            RegisterAllSettings();
+            EnsureSchemaInitialized();
             _hierarchy = new SettingsHierarchy(RegisteredSchema.Definitions);
             _initialized = true;
             try
@@ -153,26 +149,44 @@ namespace Better_Work_Tab.UI.Settings
             }
             catch
             {
-                _initialized = false;
-                _schema = null;
-                _hierarchy = null;
+                ResetRegistration();
                 BWTWorkloadSettingsOwnershipPolicy.NotifyGlobalSettingsChanged();
                 throw;
             }
         }
 
-        public static void Invalidate()
+        // Rendering and persistence need the definitions and default values.
+        // Search aliases and the interactive hierarchy belong to the settings UI.
+        internal static void EnsureSchemaInitialized()
         {
-            BWTWorkloadSettingsOwnershipPolicy.NotifyGlobalSettingsChanged();
-            if (!_initialized)
+            if (_schema != null)
             {
                 return;
             }
 
+            ModSupportManager.EnsureInitialized();
+            ComplexJobsCompatibility.RegisterSettings();
+            FluffyWorkTabGateway.RegisterSettings();
+            ChronosPointerSupport.RegisterSettings();
+            _schema = RegisterAllSettings();
+        }
+
+        public static void Invalidate()
+        {
+            BWTWorkloadSettingsOwnershipPolicy.NotifyGlobalSettingsChanged();
+            bool refreshSettingsUi = _initialized;
+            ResetRegistration();
+            if (refreshSettingsUi)
+            {
+                BetterWorkTabSettingsUI.NotifySettingsChanged();
+            }
+        }
+
+        private static void ResetRegistration()
+        {
             _initialized = false;
             _schema = null;
             _hierarchy = null;
-            BetterWorkTabSettingsUI.NotifySettingsChanged();
         }
 
         private static void PrepareDefinition(SettingDefinition def)
@@ -463,10 +477,9 @@ namespace Better_Work_Tab.UI.Settings
         /// <summary>
         /// Adds all setting definitions with hierarchy relationships.
         /// </summary>
-        private static void RegisterAllSettings()
+        private static SettingsSchema<BetterWorkTabSettings> RegisterAllSettings()
         {
             var schema = new SettingsSchema<BetterWorkTabSettings>();
-            _schema = schema;
 
             RegisterHiddenPreference(schema.Root, "compat.settingsViewMode", settings => settings.settingsViewMode, SettingType.Enum, DefaultSettings.settingsViewMode);
             RegisterHiddenPreference(schema.Root, "compat.persistColumnWidths", settings => settings.persistColumnWidths, SettingType.Bool, DefaultSettings.persistColumnWidths);
@@ -1316,7 +1329,7 @@ namespace Better_Work_Tab.UI.Settings
                                      {
                                          settings.hiddenWorktypes.Add(wt.defName);
                                          settings.Write();
-                                         _initialized = false;
+                                         ResetRegistration();
                                          BetterWorkTabSettingsUI.NotifySettingsChanged();
                                          EnsureInitialized();
                                          MainTabWindowUtility.NotifyAllPawnTables_PawnsChanged();
@@ -1339,7 +1352,7 @@ namespace Better_Work_Tab.UI.Settings
                         var settingsObj = (BetterWorkTabSettings)s;
                         settingsObj.hiddenWorktypes.Remove(localHiddenDefName);
                         settingsObj.Write();
-                        _initialized = false;
+                        ResetRegistration();
                         BetterWorkTabSettingsUI.NotifySettingsChanged();
                         EnsureInitialized();
                         MainTabWindowUtility.NotifyAllPawnTables_PawnsChanged();
@@ -1581,7 +1594,7 @@ namespace Better_Work_Tab.UI.Settings
                                                    continue;
                                                settings.debugFeatureToggles[choice.Value] = true;
                                                settings.Write();
-                                               _initialized = false;
+                                               ResetRegistration();
                                                BetterWorkTabSettingsUI.NotifySettingsChanged();
                                                EnsureInitialized();
                                                break;
@@ -1605,7 +1618,7 @@ namespace Better_Work_Tab.UI.Settings
                         var settingsObj = (BetterWorkTabSettings)s;
                         settingsObj.debugFeatureToggles[localFeature] = false;
                         settingsObj.Write();
-                        _initialized = false;
+                        ResetRegistration();
                         BetterWorkTabSettingsUI.NotifySettingsChanged();
                         EnsureInitialized();
                     }
@@ -1792,6 +1805,8 @@ namespace Better_Work_Tab.UI.Settings
             {
                 PrepareDefinition(definition);
             }
+
+            return schema;
         }
     }
     }

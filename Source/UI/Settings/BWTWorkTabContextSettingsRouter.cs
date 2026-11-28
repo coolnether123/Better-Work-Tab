@@ -1046,7 +1046,7 @@ namespace Better_Work_Tab.UI.Settings
                 _snapshot.GlobalValues;
             try
             {
-                BWTSettingsRegistry.EnsureInitialized();
+                BWTSettingsRegistry.EnsureSchemaInitialized();
                 globalValues = CapturePreparedPresentationValues(BetterWorkTabMod.Settings);
             }
             catch (Exception ex)

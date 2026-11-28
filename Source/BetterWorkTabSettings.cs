@@ -949,7 +949,7 @@ namespace Better_Work_Tab
             Scribe_Values.Look(ref sleekWorkTabUseMixedByDefault, "sleekWorkTabUseMixedByDefault", true);
 
             // Add new settings in BWTSettingsRegistry's HOW TO ADD A SETTING block.
-            BWTSettingsRegistry.EnsureInitialized();
+            var settingsSchema = BWTSettingsRegistry.Schema;
 
             bool unsafeSettingsEnvelope = Scribe.mode == LoadSaveMode.LoadingVars &&
                 (settingsSchemaVersion < 0 ||
@@ -966,7 +966,7 @@ namespace Better_Work_Tab
                         : "The Better Work Tab settings document contains fields this build cannot preserve.";
             }
 
-            BWTSettingsRegistry.Schema.Scribe(this);
+            settingsSchema.Scribe(this);
 
             if (Scribe.mode == LoadSaveMode.LoadingVars && !_settingsPersistenceReadOnly)
             {
