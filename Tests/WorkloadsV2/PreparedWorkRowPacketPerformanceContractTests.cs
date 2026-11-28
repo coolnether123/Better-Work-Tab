@@ -665,7 +665,7 @@ namespace BetterWorkTab.WorkloadsV2.Deterministic
 
             string sentinel = MemberBody(
                 preparedBox,
-                "internal static bool TryValidateRetainedComposition(");
+                "internal static RetainedWorkBoxDrawFailure? ValidateRetainedComposition(");
             int sentinelTarget = sentinel.IndexOf("RenderTexture.active = surface;", StringComparison.Ordinal);
             int sentinelConfigureSrgb = sentinel.IndexOf(
                 "ConfigureSrgbWriteForSrgbTarget();",
@@ -693,30 +693,42 @@ namespace BetterWorkTab.WorkloadsV2.Deterministic
             TestAssert.True(readback >= 0, "the capability sentinel must verify a written pixel");
             TestAssert.True(
                 sentinel.IndexOf("ReadPixels(", readback + 1, StringComparison.Ordinal) >= 0,
-                "the capability sentinel must compare a pre-label target with the native text target");
+                "the synchronous fallback must compare pre-label and native text pixels");
+            int requestBaseline = sentinel.IndexOf("pending.RequestBaseline();", StringComparison.Ordinal);
+            int drawLabel = sentinel.IndexOf("DrawRetainedPriorityLabel(", StringComparison.Ordinal);
+            int requestWithLabel = sentinel.IndexOf("pending.RequestWithLabel();", StringComparison.Ordinal);
+            TestAssert.True(
+                requestBaseline >= 0 && drawLabel > requestBaseline && requestWithLabel > drawLabel,
+                "the asynchronous probe must read the rendered target before and after native text draws");
+            string comparison = MemberBody(
+                preparedBox,
+                "private static RetainedWorkBoxDrawFailure CheckCompositionPixels(");
             TestAssert.Contains(
-                sentinel,
-                "changedLabelPixels",
-                "the capability sentinel must require native text to change the target pixels");
+                comparison,
+                "Color32 before = baseline[index];",
+                "the capability check must compare against the original pixel");
             TestAssert.Contains(
-                sentinel,
-                "baselinePixels",
-                "the capability sentinel must retain a pre-label pixel baseline");
-            TestAssert.Contains(
-                sentinel,
-                "withLabelPixels",
-                "the capability sentinel must inspect the post-label target pixels");
+                comparison,
+                "Color32 after = withLabel[index];",
+                "the capability check must inspect the pixel after native text draws");
             string capability = MemberBody(
                 retained,
                 "private bool TryEnsureCompositionCapability(");
             TestAssert.Contains(
                 capability,
-                "if (_compositionCapabilityRevision == renderResourcesRevision)",
-                "retained composition capability must be checked at most once per resource revision");
+                "if (sameRevision && (!retrySynchronously || Time.frameCount <= _retryCompositionAfterFrame))",
+                "retained composition must allow at most one later confirmation after a failed asynchronous probe");
             TestAssert.Contains(
                 capability,
-                "PreparedWorkBoxRenderer.TryValidateRetainedComposition(",
+                "PreparedWorkBoxRenderer.ValidateRetainedComposition(",
                 "the row cache must own the once-per-revision capability latch");
+            string completion = MemberBody(
+                retained,
+                "private void CompleteCompositionProbe(");
+            TestAssert.Contains(
+                completion,
+                "_compositionCapabilityAttempt != attempt",
+                "a readback from invalidated resources must not publish its result");
             TestAssert.False(
                 build.IndexOf("ReadPixels(", StringComparison.Ordinal) >= 0,
                 "row rebuilds must not perform synchronous readbacks");

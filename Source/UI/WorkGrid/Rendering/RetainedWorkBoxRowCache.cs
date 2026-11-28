@@ -31,6 +31,8 @@ namespace Better_Work_Tab.UI.WorkGrid.Rendering
         private int _failedRenderResourcesRevision = int.MinValue;
         private int _compositionCapabilityRevision = int.MinValue;
         private bool _compositionCapabilityAvailable;
+        private int _compositionCapabilityAttempt;
+        private int _retryCompositionAfterFrame = -1;
 
         internal readonly struct Cell
         {
@@ -256,6 +258,7 @@ namespace Better_Work_Tab.UI.WorkGrid.Rendering
             _failedRenderResourcesRevision = int.MinValue;
             _compositionCapabilityRevision = int.MinValue;
             _compositionCapabilityAvailable = false;
+            _retryCompositionAfterFrame = -1;
             PreparedWorkBoxRenderer.ReleaseRetainedResources();
             if (releaseFailure != null)
             {
@@ -274,6 +277,7 @@ namespace Better_Work_Tab.UI.WorkGrid.Rendering
             if (!_compositionCapabilityAvailable)
             {
                 _compositionCapabilityRevision = int.MinValue;
+                _retryCompositionAfterFrame = -1;
             }
         }
 
@@ -876,31 +880,54 @@ namespace Better_Work_Tab.UI.WorkGrid.Rendering
 
         private bool TryEnsureCompositionCapability(int renderResourcesRevision)
         {
-            if (_compositionCapabilityRevision == renderResourcesRevision)
+            bool sameRevision = _compositionCapabilityRevision == renderResourcesRevision;
+            bool retrySynchronously = sameRevision && _retryCompositionAfterFrame >= 0;
+            if (sameRevision && (!retrySynchronously || Time.frameCount <= _retryCompositionAfterFrame))
             {
                 return _compositionCapabilityAvailable;
             }
 
-            bool available = PreparedWorkBoxRenderer.TryValidateRetainedComposition(
-                out RetainedWorkBoxDrawFailure failure);
             _compositionCapabilityRevision = renderResourcesRevision;
-            _compositionCapabilityAvailable = available;
-            if (available)
+            _compositionCapabilityAvailable = false;
+            _retryCompositionAfterFrame = -1;
+            int attempt = ++_compositionCapabilityAttempt;
+            RetainedWorkBoxDrawFailure? failure = PreparedWorkBoxRenderer.ValidateRetainedComposition(
+                allowAsyncReadback: !retrySynchronously,
+                finishReadback: result => CompleteCompositionProbe(renderResourcesRevision, attempt, result, fromReadback: true));
+            if (failure.HasValue)
             {
-                return true;
+                CompleteCompositionProbe(renderResourcesRevision, attempt, failure.Value, fromReadback: false);
             }
 
+            return _compositionCapabilityAvailable;
+        }
+
+        private void CompleteCompositionProbe(
+            int renderResourcesRevision, int attempt, RetainedWorkBoxDrawFailure failure, bool fromReadback)
+        {
+            if (_compositionCapabilityRevision != renderResourcesRevision ||
+                _compositionCapabilityAttempt != attempt)
+            {
+                return;
+            }
+
+            if (fromReadback && failure != RetainedWorkBoxDrawFailure.None)
+            {
+                _retryCompositionAfterFrame = Time.frameCount;
+                return;
+            }
+
+            _compositionCapabilityAvailable = failure == RetainedWorkBoxDrawFailure.None;
             if (failure == RetainedWorkBoxDrawFailure.Unsupported)
             {
                 DisableAfterFailure("retained row composition unsupported");
             }
-            else
+            else if (!_compositionCapabilityAvailable)
             {
                 LatchResourceFailure(
                     renderResourcesRevision,
                     "retained row composition capability unavailable");
             }
-            return false;
         }
 
         private bool TryAcquireSurface(

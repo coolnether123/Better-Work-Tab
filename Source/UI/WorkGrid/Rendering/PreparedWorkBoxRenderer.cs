@@ -304,12 +304,13 @@ namespace Better_Work_Tab.UI.WorkGrid.Rendering
         /// Proves once per render-resource generation that the immediate
         /// texture path can write a known pixel to a render texture. The row
         /// cache owns the generation latch; this renderer owns the material and
-        /// the target state used by the probe.
+        /// the target state used by the probe. A null result indicates that the
+        /// caller will receive the result through finishReadback.
         /// </summary>
-        internal static bool TryValidateRetainedComposition(
-            out RetainedWorkBoxDrawFailure failure)
+        internal static RetainedWorkBoxDrawFailure? ValidateRetainedComposition(
+            bool allowAsyncReadback,
+            Action<RetainedWorkBoxDrawFailure> finishReadback)
         {
-            failure = RetainedWorkBoxDrawFailure.None;
             RenderTexture previous = RenderTexture.active;
 #if RWT_17
             Matrix4x4 previousMatrix = GUI.matrix;
@@ -323,6 +324,8 @@ namespace Better_Work_Tab.UI.WorkGrid.Rendering
 #endif
             RenderTexture surface = null;
             Texture2D readback = null;
+            CompositionReadbacks pending = null;
+            bool readbackSubmitted = false;
             bool matrixPushed = false;
             const int sentinelSize = 16;
             try
@@ -339,15 +342,17 @@ namespace Better_Work_Tab.UI.WorkGrid.Rendering
                 };
                 if (!surface.Create())
                 {
-                    failure = RetainedWorkBoxDrawFailure.ResourceUnavailable;
-                    return false;
+                    return RetainedWorkBoxDrawFailure.ResourceUnavailable;
                 }
 
-                readback = new Texture2D(
-                    sentinelSize,
-                    sentinelSize,
-                    TextureFormat.RGBA32,
-                    false);
+                if (allowAsyncReadback && SystemInfo.supportsAsyncGPUReadback)
+                {
+                    pending = new CompositionReadbacks(surface, sentinelSize, finishReadback);
+                }
+                else
+                {
+                    readback = new Texture2D(sentinelSize, sentinelSize, TextureFormat.RGBA32, false);
+                }
                 RenderTexture.active = surface;
 #if RWT_17
 #else
@@ -365,8 +370,7 @@ namespace Better_Work_Tab.UI.WorkGrid.Rendering
                         Texture2D.whiteTexture,
                         Color.red))
                 {
-                    failure = RetainedWorkBoxDrawFailure.ResourceUnavailable;
-                    return false;
+                    return RetainedWorkBoxDrawFailure.ResourceUnavailable;
                 }
 
                 var sentinelVisual = new WorkBoxVisualState(
@@ -382,13 +386,16 @@ namespace Better_Work_Tab.UI.WorkGrid.Rendering
                 // could pass because of an unrelated texture or clear color.
                 GL.PopMatrix();
                 matrixPushed = false;
-                readback.ReadPixels(
-                    new Rect(0f, 0f, sentinelSize, sentinelSize),
-                    0,
-                    0,
-                    false);
-                readback.Apply(false, false);
-                Color32[] baselinePixels = readback.GetPixels32();
+                Color32[] baselinePixels = null;
+                if (pending != null)
+                {
+                    pending.RequestBaseline();
+                }
+                else
+                {
+                    readback.ReadPixels(new Rect(0f, 0f, sentinelSize, sentinelSize), 0, 0, false);
+                    baselinePixels = readback.GetPixels32();
+                }
 
                 GL.PushMatrix();
                 matrixPushed = true;
@@ -399,55 +406,30 @@ namespace Better_Work_Tab.UI.WorkGrid.Rendering
                         3,
                         GameFont.Medium,
                         Color.white,
-                        out failure))
+                        out RetainedWorkBoxDrawFailure failure))
                 {
-                    return false;
+                    return failure;
                 }
 
                 GL.PopMatrix();
                 matrixPushed = false;
-                readback.ReadPixels(
-                    new Rect(0f, 0f, sentinelSize, sentinelSize),
-                    0,
-                    0,
-                    false);
-                readback.Apply(false, false);
-                Color32[] withLabelPixels = readback.GetPixels32();
-                int changedLabelPixels = 0;
-                for (int y = 1; y < sentinelSize - 1; y++)
+                if (pending != null)
                 {
-                    for (int x = 1; x < sentinelSize - 1; x++)
-                    {
-                        int index = (y * sentinelSize) + x;
-                        Color32 baseline = baselinePixels[index];
-                        Color32 withLabel = withLabelPixels[index];
-                        int delta = Math.Abs(withLabel.r - baseline.r) +
-                            Math.Abs(withLabel.g - baseline.g) +
-                            Math.Abs(withLabel.b - baseline.b) +
-                            Math.Abs(withLabel.a - baseline.a);
-                        if (delta >= 12)
-                        {
-                            changedLabelPixels++;
-                        }
-                    }
-                }
-                if (changedLabelPixels == 0)
-                {
-                    failure = RetainedWorkBoxDrawFailure.ResourceUnavailable;
-                    return false;
+                    pending.RequestWithLabel();
+                    readbackSubmitted = true;
+                    return null;
                 }
 
-                return true;
+                readback.ReadPixels(new Rect(0f, 0f, sentinelSize, sentinelSize), 0, 0, false);
+                return CheckCompositionPixels(baselinePixels, readback.GetPixels32(), sentinelSize);
             }
             catch (NotSupportedException)
             {
-                failure = RetainedWorkBoxDrawFailure.Unsupported;
-                return false;
+                return RetainedWorkBoxDrawFailure.Unsupported;
             }
             catch (Exception)
             {
-                failure = RetainedWorkBoxDrawFailure.ResourceUnavailable;
-                return false;
+                return RetainedWorkBoxDrawFailure.ResourceUnavailable;
             }
             finally
             {
@@ -479,13 +461,134 @@ namespace Better_Work_Tab.UI.WorkGrid.Rendering
                 {
                     UnityEngine.Object.Destroy(readback);
                 }
-                if (surface != null)
+                if (pending != null)
                 {
-                    if (surface.IsCreated())
+                    pending.FinishSubmitting(readbackSubmitted);
+                }
+                else if (surface != null)
+                {
+                    ReleaseProbeSurface(surface);
+                }
+            }
+        }
+
+        private static RetainedWorkBoxDrawFailure CheckCompositionPixels(
+            Color32[] baseline, Color32[] withLabel, int size)
+        {
+            if (baseline != null && withLabel != null &&
+                baseline.Length == size * size && withLabel.Length == size * size)
+            {
+                for (int y = 1; y < size - 1; y++)
+                {
+                    for (int x = 1; x < size - 1; x++)
                     {
-                        surface.Release();
+                        int index = y * size + x;
+                        Color32 before = baseline[index];
+                        Color32 after = withLabel[index];
+                        int delta = Math.Abs(after.r - before.r) +
+                            Math.Abs(after.g - before.g) +
+                            Math.Abs(after.b - before.b) +
+                            Math.Abs(after.a - before.a);
+                        if (delta >= 12)
+                        {
+                            return RetainedWorkBoxDrawFailure.None;
+                        }
                     }
-                    UnityEngine.Object.Destroy(surface);
+                }
+            }
+
+            return RetainedWorkBoxDrawFailure.ResourceUnavailable;
+        }
+
+        private static void ReleaseProbeSurface(RenderTexture surface)
+        {
+            if (surface.IsCreated())
+            {
+                surface.Release();
+            }
+            UnityEngine.Object.Destroy(surface);
+        }
+
+        private sealed class CompositionReadbacks
+        {
+            private readonly RenderTexture _surface;
+            private readonly int _size;
+            private readonly Action<RetainedWorkBoxDrawFailure> _finish;
+            private Color32[] _baseline;
+            private Color32[] _withLabel;
+            private int _outstanding;
+            private bool _submitting = true;
+            private bool _notify;
+
+            internal CompositionReadbacks(RenderTexture surface, int size, Action<RetainedWorkBoxDrawFailure> finish)
+            {
+                _surface = surface;
+                _size = size;
+                _finish = finish;
+            }
+
+            internal void RequestBaseline() => Request(isBaseline: true);
+
+            internal void RequestWithLabel() => Request(isBaseline: false);
+
+            private void Request(bool isBaseline)
+            {
+                _outstanding++;
+                try
+                {
+                    AsyncGPUReadback.Request(_surface, 0, TextureFormat.RGBA32, result =>
+                    {
+                        try
+                        {
+                            if (!result.hasError)
+                            {
+                                Color32[] pixels = result.GetData<Color32>().ToArray();
+                                if (isBaseline)
+                                {
+                                    _baseline = pixels;
+                                }
+                                else
+                                {
+                                    _withLabel = pixels;
+                                }
+                            }
+                        }
+                        catch (InvalidOperationException)
+                        {
+                            // An unavailable readback will be confirmed by the synchronous probe.
+                        }
+                        finally
+                        {
+                            _outstanding--;
+                            CompleteIfReady();
+                        }
+                    });
+                }
+                catch
+                {
+                    _outstanding--;
+                    throw;
+                }
+            }
+
+            internal void FinishSubmitting(bool notify)
+            {
+                _notify = notify;
+                _submitting = false;
+                CompleteIfReady();
+            }
+
+            private void CompleteIfReady()
+            {
+                if (_submitting || _outstanding != 0)
+                {
+                    return;
+                }
+
+                ReleaseProbeSurface(_surface);
+                if (_notify)
+                {
+                    _finish(CheckCompositionPixels(_baseline, _withLabel, _size));
                 }
             }
         }
