@@ -509,7 +509,8 @@ namespace Better_Work_Tab.UI.WorkGrid.Snapshots
                 layoutColumns,
                 canSnapshotVanillaPriorityCells,
                 out Dictionary<ushort, PawnColumnWorker_WorkPriority> priorityWorkers,
-                out Dictionary<ushort, WorkTypeDef> priorityWorkTypes);
+                out Dictionary<ushort, WorkTypeDef> priorityWorkTypes,
+                out List<PriorityCellColumn> priorityCellColumns);
 
             bool sameSnapshotColumns = canReuseRosterCells &&
                 HaveSameSnapshotColumns(previous, _columns);
@@ -528,8 +529,7 @@ namespace Better_Work_Tab.UI.WorkGrid.Snapshots
             uint cellRevision = unchecked((uint)(_snapshotRevision + 1));
             BuildCells(
                 layoutRows,
-                layoutColumns,
-                canSnapshotVanillaPriorityCells,
+                priorityCellColumns,
                 sameSnapshotColumns,
                 previous,
                 bestPawnIds);
@@ -775,36 +775,37 @@ namespace Better_Work_Tab.UI.WorkGrid.Snapshots
             IReadOnlyList<WorkTabLayoutColumn> layoutColumns,
             bool canSnapshotVanillaPriorityCells,
             out Dictionary<ushort, PawnColumnWorker_WorkPriority> priorityWorkers,
-            out Dictionary<ushort, WorkTypeDef> priorityWorkTypes)
+            out Dictionary<ushort, WorkTypeDef> priorityWorkTypes,
+            out List<PriorityCellColumn> priorityCellColumns)
         {
             priorityWorkers = new Dictionary<ushort, PawnColumnWorker_WorkPriority>();
             priorityWorkTypes = new Dictionary<ushort, WorkTypeDef>();
+            priorityCellColumns = new List<PriorityCellColumn>(layoutColumns.Count);
             for (int i = 0; i < layoutColumns.Count; i++)
             {
                 WorkTabLayoutColumn column = layoutColumns[i];
                 PawnColumnDef def = column.Column;
                 WorkTypeDef sourceWorkType = def?.workType;
                 WorkTypeDef workType = column.SubWorkParent ?? sourceWorkType;
-                WorkGiver workGiver = null;
                 if (TryResolveSubWorkColumn(
                         column,
-                        out WorkGiver resolvedWorkGiver,
+                        out WorkGiver workGiver,
                         out WorkTypeDef resolvedParentWorkType))
                 {
-                    workGiver = resolvedWorkGiver;
                     workType = resolvedParentWorkType ?? workType;
                 }
                 object worker = def?.Worker;
                 bool externalFluffyWorkGiver = FluffyWorkTabGateway.IsFluffyWorkGiverColumn(def);
+                bool canSnapshotPriorityColumn = canSnapshotVanillaPriorityCells &&
+                    !externalFluffyWorkGiver &&
+                    WorkGridVanillaCompatibilityPolicy.CanSnapshotPriorityColumn(def);
                 bool canPrepareCopyPaste =
                     WorkGridVanillaCompatibilityPolicy.CanPrepareCopyPasteWorkPriorities(def);
                 WorkGridColumnWorkerKind workerKind = workGiver != null
                     ? WorkGridColumnWorkerKind.SubWorkPriority
                     : canPrepareCopyPaste
                         ? WorkGridColumnWorkerKind.CopyPasteWorkPriorities
-                        : canSnapshotVanillaPriorityCells &&
-                          WorkGridVanillaCompatibilityPolicy.CanSnapshotPriorityColumn(def) &&
-                          !externalFluffyWorkGiver
+                        : canSnapshotPriorityColumn
                             ? WorkGridColumnWorkerKind.WorkPriority
                             : worker is PawnColumnWorker_Label
                                 ? WorkGridColumnWorkerKind.PawnLabel
@@ -819,23 +820,48 @@ namespace Better_Work_Tab.UI.WorkGrid.Snapshots
                     workerKind,
                     column.IsExpandBesideChild));
                 if (!column.IsExpandBesideChild &&
-                    !externalFluffyWorkGiver &&
                     sourceWorkType != null &&
-                    canSnapshotVanillaPriorityCells &&
-                    WorkGridVanillaCompatibilityPolicy.CanSnapshotPriorityColumn(def) &&
+                    canSnapshotPriorityColumn &&
                     worker is PawnColumnWorker_WorkPriority priorityWorker &&
                     !priorityWorkers.ContainsKey(sourceWorkType.shortHash))
                 {
                     priorityWorkers[sourceWorkType.shortHash] = priorityWorker;
                     priorityWorkTypes[sourceWorkType.shortHash] = sourceWorkType;
                 }
+
+                WorkTypeDef cellWorkType = resolvedParentWorkType ?? sourceWorkType;
+                if (cellWorkType != null && !externalFluffyWorkGiver &&
+                    (workGiver != null || canSnapshotPriorityColumn))
+                {
+                    priorityCellColumns.Add(new PriorityCellColumn(
+                        (ushort)i,
+                        cellWorkType,
+                        column.IsExpandBesideChild ? null : sourceWorkType,
+                        workGiver));
+                }
             }
+        }
+
+        private readonly struct PriorityCellColumn
+        {
+            internal PriorityCellColumn(
+                ushort index, WorkTypeDef workType, WorkTypeDef parentVisualWorkType, WorkGiver workGiver)
+            {
+                Index = index;
+                WorkType = workType;
+                ParentVisualWorkType = parentVisualWorkType;
+                WorkGiver = workGiver;
+            }
+
+            internal readonly ushort Index;
+            internal readonly WorkTypeDef WorkType;
+            internal readonly WorkTypeDef ParentVisualWorkType;
+            internal readonly WorkGiver WorkGiver;
         }
 
         private void BuildCells(
             IReadOnlyList<WorkTabLayoutRow> layoutRows,
-            IReadOnlyList<WorkTabLayoutColumn> layoutColumns,
-            bool canSnapshotVanillaPriorityCells,
+            List<PriorityCellColumn> columns,
             bool sameSnapshotColumns,
             WorkGridSnapshot previous,
             Dictionary<ushort, int> bestPawnIds)
@@ -858,41 +884,21 @@ namespace Better_Work_Tab.UI.WorkGrid.Snapshots
                     continue;
                 }
 
-                for (int columnIndex = 0; columnIndex < layoutColumns.Count; columnIndex++)
+                foreach (PriorityCellColumn column in columns)
                 {
-                    WorkTabLayoutColumn column = layoutColumns[columnIndex];
-                    WorkGridColumnEntry snapshotColumn = _columns[columnIndex];
-                    TryResolveSubWorkColumn(
-                        column,
-                        out WorkGiver subWorkGiver,
-                        out WorkTypeDef subWorkParent);
-                    WorkTypeDef workType = subWorkParent ?? column.Column?.workType;
-                    WorkTypeDef parentVisualWorkType = column.IsExpandBesideChild
-                        ? null
-                        : column.Column?.workType;
-                    if (workType == null ||
-                        FluffyWorkTabGateway.IsFluffyWorkGiverColumn(column.Column) ||
-                        (subWorkGiver == null &&
-                         (!canSnapshotVanillaPriorityCells ||
-                          !WorkGridVanillaCompatibilityPolicy.CanSnapshotPriorityColumn(column.Column))))
-                    {
-                        continue;
-                    }
-
-                    int bestPawnId = parentVisualWorkType != null &&
-                        bestPawnIds.TryGetValue(parentVisualWorkType.shortHash, out int resolvedBestPawnId)
+                    int bestPawnId = column.ParentVisualWorkType != null &&
+                        bestPawnIds.TryGetValue(column.ParentVisualWorkType.shortHash, out int resolvedBestPawnId)
                         ? resolvedBestPawnId
                         : -1;
-                    ushort snapshotColumnIndex = (ushort)columnIndex;
-                    if (subWorkGiver == null &&
+                    if (column.WorkGiver == null &&
                         reusableCells.TryGetValue(
-                            ComposeCellKey(pawn.thingIDNumber, snapshotColumnIndex),
+                            ComposeCellKey(pawn.thingIDNumber, column.Index),
                             out WorkCellVisualState reusable) &&
                         TryReuseParentCell(
                             reusable,
                             pawn,
-                            workType,
-                            snapshotColumnIndex,
+                            column.WorkType,
+                            column.Index,
                             bestPawnId,
                             out WorkCellVisualState reused))
                     {
@@ -902,10 +908,10 @@ namespace Better_Work_Tab.UI.WorkGrid.Snapshots
                     {
                         _cells.Add(BuildCell(
                             pawn,
-                            workType,
-                            parentVisualWorkType,
-                            subWorkGiver,
-                            snapshotColumnIndex,
+                            column.WorkType,
+                            column.ParentVisualWorkType,
+                            column.WorkGiver,
+                            column.Index,
                             bestPawnId));
                     }
                 }
