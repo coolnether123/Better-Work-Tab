@@ -46,6 +46,7 @@ namespace Better_Work_Tab.ModSupport
         private static PropertyInfo _settingsDrawHoursBarCursor;
         private static PropertyInfo _settingsDrawMainCursor;
         private static PropertyInfo _settingsColorMainCursor;
+        private static PropertyInfo _settingsCursorThickness;
         private static PropertyInfo _settingsHoursBarCursorThickness;
         private static bool _lastTimePriorityCursorDrawn;
         private static Rect _lastChronosRect;
@@ -250,6 +251,7 @@ namespace Better_Work_Tab.ModSupport
                 _settingsDrawHoursBarCursor = AccessTools.Property(settingsType, "DrawHoursBarCursor");
                 _settingsDrawMainCursor = AccessTools.Property(settingsType, "DrawMainCursor");
                 _settingsColorMainCursor = AccessTools.Property(settingsType, "ColorMainCursor");
+                _settingsCursorThickness = AccessTools.Property(settingsType, "CursorThickness");
                 _settingsHoursBarCursorThickness = AccessTools.Property(settingsType, "HoursBarCursorThickness");
             }
             if (_supports == null ||
@@ -337,6 +339,7 @@ namespace Better_Work_Tab.ModSupport
             _settingsDrawHoursBarCursor = null;
             _settingsDrawMainCursor = null;
             _settingsColorMainCursor = null;
+            _settingsCursorThickness = null;
             _settingsHoursBarCursorThickness = null;
         }
 
@@ -425,8 +428,18 @@ namespace Better_Work_Tab.ModSupport
             }
 
             float localHour = Convert.ToSingle(_timelineLocalHour.GetValue(timeline, null));
-            float cursorX = Convert.ToSingle(_geometryXAtLocalHour.Invoke(geometry, new object[] { localHour }));
-            float cursorThickness = Math.Max(1f, Convert.ToSingle(_settingsHoursBarCursorThickness.GetValue(settings, null)));
+            float hourX = Convert.ToSingle(_geometryXAtLocalHour.Invoke(geometry, new object[] { localHour }));
+            float barThickness = Convert.ToSingle(_settingsHoursBarCursorThickness.GetValue(settings, null));
+            float mainThickness = _settingsCursorThickness == null
+                ? barThickness
+                : Convert.ToSingle(_settingsCursorThickness.GetValue(settings, null));
+            float cursorThickness = Mathf.Min(drawHoursBarCursor ? barThickness : mainThickness, priorityRowsRect.width);
+            // Align with the center of Chronos's inset hour bar at both ends of the day.
+            float barWidth = 24f * hourBoxWidth;
+            float inset = Mathf.Min(barWidth / 2f, Mathf.Max(mainThickness, barThickness) / 2f);
+            float barLeft = chronosRect.xMin + (chronosRect.width - barWidth) / 2f;
+            float center = Mathf.Clamp(hourX + 1f, barLeft + inset, barLeft + barWidth - inset);
+            float cursorX = Mathf.Clamp(center - cursorThickness / 2f, priorityRowsRect.xMin, priorityRowsRect.xMax - cursorThickness);
             Color cursorColor = drawHoursBarCursor
                 ? GetHoursBarCursorColor(timeline)
                 : (Color)_settingsColorMainCursor.GetValue(settings, null);
