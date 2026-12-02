@@ -1663,14 +1663,11 @@ namespace Better_Work_Tab.Features.TimePriority
                 Widgets.DrawLineHorizontal(visibleTimelineRect.xMin, hourLabelRect.yMin - 1f, visibleTimelineRect.width);
             }
 
-            if (drawChronos && chronosRect.height > 0.5f)
-            {
-                ChronosPointerSupport.TryDrawTimePriorityTimeline(
-                    chronosRect,
-                    priorityRowsRect,
-                    progress * dividerProgress,
-                    BWTWorkTabEffectiveSettings.GetBool(SettingIDs.UiChronosPointerTimePriorityIncidents));
-            }
+            ChronosPointerSupport.TryDrawTimePriorityTimeline(
+                chronosRect,
+                priorityRowsRect,
+                progress * dividerProgress,
+                drawChronos && BWTWorkTabEffectiveSettings.GetBool(SettingIDs.UiChronosPointerTimePriorityIncidents));
 
             Text.Font = GameFont.Tiny;
             Text.Anchor = TextAnchor.MiddleCenter;

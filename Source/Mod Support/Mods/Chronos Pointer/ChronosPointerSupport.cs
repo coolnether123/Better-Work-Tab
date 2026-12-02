@@ -92,13 +92,13 @@ namespace Better_Work_Tab.ModSupport
             _lastLocalHour = 0f;
             _lastHourBoxWidth = 0f;
 
-            if (!ShouldReserveTimePriorityTimelineHeight ||
-                progress < 0.98f ||
-                Find.CurrentMap == null ||
-                chronosRect.width <= 1f ||
+            if (chronosRect.width <= 1f ||
                 chronosRect.height <= 1f ||
                 priorityRowsRect.width <= 1f ||
-                priorityRowsRect.height <= 1f)
+                priorityRowsRect.height <= 1f ||
+                progress < 0.98f ||
+                Find.CurrentMap == null ||
+                !ShouldReserveTimePriorityTimelineHeight)
             {
                 return false;
             }
