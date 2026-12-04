@@ -181,6 +181,7 @@ namespace Spine.Harmony
         private readonly HarmonyPatchingFacade facade;
         private readonly Dictionary<string, bool> results =
             new Dictionary<string, bool>(StringComparer.Ordinal);
+        private readonly Dictionary<Assembly, bool> assemblyResults = new Dictionary<Assembly, bool>();
         private readonly object sync = new object();
 
         internal HarmonyPatchInstaller(
@@ -206,10 +207,15 @@ namespace Spine.Harmony
             Assembly assembly,
             HarmonyPatchOptions options = null)
         {
-            const string key = HarmonyPatchOperationKeys.Assembly;
+            if (LegacyBcl.IsNull(assembly))
+            {
+                Log.Error(logPrefix + " patch assembly was null.");
+                return false;
+            }
+
             using (LegacyBcl.Enter(sync))
             {
-                if (results.TryGetValue(key, out bool previous))
+                if (assemblyResults.TryGetValue(assembly, out bool previous))
                 {
                     return previous;
                 }
@@ -228,26 +234,17 @@ namespace Spine.Harmony
                     }
                 };
 
-                if (LegacyBcl.IsNull(assembly))
+                try
+                {
+                    facade.PatchAll(harmony, assembly, effective);
+                }
+                catch (Exception exception)
                 {
                     success = false;
-                    Log.Error(logPrefix + " patch assembly was null.");
-                }
-                else
-                {
-                    try
-                    {
-                        facade.PatchAll(harmony, assembly, effective);
-                    }
-                    catch (Exception exception)
-                    {
-                        success = false;
-                        Log.Error(logPrefix + " patch installation failed: " +
-                            exception.Message);
-                    }
+                    Log.Error(logPrefix + " patch installation failed: " + exception.Message);
                 }
 
-                results[key] = success;
+                assemblyResults[assembly] = success;
                 return success;
             }
         }
@@ -284,7 +281,7 @@ namespace Spine.Harmony
                 IList<MethodBase> patched = LegacyBcl.IsNull(patchType)
                     ? new List<MethodBase>()
                     : facade.PatchType(harmony, patchType, effective);
-                if (patched.Count != expectedPatchCount)
+                if (success && patched.Count != expectedPatchCount)
                 {
                     success = false;
                     Log.Error(logPrefix + " patch " + name + " expected " +

@@ -4,6 +4,7 @@ using System.Reflection;
 using HarmonyLib;
 using RimWorld;
 using Spine.Api;
+using Spine.Harmony.Infrastructure;
 using Spine.UI.SettingsFramework;
 using UnityEngine;
 using Verse;
@@ -13,13 +14,116 @@ namespace Spine.UI.ContextualSettings
     internal sealed class ContextualSettingsService : IContextualSettingsFacade
     {
         internal const string ApiId = "CoolNether123.Spine.ContextualSettings";
-        internal const string HarmonyId = ApiId;
+        // Embedded and standalone builds can patch the same Root in one process.
+        internal static readonly string HarmonyId = SpinePatchOwner.For(ApiId);
         internal static readonly SemanticVersion ApiVersion =
             new SemanticVersion(1, 2, 0);
         private static readonly object Sync = new object();
         private static readonly FieldInfo DialogModField = AccessTools.Field(
             typeof(Dialog_ModSettings),
             "mod");
+
+        private static readonly Func<Rect> CurrentClip = CreateClipGetter();
+
+        private static Func<Rect> CreateClipGetter()
+        {
+            Type clip = typeof(GUI).Assembly.GetType("UnityEngine.GUIClip");
+            MethodInfo getter = clip == null ? null : AccessTools.PropertyGetter(clip, "visibleRect");
+            if (LegacyBcl.IsNull(getter)) return null;
+            return (Func<Rect>)Delegate.CreateDelegate(typeof(Func<Rect>), null, getter, false);
+        }
+
+#if NET10_0_OR_GREATER
+        private static bool waylithGroupsUnavailable;
+
+        private static bool TryGetWaylithGeometry(ref Rect rect, bool clip, out Vector2 offset)
+        {
+            offset = Vector2.zero;
+            if (waylithGroupsUnavailable) return false;
+            try
+            {
+                offset = GetWaylithGeometry(ref rect, clip);
+                return true;
+            }
+            catch (Exception error) when (error is MissingMemberException || error is TypeLoadException)
+            {
+                waylithGroupsUnavailable = true;
+                MMLog.WarnOnce("ContextualSettings.WaylithGroups",
+                    "Waylith group geometry is unavailable: " + error.Message);
+                return false;
+            }
+        }
+
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
+        private static Vector2 GetWaylithGeometry(ref Rect rect, bool clip)
+        {
+            var backend = UnityStubs.Gui.GuiBackend.Current;
+            int count = backend?.GroupCount ?? 0;
+            if (count == 0) return Vector2.zero;
+
+            backend.GetGroup(count - 1, out _, out Vector2 offset);
+            if (clip)
+            {
+                // Each viewport is in its parent's GUI space, before the UI scale.
+                Vector2 parentOffset = Vector2.zero;
+                for (int i = 0; i < count; i++)
+                {
+                    backend.GetGroup(i, out Rect viewport, out Vector2 nextOffset);
+                    viewport.position += parentOffset - offset;
+                    rect = Intersect(rect, viewport);
+                    parentOffset = nextOffset;
+                }
+            }
+            return offset;
+        }
+#endif
+
+        // Keep the settings list's explicit viewport clip as well as the engine's clip.
+        [ThreadStatic]
+        internal static Rect? SettingsClip;
+
+        internal static Rect ScreenRect(Rect rect)
+        {
+#if NET10_0_OR_GREATER
+            if (TryGetWaylithGeometry(ref rect, false, out Vector2 offset))
+            {
+                // Waylith's renderer transforms the group offset with the UI matrix.
+                Matrix4x4 matrix = GUI.matrix;
+                Vector3 first = matrix.MultiplyPoint3x4(new Vector3(rect.xMin + offset.x, rect.yMin + offset.y));
+                Vector3 second = matrix.MultiplyPoint3x4(new Vector3(rect.xMax + offset.x, rect.yMax + offset.y));
+                return Rect.MinMaxRect(first.x, first.y, second.x, second.y);
+            }
+            Vector2 min = GUIUtility.GUIToScreenPoint(new Vector2(rect.xMin, rect.yMin));
+            Vector2 max = GUIUtility.GUIToScreenPoint(new Vector2(rect.xMax, rect.yMax));
+#else
+            // RimWorld's wrapper accounts for the GUI matrix and returns UI units.
+            float scale = Prefs.UIScale;
+            Vector2 min = Verse.UI.GUIToScreenPoint(new Vector2(rect.xMin, rect.yMin)) * scale;
+            Vector2 max = Verse.UI.GUIToScreenPoint(new Vector2(rect.xMax, rect.yMax)) * scale;
+#endif
+            return Rect.MinMaxRect(min.x, min.y, max.x, max.y);
+        }
+
+        private static bool TryGetBindingRects(Rect rect, out Rect visibleRect, out Rect screenRect)
+        {
+            visibleRect = CurrentClip == null ? rect : Intersect(rect, CurrentClip());
+#if NET10_0_OR_GREATER
+            TryGetWaylithGeometry(ref visibleRect, true, out _);
+#endif
+            screenRect = default;
+            if (visibleRect.width <= 0f || visibleRect.height <= 0f) return false;
+            screenRect = ScreenRect(visibleRect);
+            if (SettingsClip.HasValue)
+                screenRect = Intersect(screenRect, SettingsClip.Value);
+            return screenRect.width > 0f && screenRect.height > 0f;
+        }
+
+        internal static Rect Intersect(Rect first, Rect second)
+        {
+            return Rect.MinMaxRect(
+                Mathf.Max(first.xMin, second.xMin), Mathf.Max(first.yMin, second.yMin),
+                Mathf.Min(first.xMax, second.xMax), Mathf.Min(first.yMax, second.yMax));
+        }
 
         private readonly ContextualSettingsRouterCore router =
             new ContextualSettingsRouterCore();
@@ -28,6 +132,7 @@ namespace Spine.UI.ContextualSettings
         private readonly Dictionary<string, ConsumerRegistration> consumers =
             new Dictionary<string, ConsumerRegistration>(StringComparer.Ordinal);
         private HarmonyLib.Harmony harmony;
+        private MethodInfo patchedUpdate;
         private bool installed;
 
         internal static readonly ContextualSettingsService Instance =
@@ -107,8 +212,13 @@ namespace Spine.UI.ContextualSettings
                 return false;
             }
 
+            if (!TryGetBindingRects(visibleRect, out visibleRect, out Rect screenRect)) return false;
+
             Event evt = Event.current;
-            if (options.RegisterTooltip)
+            Vector2 screenMouse = evt == null ? Vector2.zero :
+                ScreenRect(new Rect(evt.mousePosition, Vector2.zero)).position;
+            bool pointerInside = evt != null && screenRect.Contains(screenMouse);
+            if (options.RegisterTooltip && pointerInside)
             {
                 string tooltip = ContextualTooltipComposition.FeatureOnly(
                     options.FeatureTooltip);
@@ -118,38 +228,22 @@ namespace Spine.UI.ContextualSettings
                 }
             }
 
+            bool contextualClick = pointerInside && evt.type == EventType.MouseDown &&
+                ContextualGesturePolicy.Matches(SpineUiPreferenceStore.Gesture, evt.button, evt.alt, evt.control, evt.shift);
             long frame = Time.frameCount;
-            if (evt != null && evt.type == EventType.Repaint)
+            if (evt == null || (!contextualClick && evt.type != EventType.Repaint)) return false;
+
+            var hitRect = new ContextualHitRect(screenRect.x, screenRect.y, screenRect.width, screenRect.height);
+            if (!contextualClick)
             {
-                Vector2 screenMin = GUIUtility.GUIToScreenPoint(
-                    new Vector2(visibleRect.xMin, visibleRect.yMin));
-                Vector2 screenMax = GUIUtility.GUIToScreenPoint(
-                    new Vector2(visibleRect.xMax, visibleRect.yMax));
                 using (LegacyBcl.Enter(Sync))
                 {
-                    router.Register(
-                        consumer.ConsumerId,
-                        new ContextualHitRect(
-                            screenMin.x,
-                            screenMin.y,
-                            screenMax.x - screenMin.x,
-                            screenMax.y - screenMin.y),
-                        target,
-                        options.Priority,
-                        frame);
+                    consumer.SettingsDrawer.HasContextualBinding = true;
+                    router.Register(consumer.ConsumerId, hitRect, target, options.Priority, frame);
                 }
-            }
-
-            if (evt == null ||
-                evt.type != EventType.MouseDown ||
-                !visibleRect.Contains(evt.mousePosition) ||
-                !ContextualGesturePolicy.Matches(SpineUiPreferenceStore.Gesture, evt.button, evt.alt, evt.control, evt.shift))
-            {
                 return false;
             }
 
-            Vector2 screenMouse = GUIUtility.GUIToScreenPoint(
-                evt.mousePosition);
             var pointerEvent = new ContextualPointerEvent(
                 ContextualPointerEventType.MouseDown,
                 0,
@@ -160,11 +254,13 @@ namespace Spine.UI.ContextualSettings
             ContextualBindingRecord winner;
             using (LegacyBcl.Enter(Sync))
             {
-                if (!router.TryRoute(pointerEvent, frame, out winner) ||
+                consumer.SettingsDrawer.HasContextualBinding = true;
+                if (!router.TryRouteWithFallback(pointerEvent, frame, consumer.ConsumerId, hitRect, target,
+                        options.Priority, out winner) ||
                     !string.Equals(winner.ConsumerId, consumer.ConsumerId, StringComparison.Ordinal) ||
                     winner.Target.Level != target.Level ||
-                    !string.Equals(winner.Target.SettingId, target.SettingId, StringComparison.Ordinal) ||
-                    !string.Equals(winner.Target.FallbackGroupId, target.FallbackGroupId, StringComparison.Ordinal) ||
+                    !string.Equals(winner.Target.SettingId, target.SettingId, StringComparison.OrdinalIgnoreCase) ||
+                    !string.Equals(winner.Target.FallbackGroupId, target.FallbackGroupId, StringComparison.OrdinalIgnoreCase) ||
                     !consumers.TryGetValue(winner.ConsumerId, out ConsumerRegistration winnerConsumer) ||
                     winnerConsumer.Released)
                 {
@@ -200,11 +296,12 @@ namespace Spine.UI.ContextualSettings
                         typeof(ContextualSettingsService),
                         nameof(AfterRootUpdate)));
                 harmony = instance;
+                patchedUpdate = update;
                 installed = true;
             }
             catch
             {
-                instance.UnpatchAll(HarmonyId);
+                instance.Unpatch(update, HarmonyPatchType.Postfix, HarmonyId);
                 throw;
             }
         }
@@ -216,12 +313,21 @@ namespace Spine.UI.ContextualSettings
 
         private void DrainDeferred()
         {
+            if (!deferred.HasPending) return;
+
+            Action action;
             using (LegacyBcl.Enter(Sync))
             {
-                deferred.Drain(exception =>
-                    Log.ErrorOnce(
-                        "[Spine] Contextual settings navigation failed safely: " + exception,
-                        172384921));
+                action = deferred.Take();
+            }
+
+            try
+            {
+                action?.Invoke();
+            }
+            catch (Exception exception)
+            {
+                Log.ErrorOnce("[Spine] Contextual settings navigation failed safely: " + exception, 172384921);
             }
         }
 
@@ -287,8 +393,9 @@ namespace Spine.UI.ContextualSettings
         private void Uninstall()
         {
             deferred.Clear();
-            harmony?.UnpatchAll(HarmonyId);
+            harmony?.Unpatch(patchedUpdate, HarmonyPatchType.Postfix, HarmonyId);
             harmony = null;
+            patchedUpdate = null;
             installed = false;
         }
 

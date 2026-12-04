@@ -1,8 +1,10 @@
 using System;
+using System.Globalization;
 using System.Collections.Generic;
 using System.Reflection;
 using HarmonyLib;
 using Spine.Api;
+using Spine.Harmony.Infrastructure;
 using Verse;
 
 namespace Spine.UI.Tooltips
@@ -12,8 +14,8 @@ namespace Spine.UI.Tooltips
     /// </summary>
     internal sealed class StableTooltipSizing : ITooltipSizingFacade
     {
-        private const string HarmonyId =
-            "CoolNether123.Spine.StableTooltipSizing";
+        private static readonly string HarmonyId =
+            SpinePatchOwner.For("CoolNether123.Spine.StableTooltipSizing");
         private static readonly object Sync = new object();
         private static readonly Dictionary<string, int> ConsumerLeases =
             new Dictionary<string, int>(StringComparer.Ordinal);
@@ -69,15 +71,11 @@ namespace Spine.UI.Tooltips
             harmony = new HarmonyLib.Harmony(HarmonyId);
             harmony.Patch(
                 target,
-                prefix: new HarmonyMethod(
-                    typeof(StableTooltipSizing),
-                    nameof(BeforeMeasure)),
-                postfix: new HarmonyMethod(
-                    typeof(StableTooltipSizing),
-                    nameof(AfterMeasure)),
-                finalizer: new HarmonyMethod(
-                    typeof(StableTooltipSizing),
-                    nameof(AfterMeasureFailure)));
+                // Lead older Spine prefixes and restore after their finalizers.
+                prefix: new HarmonyMethod(typeof(StableTooltipSizing), nameof(BeforeMeasure))
+                    { priority = Priority.First },
+                finalizer: new HarmonyMethod(typeof(StableTooltipSizing), nameof(RestoreFont))
+                    { priority = Priority.Last });
             installed = true;
         }
 
@@ -117,23 +115,17 @@ namespace Spine.UI.Tooltips
             }
         }
 
-        private static void BeforeMeasure(out GameFont __state)
+        private static void BeforeMeasure(out GameFont? __state)
         {
-            __state = Text.Font;
+            // Later copies see the measurement font and leave restoration to the first copy.
+            GameFont font = Text.Font;
+            __state = font == GameFont.Small ? (GameFont?)null : font;
             Text.Font = GameFont.Small;
         }
 
-        private static void AfterMeasure(GameFont __state)
+        private static void RestoreFont(GameFont? __state)
         {
-            Text.Font = __state;
-        }
-
-        private static Exception AfterMeasureFailure(
-            Exception __exception,
-            GameFont __state)
-        {
-            Text.Font = __state;
-            return __exception;
+            if (__state.HasValue) Text.Font = __state.Value;
         }
 
         private sealed class Lease : IDisposable
@@ -158,6 +150,35 @@ namespace Spine.UI.Tooltips
                 }
 
                 Release(consumerId);
+            }
+        }
+    }
+}
+
+namespace Spine.Harmony.Infrastructure
+{
+    internal static class SpinePatchOwner
+    {
+        private static readonly string CopyId = CreateCopyId();
+
+        internal static string For(string service) => service + "." + CopyId;
+
+        private static string CreateCopyId()
+        {
+            var module = typeof(SpinePatchOwner).Module;
+            uint pathHash = 2166136261;
+            foreach (char character in module.Assembly.Location ?? string.Empty)
+                pathHash = unchecked((pathHash ^ character) * 16777619);
+            string id = module.ModuleVersionId.ToString("N") + "." + pathHash.ToString("x8", CultureInfo.InvariantCulture);
+
+            // The same file can be loaded in more than one assembly load context.
+            var domain = AppDomain.CurrentDomain;
+            string key = string.Intern("CoolNether123.Spine.HarmonyCopy." + id);
+            lock (key)
+            {
+                int copy = domain.GetData(key) is int previous ? previous + 1 : 0;
+                domain.SetData(key, copy);
+                return copy == 0 ? id : id + "." + copy.ToString(CultureInfo.InvariantCulture);
             }
         }
     }

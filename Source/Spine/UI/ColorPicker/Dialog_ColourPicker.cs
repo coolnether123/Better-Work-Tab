@@ -113,8 +113,8 @@ namespace Spine.UI.ColourPicker {
             ValueField = TextField<float>.Float01(V, "Value", v => V = v);
             Alpha1Field = TextField<float>.Float01(A, "Alpha1", a => A = a);
             RedField = TextField<float>.Float01(color.r, "Red", r => R = r);
-            GreenField = TextField<float>.Float01(color.r, "Green", g => G = g);
-            BlueField = TextField<float>.Float01(color.r, "Blue", b => B = b);
+            GreenField = TextField<float>.Float01(color.g, "Green", g => G = g);
+            BlueField = TextField<float>.Float01(color.b, "Blue", b => B = b);
             Alpha2Field = TextField<float>.Float01(A, "Alpha2", a => A = a);
             HexField = TextField<string>.Hex(Hex, "Hex", hex => Hex = hex);
 
@@ -345,9 +345,9 @@ namespace Spine.UI.ColourPicker {
         }
 
         public void AlphaAction(float pos) {
-            // only changing one value, property should work fine
-            A = 1 - (UnitsPerPixel * pos);
+            float alpha = Mathf.Clamp01(1f - UnitsPerPixel * pos);
             _alphaPosition = pos;
+            if (alpha != A) A = alpha;
         }
 
         private void CreateAlphaBG(ref Texture2D bg, int width, int height) {
@@ -617,57 +617,68 @@ namespace Spine.UI.ColourPicker {
 
         private void DrawFields(Rect hsvFieldRect, Rect rgbFieldRect, Rect hexRect)
         {
-            Text.Font = GameFont.Small;
-
-            Rect fieldRect = hsvFieldRect;
-            fieldRect.width /= 5f;
-            Text.Font = GameFont.Tiny;
-            Text.Anchor = TextAnchor.MiddleCenter;
-            GUI.color = Color.grey;
-            Widgets.Label(fieldRect, "HSV");
-            Text.Font = GameFont.Small;
-            GUI.color = Color.white;
-            fieldRect.x += fieldRect.width;
-            HueField.Draw(fieldRect);
-            fieldRect.x += fieldRect.width;
-            SaturationField.Draw(fieldRect);
-            fieldRect.x += fieldRect.width;
-            ValueField.Draw(fieldRect);
-            fieldRect.x += fieldRect.width;
-            Alpha1Field.Draw(fieldRect);
-
-            fieldRect = rgbFieldRect;
-            fieldRect.width /= 5f;
-            Text.Font = GameFont.Tiny;
-            GUI.color = Color.grey;
-            Widgets.Label(fieldRect, "RGB");
-            Text.Font = GameFont.Small;
-            GUI.color = Color.white;
-            fieldRect.x += fieldRect.width;
-            RedField.Draw(fieldRect);
-            fieldRect.x += fieldRect.width;
-            GreenField.Draw(fieldRect);
-            fieldRect.x += fieldRect.width;
-            BlueField.Draw(fieldRect);
-            fieldRect.x += fieldRect.width;
-            Alpha2Field.Draw(fieldRect);
-
-            Text.Font = GameFont.Tiny;
-            GUI.color = Color.grey;
-            Widgets.Label(new Rect(hexRect.xMin, hexRect.yMin, fieldRect.width, hexRect.height), "HEX");
-            Text.Font = GameFont.Small;
-            GUI.color = Color.white;
-            hexRect.xMin += fieldRect.width;
-            HexField.Draw(hexRect);
-            Text.Anchor = TextAnchor.UpperLeft;
-
-            if (Event.current.type == EventType.KeyDown && Event.current.keyCode == KeyCode.Tab)
+            GameFont previousFont = Text.Font;
+            TextAnchor previousAnchor = Text.Anchor;
+            Color previousColor = GUI.color;
+            try
             {
-                string curControl = GUI.GetNameOfFocusedControl();
-                int curControlIndex = textFieldIds.IndexOf(curControl);
-                GUI.FocusControl(textFieldIds[
-                                     GenMath.PositiveMod(curControlIndex + (Event.current.shift ? -1 : 1),
-                                                         textFieldIds.Count)]);
+                Text.Font = GameFont.Small;
+
+                Rect fieldRect = hsvFieldRect;
+                fieldRect.width /= 5f;
+                Text.Font = GameFont.Tiny;
+                Text.Anchor = TextAnchor.MiddleCenter;
+                GUI.color = Color.grey;
+                Widgets.Label(fieldRect, "HSV");
+                Text.Font = GameFont.Small;
+                GUI.color = Color.white;
+                fieldRect.x += fieldRect.width;
+                HueField.Draw(fieldRect);
+                fieldRect.x += fieldRect.width;
+                SaturationField.Draw(fieldRect);
+                fieldRect.x += fieldRect.width;
+                ValueField.Draw(fieldRect);
+                fieldRect.x += fieldRect.width;
+                Alpha1Field.Draw(fieldRect);
+
+                fieldRect = rgbFieldRect;
+                fieldRect.width /= 5f;
+                Text.Font = GameFont.Tiny;
+                GUI.color = Color.grey;
+                Widgets.Label(fieldRect, "RGB");
+                Text.Font = GameFont.Small;
+                GUI.color = Color.white;
+                fieldRect.x += fieldRect.width;
+                RedField.Draw(fieldRect);
+                fieldRect.x += fieldRect.width;
+                GreenField.Draw(fieldRect);
+                fieldRect.x += fieldRect.width;
+                BlueField.Draw(fieldRect);
+                fieldRect.x += fieldRect.width;
+                Alpha2Field.Draw(fieldRect);
+
+                Text.Font = GameFont.Tiny;
+                GUI.color = Color.grey;
+                Widgets.Label(new Rect(hexRect.xMin, hexRect.yMin, fieldRect.width, hexRect.height), "HEX");
+                Text.Font = GameFont.Small;
+                GUI.color = Color.white;
+                hexRect.xMin += fieldRect.width;
+                HexField.Draw(hexRect);
+
+                if (Event.current.type == EventType.KeyDown && Event.current.keyCode == KeyCode.Tab)
+                {
+                    string curControl = GUI.GetNameOfFocusedControl();
+                    int curControlIndex = textFieldIds.IndexOf(curControl);
+                    GUI.FocusControl(textFieldIds[
+                                         GenMath.PositiveMod(curControlIndex + (Event.current.shift ? -1 : 1),
+                                                             textFieldIds.Count)]);
+                }
+            }
+            finally
+            {
+                Text.Font = previousFont;
+                Text.Anchor = previousAnchor;
+                GUI.color = previousColor;
             }
         }
 
@@ -717,31 +728,36 @@ namespace Spine.UI.ColourPicker {
         {
             int cols = Mathf.Max(1, (int)(canvas.width / _recentSize));
             GUI.BeginGroup(canvas);
-            float yOffset = 0f;
-
-            // Make copies to avoid modification during iteration
-            var pinnedCopy = new List<Color>(_recentColours.PinnedColors);
-            var recentCopy = new List<Color>();
-            for (int i = 0; i < _recentColours.Count; i++)
+            try
             {
-                recentCopy.Add(_recentColours[i]);
-            }
+                float yOffset = 0f;
 
-            if (pinnedCopy.Count > 0)
-            {
-                DrawColourSection(pinnedCopy.Count, i => pinnedCopy[i], cols, ref yOffset, true);
+                // Make copies to avoid modification during iteration
+                var pinnedCopy = new List<Color>(_recentColours.PinnedColors);
+                var recentCopy = new List<Color>();
+                for (int i = 0; i < _recentColours.Count; i++)
+                {
+                    recentCopy.Add(_recentColours[i]);
+                }
+
+                if (pinnedCopy.Count > 0)
+                {
+                    DrawColourSection(pinnedCopy.Count, i => pinnedCopy[i], cols, ref yOffset, true);
+                    if (recentCopy.Count > 0)
+                    {
+                        yOffset += 4f;
+                    }
+                }
+
                 if (recentCopy.Count > 0)
                 {
-                    yOffset += 4f;
+                    DrawColourSection(recentCopy.Count, i => recentCopy[i], cols, ref yOffset, false);
                 }
             }
-
-            if (recentCopy.Count > 0)
+            finally
             {
-                DrawColourSection(recentCopy.Count, i => recentCopy[i], cols, ref yOffset, false);
+                GUI.EndGroup();
             }
-
-            GUI.EndGroup();
         }
 
         private void DrawColourSection(int count, Func<int, Color> colorGetter, int cols, ref float yOffset, bool pinnedSection)
@@ -845,9 +861,9 @@ namespace Spine.UI.ColourPicker {
 
         public void HueAction(float pos)
         {
-            // only changing one value, property should work fine
-            H = 1 - (UnitsPerPixel * pos);
+            float hue = Mathf.Clamp(1f - UnitsPerPixel * pos, 0f, 1f);
             _huePosition = pos;
+            if (hue != _h) H = hue;
         }
 
         public void NotifyHexUpdated()
@@ -910,7 +926,10 @@ namespace Spine.UI.ColourPicker {
             CreatePreviewBG(ref _tempPreviewBG, tempColour);
             SetPickerPositions();
 
-            // udpate text fields
+            // Preserve a channel field's input buffer when it already has the new value.
+            if (RedField.Value != R) RedField.Value = R;
+            if (GreenField.Value != G) GreenField.Value = G;
+            if (BlueField.Value != B) BlueField.Value = B;
             HueField.Value = H;
             SaturationField.Value = S;
             ValueField.Value = V;
@@ -951,13 +970,15 @@ namespace Spine.UI.ColourPicker {
 
         public void PickerAction(Vector2 pos)
         {
-            // if we set S, V via properties these will be called twice.
-            _s = UnitsPerPixel * pos.x;
-            _v = 1 - (UnitsPerPixel * pos.y);
+            float saturation = UnitsPerPixel * pos.x;
+            float value = 1f - UnitsPerPixel * pos.y;
+            _position = pos;
+            if (saturation == _s && value == _v) return;
 
+            _s = saturation;
+            _v = value;
             CreateAlphaPickerBG();
             NotifyHSVUpdated();
-            _position = pos;
         }
 
         public override void PreOpen()

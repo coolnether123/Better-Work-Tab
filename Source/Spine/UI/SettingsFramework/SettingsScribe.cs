@@ -38,6 +38,7 @@ namespace Spine.UI.SettingsFramework
             // callers such as ModSettingsFacade must not prepare a second time.
             SettingsPreparation.Prepare(settings, definitionList);
             Type settingsType = settings.GetType();
+            object pristine = null;
             foreach (SettingDefinition def in definitionList)
             {
                 if (def == null ||
@@ -48,13 +49,18 @@ namespace Spine.UI.SettingsFramework
                     continue;
                 }
 
-                FieldInfo field = settingsType.GetField(def.FieldName);
+                FieldInfo field = settingsType.GetField(def.FieldName, BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic);
                 if (LegacyBcl.IsNull(field) || typeof(IEnumerable).IsAssignableFrom(field.FieldType) && !object.Equals(field.FieldType, typeof(string)))
                 {
                     continue;
                 }
 
                 object defaultValue = def.ScribeDefaultOverride ?? def.DefaultValue;
+                if (defaultValue != null && !field.FieldType.IsInstanceOfType(defaultValue))
+                {
+                    if (pristine == null) pristine = Activator.CreateInstance(settingsType);
+                    defaultValue = field.GetValue(pristine);
+                }
 
                 string scribeKey = string.IsNullOrEmpty(def.ScribeKey) ? def.FieldName : def.ScribeKey;
                 object[] args = CreateScribeArgs(field.GetValue(settings), scribeKey, defaultValue);
@@ -87,7 +93,7 @@ namespace Spine.UI.SettingsFramework
                     continue;
                 }
 
-                FieldInfo field = settingsType.GetField(def.FieldName);
+                FieldInfo field = settingsType.GetField(def.FieldName, BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic);
                 if (LegacyBcl.IsNull(field) || !field.FieldType.IsInstanceOfType(def.DefaultValue))
                 {
                     continue;

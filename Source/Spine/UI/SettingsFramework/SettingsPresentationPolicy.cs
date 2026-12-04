@@ -71,6 +71,9 @@ namespace Spine.UI.SettingsFramework
 
     internal static class SettingsPresentationPolicy
     {
+        internal static int FooterRows(bool transferActions, bool contextualHint) =>
+            transferActions || contextualHint ? 1 : 0;
+
         internal const int MinimumSettingsForSearch = 5;
 
         internal static bool ShowSearch(int settingCount)
@@ -78,9 +81,14 @@ namespace Spine.UI.SettingsFramework
             return settingCount >= MinimumSettingsForSearch;
         }
 
-        internal static bool ShowViewModes(System.Collections.Generic.IEnumerable<SettingsFilterDefinition> filters)
-        {
-            return filters != null && System.Linq.Enumerable.Any(filters, SettingsPrimaryNavigation.IsCategory);
-        }
+        internal static bool ShowFilters(int settingCount) => settingCount >= 11;
+
+        internal static bool ShowViewModes(
+            System.Collections.Generic.IEnumerable<SettingsFilterDefinition> filters,
+            int settingCount = 0, int advancedOnlySettingCount = 0) =>
+            HasPrimaryNavigation(filters) || ShowFilters(settingCount) && advancedOnlySettingCount >= 4;
+
+        internal static bool HasPrimaryNavigation(System.Collections.Generic.IEnumerable<SettingsFilterDefinition> filters) =>
+            filters != null && System.Linq.Enumerable.Any(filters, SettingsPrimaryNavigation.IsCategory);
     }
 }

@@ -178,7 +178,8 @@ namespace Spine.UI.SettingsFramework
             Color? headerColor,
             string tooltip,
             bool disabled,
-            bool lightStyle)
+            bool lightStyle,
+            bool treeHeading = false)
         {
             bool original = value;
             const float checkboxSize = 24f;
@@ -193,7 +194,7 @@ namespace Spine.UI.SettingsFramework
                 Mathf.Max(0f, checkboxRect.x - rect.x - 8f),
                 rect.height);
 
-            DrawSectionHeader(rect, labelRect, label, headerColor, lightStyle);
+            DrawSectionHeader(rect, labelRect, label, headerColor, lightStyle, treeHeading);
             Widgets.Checkbox(checkboxRect.x, checkboxRect.y, ref value, checkboxSize, disabled);
             if (!disabled && Widgets.ButtonInvisible(labelRect))
             {
@@ -339,31 +340,14 @@ namespace Spine.UI.SettingsFramework
             bool disabled = false,
             float step = 0f)
         {
-            const float ReadoutWidth = 54f;
             const float SliderHeight = 18f;
 
             Rect labelRect;
             Rect rightRect;
             GetControlRects(rect, 0.48f, out labelRect, out rightRect);
-            Rect readoutRect = new Rect(
-                rightRect.xMax - ReadoutWidth,
-                rect.y,
-                ReadoutWidth,
-                rect.height);
-            Rect sliderRect = new Rect(
-                rightRect.x,
-                rect.y + (rect.height - SliderHeight) * 0.5f,
-                Mathf.Max(24f, rightRect.width - ReadoutWidth - 6f),
-                SliderHeight);
-
             DrawSettingLabel(labelRect, label, disabled);
-
-            TextAnchor previousAnchor = Text.Anchor;
-            Text.Anchor = TextAnchor.MiddleRight;
-            Widgets.Label(
-                readoutRect,
-                valueLabel ?? value.ToString("0.00"));
-            Text.Anchor = previousAnchor;
+            DrawSliderReadout(ref rightRect, valueLabel ?? value.ToString("0.00"));
+            Rect sliderRect = CenteredControlRect(rightRect, SliderHeight);
 
             bool previousEnabled = GUI.enabled;
             Color previousColor = GUI.color;
@@ -491,8 +475,9 @@ namespace Spine.UI.SettingsFramework
         private static void DrawSliderReadout(ref Rect track, string value)
         {
             Rect readout = track;
-            readout.xMin = Mathf.Max(track.x, track.xMax - 54f);
-            track.xMax = Mathf.Max(track.x, readout.x - 6f);
+            float valueWidth = Mathf.Min(54f, Mathf.Ceil(Text.CalcSize(value).x) + 2f);
+            readout.xMin = Mathf.Max(track.x, track.xMax - valueWidth);
+            track.xMax = Mathf.Max(track.x, readout.x - 11f);
             TextAnchor anchor = Text.Anchor;
             Text.Anchor = TextAnchor.MiddleRight;
             Widgets.Label(readout, value);
@@ -566,58 +551,61 @@ namespace Spine.UI.SettingsFramework
             DrawSettingLabel(labelRect, label, disabled);
 
             bool prevEnabled = GUI.enabled;
-            if (disabled)
+            Color prevColor = GUI.color;
+            try
             {
-                GUI.enabled = false;
-                GUI.color = Color.gray;
-            }
-
-            buttonRect.xMin = Mathf.Max(buttonRect.xMin, buttonRect.xMax - 220f);
-            string currentLabel = ResolveEnumLabel(
-                enumType,
-                currentValue,
-                labelProvider);
-
-            if (Widgets.ButtonText(buttonRect, currentLabel) && LegacyBcl.IsNotNull(enumType))
-            {
-                var options = new List<FloatMenuOption>();
-                var optionDescriptions = new Dictionary<FloatMenuOption, string>();
-                var seenValues = new HashSet<long>();
-                FloatMenuOption selectedOption = null;
-                long currentNumericValue = Convert.ToInt64(currentValue);
-                foreach (var enumValue in Enum.GetValues(enumType))
+                if (disabled)
                 {
-                    // Enum aliases are useful for serialized-setting migrations, but should not
-                    // create duplicate choices in the player-facing dropdown.
-                    if (!seenValues.Add(Convert.ToInt64(enumValue)))
-                    {
-                        continue;
-                    }
-
-                    var local = enumValue;
-                    string optionLabel = ResolveEnumLabel(
-                        enumType,
-                        local,
-                        labelProvider);
-                    var option = new FloatMenuOption(optionLabel, () => onSelected?.Invoke(local));
-                    options.Add(option);
-                    optionDescriptions[option] = ResolveEnumDescription(
-                        local,
-                        tooltip,
-                        descriptionProvider);
-                    if (Convert.ToInt64(local) == currentNumericValue)
-                    {
-                        selectedOption = option;
-                    }
+                    GUI.enabled = false;
+                    GUI.color = Color.gray;
                 }
 
-                Find.WindowStack.Add(new DescribedFloatMenu(options, selectedOption, label, tooltip, optionDescriptions));
-            }
+                buttonRect.xMin = Mathf.Max(buttonRect.xMin, buttonRect.xMax - 220f);
+                string currentLabel = ResolveEnumLabel(
+                    enumType,
+                    currentValue,
+                    labelProvider);
 
-            if (disabled)
+                if (Widgets.ButtonText(buttonRect, currentLabel) && LegacyBcl.IsNotNull(enumType))
+                {
+                    var options = new List<FloatMenuOption>();
+                    var optionDescriptions = new Dictionary<FloatMenuOption, string>();
+                    var seenValues = new HashSet<long>();
+                    FloatMenuOption selectedOption = null;
+                    long currentNumericValue = Convert.ToInt64(currentValue);
+                    foreach (var enumValue in Enum.GetValues(enumType))
+                    {
+                        // Enum aliases are useful for serialized-setting migrations, but should not
+                        // create duplicate choices in the player-facing dropdown.
+                        if (!seenValues.Add(Convert.ToInt64(enumValue)))
+                        {
+                            continue;
+                        }
+
+                        var local = enumValue;
+                        string optionLabel = ResolveEnumLabel(
+                            enumType,
+                            local,
+                            labelProvider);
+                        var option = new FloatMenuOption(optionLabel, () => onSelected?.Invoke(local));
+                        options.Add(option);
+                        optionDescriptions[option] = ResolveEnumDescription(
+                            local,
+                            tooltip,
+                            descriptionProvider);
+                        if (Convert.ToInt64(local) == currentNumericValue)
+                        {
+                            selectedOption = option;
+                        }
+                    }
+
+                    Find.WindowStack.Add(new DescribedFloatMenu(options, selectedOption, label, tooltip, optionDescriptions));
+                }
+            }
+            finally
             {
                 GUI.enabled = prevEnabled;
-                GUI.color = Color.white;
+                GUI.color = prevColor;
             }
 
             if (!string.IsNullOrEmpty(tooltip) && !DescribedFloatMenu.AnyOpen)
@@ -627,6 +615,10 @@ namespace Spine.UI.SettingsFramework
                 TooltipHandler.TipRegion(labelRect, tooltip);
             }
         }
+
+        private static object enumLabelLanguage;
+        private static readonly Dictionary<Type, Dictionary<string, string>> EnumLabels =
+            new Dictionary<Type, Dictionary<string, string>>();
 
         private static string ResolveEnumLabel(
             Type enumType,
@@ -640,14 +632,27 @@ namespace Spine.UI.SettingsFramework
 
             string identifier = value.ToString();
             string suppliedLabel = labelProvider?.Invoke(value);
-            if (!LegacyBcl.IsNullOrWhiteSpace(suppliedLabel) &&
-                !string.Equals(suppliedLabel, identifier, StringComparison.Ordinal))
+            if (!LegacyBcl.IsNullOrWhiteSpace(suppliedLabel))
             {
                 return suppliedLabel;
             }
 
-            string key = "Spine_Enum_" + enumType.Name + "_" + identifier;
-            return key.CanTranslate() ? key.Translate().ToString() : SettingsOptionLabels.Readable(identifier);
+            object language = LanguageDatabase.activeLanguage;
+            if (!ReferenceEquals(language, enumLabelLanguage))
+            {
+                EnumLabels.Clear();
+                enumLabelLanguage = language;
+            }
+            if (!EnumLabels.TryGetValue(enumType, out Dictionary<string, string> labels))
+                EnumLabels.Add(enumType, labels = new Dictionary<string, string>(StringComparer.Ordinal));
+            if (!labels.TryGetValue(identifier, out string label))
+            {
+                string key = "Spine_Enum_" + enumType.Name + "_" + identifier;
+                label = key.CanTranslate() ? key.Translate().ToString() : SettingsOptionLabels.Readable(identifier);
+                if (object.Equals(value.GetType(), enumType) && Enum.IsDefined(enumType, value))
+                    labels.Add(identifier, label);
+            }
+            return label;
         }
 
         private static string ResolveEnumDescription(
@@ -678,20 +683,24 @@ namespace Spine.UI.SettingsFramework
             string tooltip = null,
             bool disabled = false)
         {
+            bool clicked;
             bool prevEnabled = GUI.enabled;
-            if (disabled)
+            Color prevColor = GUI.color;
+            try
             {
-                GUI.enabled = false;
-                GUI.color = Color.gray;
+                if (disabled)
+                {
+                    GUI.enabled = false;
+                    GUI.color = Color.gray;
+                }
+
+                rect.xMin = Mathf.Max(rect.xMin, rect.xMax - 300f);
+                clicked = Widgets.ButtonText(rect, label);
             }
-
-            rect.xMin = Mathf.Max(rect.xMin, rect.xMax - 300f);
-            bool clicked = Widgets.ButtonText(rect, label);
-
-            if (disabled)
+            finally
             {
                 GUI.enabled = prevEnabled;
-                GUI.color = Color.white;
+                GUI.color = prevColor;
             }
 
             if (!string.IsNullOrEmpty(tooltip))
@@ -775,6 +784,10 @@ namespace Spine.UI.SettingsFramework
             int max,
             string tooltip = null,
             bool disabled = false)
+            => DrawNumericInt(rect, label, ref value, min, max, tooltip, disabled, null);
+
+        internal static bool DrawNumericInt(
+            Rect rect, string label, ref int value, int min, int max, string tooltip, bool disabled, HashSet<string> drawnNumericControls)
         {
             int original = value;
             Rect labelRect;
@@ -809,6 +822,7 @@ namespace Spine.UI.SettingsFramework
             }
 
             string buffer = value.ToString();
+            drawnNumericControls?.Add(NumericControlName(textRect));
             Widgets.TextFieldNumeric(textRect, ref value, ref buffer, min, max);
 
             if (disabled)
@@ -825,15 +839,36 @@ namespace Spine.UI.SettingsFramework
             return original != value;
         }
 
-        /// <summary>
-        /// Draws a styled section header.
-        /// </summary>
+        // Both supported RimWorld runtimes name the field inside TextFieldNumeric.
+        internal static string NumericControlName(Rect rect) =>
+            "TextField" + rect.y.ToString("F0") + rect.x.ToString("F0");
+
+        // Better Work Tab patches this signature and binds labelBounds by name.
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
+        private static void DrawSectionHeader(Rect rect, Rect labelBounds, string label, Color? color, bool lightStyle) =>
+            DrawSectionHeaderCore(rect, labelBounds, label, color, lightStyle, treeHeading: false);
+
         private static void DrawSectionHeader(
             Rect rect,
             Rect labelBounds,
             string label,
             Color? color,
-            bool lightStyle)
+            bool lightStyle,
+            bool treeHeading)
+        {
+            if (treeHeading)
+                DrawSectionHeaderCore(rect, labelBounds, label, color, lightStyle, treeHeading: true);
+            else
+                DrawSectionHeader(rect, labelBounds, label, color, lightStyle);
+        }
+
+        private static void DrawSectionHeaderCore(
+            Rect rect,
+            Rect labelBounds,
+            string label,
+            Color? color,
+            bool lightStyle,
+            bool treeHeading)
         {
             GameFont oldFont = Text.Font;
             TextAnchor oldAnchor = Text.Anchor;
@@ -841,7 +876,8 @@ namespace Spine.UI.SettingsFramework
             Text.Font = GameFont.Medium;
             Text.Anchor = TextAnchor.MiddleLeft;
             Color accent = ResolveSectionAccent(color);
-            GUI.color = lightStyle ? Color.Lerp(SettingLabelColor, accent, 0.5f) : accent;
+            GUI.color = treeHeading ? Color.white
+                : lightStyle ? Color.Lerp(SettingLabelColor, accent, 0.5f) : accent;
             Rect labelRect = new Rect(
                 labelBounds.x + 10f,
                 rect.y,
@@ -861,9 +897,9 @@ namespace Spine.UI.SettingsFramework
             DrawHeader(rect, label, color, false);
         }
 
-        internal static void DrawHeader(Rect rect, string label, Color? color, bool lightStyle)
+        internal static void DrawHeader(Rect rect, string label, Color? color, bool lightStyle, bool treeHeading = false)
         {
-            DrawSectionHeader(rect, rect, label, color, lightStyle);
+            DrawSectionHeader(rect, rect, label, color, lightStyle, treeHeading);
         }
 
         internal static void DrawSubheader(Rect rect, string label, Color? color = null)

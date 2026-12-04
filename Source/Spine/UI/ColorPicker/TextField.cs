@@ -21,7 +21,7 @@ namespace Spine.UI.ColourPicker
             Func<string, bool> validator = null, Func<T, string> toString = null, bool spinner = false) {
             _value = value;
             _id = id;
-            _temp = value.ToString();
+            _temp = toString?.Invoke(value) ?? Convert.ToString(value);
             _callback = callback;
             _validator = validator;
             _parser = parser;
@@ -33,7 +33,7 @@ namespace Spine.UI.ColourPicker
             get => _value;
             set {
                 _value = value;
-                _temp = _toString?.Invoke(value) ?? value.ToString();
+                _temp = _toString?.Invoke(value) ?? Convert.ToString(value);
             }
         }
 
@@ -47,14 +47,20 @@ namespace Spine.UI.ColourPicker
 
         public void Draw(Rect rect) {
             bool valid = _validator?.Invoke( _temp ) ?? true;
-            GUI.color = valid ? Color.white : Color.red;
-            GUI.SetNextControlName(_id);
-            string temp = Widgets.TextField( rect, _temp );
-            GUI.color = Color.white;
+            Color previousColor = GUI.color;
+            string temp;
+            try {
+                GUI.color = valid ? previousColor : Color.red;
+                GUI.SetNextControlName(_id);
+                temp = Widgets.TextField(rect, _temp);
+            } finally {
+                GUI.color = previousColor;
+            }
 
             if (temp != _temp) {
                 _temp = temp;
                 if (_validator?.Invoke(_temp) ?? true) {
+                    if (_parser == null) return;
                     _value = _parser(_temp);
                     _callback?.Invoke(_value);
                 }
