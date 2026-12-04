@@ -21,6 +21,10 @@ namespace Better_Work_Tab.Features.Patches.Profiles
             "Assembly-CSharp",
             "1.7.9831.34922",
             new Guid("5e9005fe-3e7f-4dac-a072-e1c84c8d13f5"));
+        private static readonly BwtBuildIdentity GameBuild5028 = new BwtBuildIdentity(
+            "Assembly-CSharp",
+            "1.7.9833.26819",
+            new Guid("6f7d697f-4f6a-4a0f-8b3d-f49f2df13554"));
 #else
         private static readonly BwtBuildIdentity DefaultGameBuild = new BwtBuildIdentity(
             "Assembly-CSharp",
@@ -32,6 +36,8 @@ namespace Better_Work_Tab.Features.Patches.Profiles
         {
 #if RWT_17
             BwtBuildIdentity target = From(method);
+            if (GameBuild5028.Equals(target))
+                return GameBuild5028;
             if (GameBuild5026.Equals(target))
                 return GameBuild5026;
             if (GameBuild5014.Equals(target))
