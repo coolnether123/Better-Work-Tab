@@ -249,13 +249,9 @@ namespace Better_Work_Tab.UI.WorkGrid.Rendering
             var assembly = new RowPacketAssembly(
                 request.ColumnCount,
                 request.VisibleColumns.Count);
-            // Both native priority fonts are stable for this packet. Resolve
-            // their explicit style revisions once per build instead of asking
-            // the ambient GUI style for every eligible cell.
-            int mediumPriorityStyleRevision =
-                PreparedWorkBoxRenderer.GetPriorityLabelStyleRevision(GameFont.Medium);
-            int tinyPriorityStyleRevision =
-                PreparedWorkBoxRenderer.GetPriorityLabelStyleRevision(GameFont.Tiny);
+            // A packet only needs a style key for fonts it actually bakes.
+            // Ordinary Work rows never bake small sub-work labels.
+            var priorityStyles = new PacketPriorityStyles();
             int visibleEnd = Math.Min(
                 request.ColumnCount,
                 request.VisibleColumns.EndExclusive);
@@ -273,8 +269,7 @@ namespace Better_Work_Tab.UI.WorkGrid.Rendering
                 PreparedColumn prepared = PrepareColumn(
                     in request,
                     columnIndex,
-                    mediumPriorityStyleRevision,
-                    tinyPriorityStyleRevision);
+                    ref priorityStyles);
                 switch (prepared.Disposition)
                 {
                     case PreparedColumnDisposition.Retained:
@@ -326,8 +321,7 @@ namespace Better_Work_Tab.UI.WorkGrid.Rendering
         private static PreparedColumn PrepareColumn(
             in PreparedWorkRowBuildRequest request,
             int columnIndex,
-            int mediumPriorityStyleRevision,
-            int tinyPriorityStyleRevision)
+            ref PacketPriorityStyles priorityStyles)
         {
             WorkGridColumnEntry column = request.Snapshot.Columns[columnIndex];
             if (column.WorkerKind == WorkGridColumnWorkerKind.CopyPasteWorkPriorities)
@@ -370,13 +364,12 @@ namespace Better_Work_Tab.UI.WorkGrid.Rendering
                     cell,
                     columnIndex,
                     cellRect,
-                    mediumPriorityStyleRevision,
-                    tinyPriorityStyleRevision)
+                    ref priorityStyles)
                 : PrepareParentColumn(
                     cell,
                     columnIndex,
                     cellRect,
-                    mediumPriorityStyleRevision);
+                    ref priorityStyles);
         }
 
         private static bool TryGetPreparedCell(
@@ -403,7 +396,7 @@ namespace Better_Work_Tab.UI.WorkGrid.Rendering
             WorkCellVisualState cell,
             int columnIndex,
             Rect cellRect,
-            int priorityStyleRevision)
+            ref PacketPriorityStyles priorityStyles)
         {
             Rect boxRect = WorkPriorityCellGeometry.GetPriorityBoxRect(cellRect);
             WorkBoxVisualState visual = CreateVisual(cell);
@@ -435,7 +428,7 @@ namespace Better_Work_Tab.UI.WorkGrid.Rendering
                     bakePriorityLabel,
                     bakePassion,
                     GameFont.Medium,
-                    bakePriorityLabel ? priorityStyleRevision : 0),
+                    bakePriorityLabel ? priorityStyles.Get(GameFont.Medium) : 0),
                 parentDynamicOverlay: hasDynamicOverlay,
                 subWorkRingOverlay: false,
                 subWork: false);
@@ -446,8 +439,7 @@ namespace Better_Work_Tab.UI.WorkGrid.Rendering
             WorkCellVisualState cell,
             int columnIndex,
             Rect cellRect,
-            int mediumPriorityStyleRevision,
-            int tinyPriorityStyleRevision)
+            ref PacketPriorityStyles priorityStyles)
         {
             WorkGridSubWorkVisualState presentation = cell.SubWork;
             if (!presentation.IsPrepared || !presentation.CanUseStablePresentation)
@@ -488,14 +480,26 @@ namespace Better_Work_Tab.UI.WorkGrid.Rendering
                     bakePriorityLabel,
                     bakePassion,
                     priorityFont,
-                    bakePriorityLabel
-                        ? compactText
-                            ? tinyPriorityStyleRevision
-                            : mediumPriorityStyleRevision
-                        : 0),
+                    bakePriorityLabel ? priorityStyles.Get(priorityFont) : 0),
                 parentDynamicOverlay: false,
                 subWorkRingOverlay: presentation.HasDynamicRing,
                 subWork: true);
+        }
+
+        private struct PacketPriorityStyles
+        {
+            private int? _medium;
+            private int? _tiny;
+
+            internal int Get(GameFont font)
+            {
+                if (font == GameFont.Tiny)
+                {
+                    return _tiny ??= PreparedWorkBoxRenderer.GetPriorityLabelStyleRevision(font);
+                }
+
+                return _medium ??= PreparedWorkBoxRenderer.GetPriorityLabelStyleRevision(font);
+            }
         }
 
         private static PreparedPawnLabelCell BuildPawnLabel(
