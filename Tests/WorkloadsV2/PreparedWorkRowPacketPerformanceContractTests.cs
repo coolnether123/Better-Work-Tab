@@ -273,14 +273,16 @@ namespace BetterWorkTab.WorkloadsV2.Deterministic
             TestAssert.False(packet.IndexOf("Text.CalcSize", StringComparison.Ordinal) >= 0, "packet construction must not measure labels from ambient GUI state");
             TestAssert.False(packet.IndexOf("Workload", StringComparison.Ordinal) >= 0, "packet construction must not read workload domains");
             string build = MemberBody(packet, "internal static PreparedWorkRowPacket Build(");
-            TestAssert.Contains(
-                build,
-                "mediumPriorityStyleRevision",
-                "packet builds must resolve the medium style revision once");
-            TestAssert.Contains(
-                build,
-                "tinyPriorityStyleRevision",
-                "packet builds must resolve the tiny style revision once");
+            TestAssert.Contains(build, "new PacketPriorityStyles()", "each packet must own its style revision cache");
+            TestAssert.Equal(0, CountOccurrences(build, "ComputePriorityLabelStyleRevision("), "packet construction must not capture styles before preparing cells");
+
+            string parent = MemberBody(packet, "private static PreparedColumn PrepareParentColumn(");
+            string subWork = MemberBody(packet, "private static PreparedColumn PrepareSubWorkColumn(");
+            TestAssert.Contains(parent, "bakePriorityLabel ? priorityStyles.Get(GameFont.Medium) : 0", "parent cells must read styles only for retained labels");
+            TestAssert.Contains(subWork, "bakePriorityLabel ? priorityStyles.Get(priorityFont) : 0", "sub-work cells must read styles only for retained labels");
+            string styles = MemberBody(packet, "internal int Get(GameFont font)");
+            TestAssert.Contains(styles, "_medium ??=", "a packet must capture the medium style at most once");
+            TestAssert.Contains(styles, "_tiny ??=", "a packet must capture the tiny style at most once");
         }
 
         private static void DynamicPassUsesPreparedOwnership(
