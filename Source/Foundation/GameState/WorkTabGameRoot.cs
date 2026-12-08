@@ -10,6 +10,7 @@ using Better_Work_Tab.Patches;
 using Better_Work_Tab.PawnOrganizer;
 using Better_Work_Tab.PawnOrganizer.Data;
 using Spine.Profiling;
+using UnityEngine;
 using Verse;
 
 namespace Better_Work_Tab.Foundation.GameState
@@ -365,6 +366,7 @@ namespace Better_Work_Tab.Foundation.GameState
         private readonly WorkTabApplication _application;
         private readonly IWorkTabGameMaintenancePort _port;
         private int _lastTimePriorityHour = -1;
+        private bool _workWindowResolved;
 
         internal WorkTabGameMaintenance(
             WorkTabApplication application,
@@ -404,6 +406,21 @@ namespace Better_Work_Tab.Foundation.GameState
 
         internal void OnGUI()
         {
+            if (!_workWindowResolved &&
+                Event.current?.type == EventType.Repaint &&
+                Current.ProgramState == ProgramState.Playing &&
+                Find.CurrentMap != null)
+            {
+                _workWindowResolved = true;
+                var work = MainButtonDefOf.Work;
+                // Resolve the game's lazy window after loading. PostOpen still
+                // creates and invalidates the table when the player opens Work.
+                if (work?.tabWindowClass == typeof(UI.MainTabWindow_BetterWork))
+                {
+                    _ = work.TabWindow;
+                }
+            }
+
             SpineTiming.HandleInput();
         }
     }
